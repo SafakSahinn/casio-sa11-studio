@@ -676,3 +676,176 @@ export const FAMOUS_SONGS: FamousSong[] = [
     midiSequence: [69, 71, 72, 71, 69, 67, 69, 67, 65, 67, 65, 64, 62, 64, 65, 64],
   },
 ];
+
+// =========================================================================
+// Structured Conservatory Step-by-Step Curriculum (Sıfırdan Nota Eğitimi)
+// =========================================================================
+
+export interface AcademyUnit {
+  id: string;
+  unitNumber: number;
+  title: string;
+  subtitle: string;
+  goal: string;
+  timeSignature: '4/4' | '3/4';
+  bpm: number;
+  recommendedToneCode: string;
+  keyConcepts: Array<{ heading: string; detail: string }>;
+  practiceTitle: string;
+  practiceMidi: number[];
+  practiceFingerings: number[];
+  quizPool: number[];
+}
+
+export const MUSIC_ACADEMY_UNITS: AcademyUnit[] = [
+  {
+    id: 'unit-1-do-re-mi',
+    unitNumber: 1,
+    title: 'İlk 3 Nota: Do – Re – Mi',
+    subtitle: 'Orta Do’yu bulma, parmak numaraları (1-2-3) ve ilk melodi',
+    goal: 'Gerçek piyano eğitiminde tüm 7 nota bir anda değil, önce Orta Do (C4) merkez alınarak 3 nota ile başlanır.',
+    timeSignature: '4/4',
+    bpm: 72,
+    recommendedToneCode: '00',
+    keyConcepts: [
+      { heading: 'Parmak Numaraları', detail: 'Başparmak = 1, İşaret = 2, Orta = 3, Yüzük = 4, Serçe = 5.' },
+      { heading: 'Orta Do (C4)', detail: 'İkili siyah tuş grubunun hemen solundaki beyaz tuş. Portede en alt çizginin altında tek ek çizgi üzerinde durur.' },
+      { heading: 'Re (D4) ve Mi (E4)', detail: 'Re alt çizginin hemen altında boşluktadır; Mi ise 1. (en alt) çizginin tam üzerindedir.' },
+    ],
+    practiceTitle: '1–2–3. parmaklarla Do–Re–Mi yürüyüşü:',
+    practiceMidi: [60, 62, 64, 62, 60, 62, 64, 64, 62, 62, 60],
+    practiceFingerings: [1, 2, 3, 2, 1, 2, 3, 3, 2, 2, 1],
+    quizPool: [60, 62, 64],
+  },
+  {
+    id: 'unit-2-five-finger',
+    unitNumber: 2,
+    title: '5 Parmak Pozisyonu: Do – Re – Mi – Fa – Sol',
+    subtitle: '4. ve 5. parmakların katılımı (C4–G4)',
+    goal: 'Sağ elin 5 parmağını hiç kaydırmadan 5 temel notayı (Do-Re-Mi-Fa-Sol) hem portede okumak hem akıcı çalmak.',
+    timeSignature: '4/4',
+    bpm: 80,
+    recommendedToneCode: '00',
+    keyConcepts: [
+      { heading: 'Fa (F4 — 4. Parmak)', detail: 'Portede 1. ve 2. çizgi arasındaki ilk boşlukta yer alır.' },
+      { heading: 'Sol (G4 — 5. Parmak)', detail: 'Sol Anahtarının kıvrıldığı 2. çizginin tam üzerindedir — Sol Anahtarı adını buradan alır!' },
+      { heading: 'El Pozisyonu', detail: 'Avuç içinde küçük bir top tutuyormuş gibi parmakları hafif kıvrık ve rahat tutun.' },
+    ],
+    practiceTitle: '5 parmak çıkış-iniş ve temel cümle:',
+    practiceMidi: [60, 62, 64, 65, 67, 65, 64, 62, 60, 64, 67, 64, 60],
+    practiceFingerings: [1, 2, 3, 4, 5, 4, 3, 2, 1, 3, 5, 3, 1],
+    quizPool: [60, 62, 64, 65, 67],
+  },
+  {
+    id: 'unit-3-full-octave',
+    unitNumber: 3,
+    title: 'Tam Oktav: La – Si – İnce Do (C4–C5)',
+    subtitle: 'Başparmak geçiş tekniği (1-2-3 → 1-2-3-4-5)',
+    goal: 'La4, Si4 ve İnce Do5 notalarını öğrenip tam Do Majör oktavını parmak geçişiyle çalmak.',
+    timeSignature: '4/4',
+    bpm: 84,
+    recommendedToneCode: '00',
+    keyConcepts: [
+      { heading: 'La (A4) & Si (B4)', detail: 'La 2. aralıkta, Si ise dizeğin tam ortasındaki 3. çizgi üzerindedir.' },
+      { heading: 'İnce Do (C5)', detail: '3. aralıkta yer alır ve Orta Do’nun tam 2 katı frekanstadır (523.25 Hz).' },
+      { heading: 'Başparmak Geçişi', detail: 'Mi (3. parmak) çaldıktan sonra 1. parmağı alttan geçirip Fa’ya basın — böylece eliniz kesintisiz yukarı yürür.' },
+    ],
+    practiceTitle: 'Başparmak geçişli tam Do Majör gamı:',
+    practiceMidi: [60, 62, 64, 65, 67, 69, 71, 72, 71, 69, 67, 65, 64, 62, 60],
+    practiceFingerings: [1, 2, 3, 1, 2, 3, 4, 5, 4, 3, 2, 1, 3, 2, 1],
+    quizPool: [60, 62, 64, 65, 67, 69, 71, 72],
+  },
+  {
+    id: 'unit-4-rhythm-meter',
+    unitNumber: 4,
+    title: 'Ritim, Ölçü (4/4 ve 3/4) & Metronom',
+    subtitle: 'Sabit tempo ile ölçü içinde çalma disiplini',
+    goal: 'Metronomun her tıkında (1-2-3-4) zamanlamayı kaçırmadan eşit vuruşlu ve sıçramalı ritimler çalmak.',
+    timeSignature: '3/4',
+    bpm: 88,
+    recommendedToneCode: '01',
+    keyConcepts: [
+      { heading: '4/4 Ölçü (Dört Dörtlük)', detail: 'Her ölçüde 4 dörtlük vuruş vardır: GÜÇLÜ – zayıf – orta – zayıf (1-2-3-4).' },
+      { heading: '3/4 Vals Ölçüsü', detail: 'Her ölçüde 3 vuruş vardır: GÜÇLÜ – zayıf – zayıf (1-2-3, 1-2-3).' },
+      { heading: 'Metronom Kuralı', detail: 'Aşağıdaki metronomu açın ve her ışık yandığında tam o anda tuşa basın.' },
+    ],
+    practiceTitle: '3/4 Vals kalıbı etüdü (1-2-3 sayarak çalın):',
+    practiceMidi: [60, 64, 67, 62, 65, 69, 64, 67, 72, 67, 64, 60],
+    practiceFingerings: [1, 3, 5, 1, 3, 5, 1, 3, 5, 3, 2, 1],
+    quizPool: [60, 62, 64, 65, 67, 69, 72],
+  },
+  {
+    id: 'unit-5-accidentals',
+    unitNumber: 5,
+    title: 'Diyez (♯), Bemol (♭) & Siyah Tuşlar',
+    subtitle: 'Yarım ses adımları ve değiştirici işaretler',
+    goal: 'Portede notanın soluna yazılan ♯ (Diyez) işaretini görünce bir yarım ses sağdaki siyah tuşa basmayı refleks haline getirmek.',
+    timeSignature: '4/4',
+    bpm: 78,
+    recommendedToneCode: '00',
+    keyConcepts: [
+      { heading: 'Diyez (♯)', detail: 'Notayı yarım ses (en yakın sağ tuşa) inceltir. Örn: Fa♯ (F♯4) = Fa ile Sol arasındaki siyah tuş.' },
+      { heading: 'Bemol (♭)', detail: 'Notayı yarım ses (en yakın sol tuşa) kalınlaştırır. Örn: Si♭ = La♯ (aynı siyah tuş).' },
+      { heading: 'Kromatik Hareket', detail: 'Hiç tuş atlamadan beyaz–siyah–beyaz ilerlemek parmak hakimiyetini hızla artırır.' },
+    ],
+    practiceTitle: 'Diyez geçişli klasik motif (Für Elise hazırlık):',
+    practiceMidi: [64, 63, 64, 63, 64, 67, 66, 67, 69, 68, 69, 72],
+    practiceFingerings: [3, 2, 3, 2, 3, 4, 3, 4, 5, 4, 5, 5],
+    quizPool: [60, 61, 62, 63, 64, 65, 66, 67, 68, 69],
+  },
+  {
+    id: 'unit-6-lower-register',
+    unitNumber: 6,
+    title: 'Kalın Bölge & Ek Çizgiler (Fa3 – Si3)',
+    subtitle: 'Casio SA-11’in sol yarısı ve bas notaları',
+    goal: 'SA-11 klavyesinin en solundaki F3–B3 aralığını ek çizgilerle okuyup sol el bas yürüyüşlerine hazırlanmak.',
+    timeSignature: '4/4',
+    bpm: 76,
+    recommendedToneCode: '06',
+    keyConcepts: [
+      { heading: 'SA-11 En Sol Tuşu: Fa3', detail: 'Casio SA-11’in ilk tuşu F3 (174.61 Hz), portede Orta Do’nun da altında 3 ek çizgiyle gösterilir.' },
+      { heading: 'Sol El Bas Yürüyüşü', detail: 'F3 → G3 → A3 → B3 → C4 dizisi, şarkıların temel bas hattını oluşturur.' },
+    ],
+    practiceTitle: 'Kalın bölgeden Orta Do’ya yürüyüş (F3 → C4):',
+    practiceMidi: [53, 55, 57, 59, 60, 59, 57, 55, 53, 57, 60],
+    practiceFingerings: [5, 4, 3, 2, 1, 2, 3, 4, 5, 3, 1],
+    quizPool: [53, 55, 57, 59, 60],
+  },
+  {
+    id: 'unit-7-scales-intervals',
+    unitNumber: 7,
+    title: 'Gamlar & Aralıklar (Majör / Minör)',
+    subtitle: 'Fa Majör, La Minör ve Tam Beşli kulak eğitimi',
+    goal: 'Majör (neşeli) ve Minör (hüzünlü) tını farkını kulakla ve parmakla kavramak.',
+    timeSignature: '4/4',
+    bpm: 88,
+    recommendedToneCode: '30',
+    keyConcepts: [
+      { heading: 'Majör Gam Formülü', detail: 'Tam – Tam – Yarım – Tam – Tam – Tam – Yarım (T-T-Y-T-T-T-Y).' },
+      { heading: 'La Minör (A Minor)', detail: 'Hiç siyah tuş kullanmadan La’dan La’ya çalınır; duygusal parçaların temelidir.' },
+      { heading: 'Tam Beşli (5’li Aralık)', detail: 'Do → Sol veya La → Mi; müzikteki en güçlü armonik aralıktır.' },
+    ],
+    practiceTitle: 'La Minör gamı ve beşli sıçramalar:',
+    practiceMidi: [57, 59, 60, 62, 64, 65, 67, 69, 64, 60, 57],
+    practiceFingerings: [1, 2, 3, 1, 2, 3, 4, 5, 3, 2, 1],
+    quizPool: [57, 59, 60, 62, 64, 65, 67, 69],
+  },
+  {
+    id: 'unit-8-chords-graduation',
+    unitNumber: 8,
+    title: 'Temel Akorlar (C – Am – F – G) & Bitirme',
+    subtitle: 'Pop ve klasik müziğin 4 temel akor arpeji',
+    goal: 'Yüzlerce şarkının temelini oluşturan C, Am, F, G akorlarını arpej olarak temizce çalıp mezun olmak!',
+    timeSignature: '4/4',
+    bpm: 92,
+    recommendedToneCode: '00',
+    keyConcepts: [
+      { heading: 'Triad (Üç Sesli Akor)', detail: '1. + 3. + 5. dereceler birleşir: C = Do–Mi–Sol, Am = La–Do–Mi, F = Fa–La–Do, G = Sol–Si–Re.' },
+      { heading: '4 Akor Döngüsü', detail: 'C → Am → F → G sıralaması modern müzikte en çok kullanılan akor yürüyüşüdür.' },
+    ],
+    practiceTitle: 'Bitirme Etüdü — C, Am, F, G akor arpejleri:',
+    practiceMidi: [60, 64, 67, 57, 60, 64, 65, 69, 72, 67, 71, 74, 72],
+    practiceFingerings: [1, 3, 5, 1, 3, 5, 1, 3, 5, 1, 3, 5, 5],
+    quizPool: [60, 62, 64, 65, 67, 69, 71, 72, 74],
+  },
+];
