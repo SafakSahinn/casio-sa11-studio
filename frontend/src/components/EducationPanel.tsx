@@ -33,7 +33,6 @@ interface EducationPanelProps {
   onPreviewNote: (midi: number | null) => void;
   onSetSightTarget: (midi: number | null) => void;
   onSightModeChange: (isSight: boolean) => void;
-  onUpdateUnitProgress: (unitId: string, step: number) => void;
   activePracticeLabel: string | null;
   activeSequence: number[] | null;
 }
@@ -62,7 +61,6 @@ export const EducationPanel: React.FC<EducationPanelProps> = ({
   onPreviewNote,
   onSetSightTarget,
   onSightModeChange,
-  onUpdateUnitProgress,
   activePracticeLabel,
   activeSequence,
 }) => {
@@ -186,7 +184,7 @@ export const EducationPanel: React.FC<EducationPanelProps> = ({
             className={`btn ${subTab === 'theory' ? 'btn-primary' : ''}`}
             onClick={() => switchSubTab('theory')}
           >
-            <BookOpen size={15} /> Temel Müzik Dersleri (8 Ders)
+            <BookOpen size={15} /> Aşamalı Eğitim ({MUSIC_LESSONS.length} Ders)
           </button>
           <button
             className={`btn ${subTab === 'songs' ? 'btn-primary' : ''}`}
@@ -237,62 +235,89 @@ export const EducationPanel: React.FC<EducationPanelProps> = ({
         </div>
       </div>
 
-      {/* TAB 0: Sıfırdan Müzik Akademisi & Nota Okuma */}
+      {/* TAB 0: Sıfırdan Nota Okuma & Dizek Atölyesi */}
       {subTab === 'reading' && (
         <NoteReadingLab
           selectedToneCode={selectedToneCode}
           userPlayedMidis={userPlayedMidis}
-          progressMap={progressMap}
-          onSelectTone={onSelectTone}
-          onUpdateUnitProgress={onUpdateUnitProgress}
           onPreviewNote={onPreviewNote}
           onSetSightTarget={onSetSightTarget}
         />
       )}
 
-      {/* TAB 1: Basic Music Theory Curriculum */}
+      {/* TAB 1: Basic Music Theory Curriculum (12-Stage Conservatory Method) */}
       {subTab === 'theory' && (
         <div className="grid-asymmetric">
-          <div className="card" style={{ padding: 14 }}>
-            <div className="card-header" style={{ marginBottom: 10 }}>
-              <span className="card-title">Müfredat (8 Ders)</span>
-              <span className="chip">Sıfırdan</span>
+          <div className="card" style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div className="card-header" style={{ marginBottom: 0 }}>
+              <span className="card-title">Müfredat ({MUSIC_LESSONS.length} Ders)</span>
+              <span className="chip ok mono">{completedLessonsCount}/{MUSIC_LESSONS.length}</span>
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              {MUSIC_LESSONS.map((lesson) => {
+
+            {/* Overall curriculum progress bar */}
+            <div style={{ width: '100%', height: 7, borderRadius: 99, background: '#eae9e5', overflow: 'hidden' }}>
+              <div
+                style={{
+                  width: `${Math.round((completedLessonsCount / MUSIC_LESSONS.length) * 100)}%`,
+                  height: '100%',
+                  background: 'var(--ok)',
+                  transition: 'width 0.3s ease',
+                }}
+              />
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 500, overflowY: 'auto', paddingRight: 2 }}>
+              {MUSIC_LESSONS.map((lesson, idx) => {
                 const isSelected = selectedLesson.id === lesson.id;
                 const isPracticing = activePracticeKey === lesson.id;
                 const savedStep = progressMap[lesson.id] ?? 0;
+                const isFinished = savedStep >= lesson.targetMidiSequence.length;
+                const showUnitHeader = idx === 0 || MUSIC_LESSONS[idx - 1].unit !== lesson.unit;
                 return (
-                  <div
-                    key={lesson.id}
-                    onClick={() => {
-                      stopPreview();
-                      setSelectedLesson(lesson);
-                      onSelectTone(lesson.recommendedToneCode);
-                    }}
-                    style={{
-                      padding: '10px 12px',
-                      borderRadius: 8,
-                      border: `1px solid ${isSelected ? 'var(--accent)' : 'var(--border)'}`,
-                      background: isSelected ? 'var(--active-bg)' : '#fff',
-                      cursor: 'pointer',
-                      transition: 'all 0.14s ease',
-                    }}
-                  >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 3 }}>
-                      <span className={`chip ${lesson.level === 'Başlangıç' ? 'ok' : lesson.level === 'Temel' ? 'accent' : 'warn'}`}>
-                        {lesson.level}
-                      </span>
-                      {isPracticing ? (
-                        <span className="chip danger">Pratik Açık</span>
-                      ) : savedStep > 0 ? (
-                        <span className="chip ok mono">{savedStep}/{lesson.targetMidiSequence.length}</span>
-                      ) : null}
+                  <React.Fragment key={lesson.id}>
+                    {showUnitHeader && (
+                      <div
+                        style={{
+                          fontSize: 11,
+                          fontWeight: 700,
+                          textTransform: 'uppercase',
+                          letterSpacing: 0.5,
+                          color: 'var(--accent)',
+                          padding: '8px 4px 2px',
+                        }}
+                      >
+                        {lesson.unit}
+                      </div>
+                    )}
+                    <div
+                      onClick={() => {
+                        stopPreview();
+                        setSelectedLesson(lesson);
+                        onSelectTone(lesson.recommendedToneCode);
+                      }}
+                      style={{
+                        padding: '9px 11px',
+                        borderRadius: 8,
+                        border: `1px solid ${isSelected ? 'var(--accent)' : 'var(--border)'}`,
+                        background: isSelected ? 'var(--active-bg)' : '#fff',
+                        cursor: 'pointer',
+                        transition: 'all 0.14s ease',
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 3 }}>
+                        <span className="chip" style={{ fontSize: 10.5 }}>{lesson.newNotesLabel}</span>
+                        {isFinished ? (
+                          <span className="chip ok mono">✓ Bitti</span>
+                        ) : isPracticing ? (
+                          <span className="chip danger">Pratik Açık</span>
+                        ) : savedStep > 0 ? (
+                          <span className="chip accent mono">{savedStep}/{lesson.targetMidiSequence.length}</span>
+                        ) : null}
+                      </div>
+                      <div style={{ fontWeight: 650, fontSize: 13, color: 'var(--text-h)' }}>{lesson.title}</div>
+                      <div style={{ fontSize: 11.8, color: 'var(--muted)' }}>{lesson.subtitle}</div>
                     </div>
-                    <div style={{ fontWeight: 650, fontSize: 13.2, color: 'var(--text-h)' }}>{lesson.title}</div>
-                    <div style={{ fontSize: 12, color: 'var(--muted)' }}>{lesson.subtitle}</div>
-                  </div>
+                  </React.Fragment>
                 );
               })}
             </div>
@@ -300,9 +325,10 @@ export const EducationPanel: React.FC<EducationPanelProps> = ({
 
           <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
             <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-                <span className="chip accent">{selectedLesson.level}</span>
-                <span className="chip mono">Önerilen SA-11 Tonu: #{selectedLesson.recommendedToneCode}</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 5 }}>
+                <span className="chip accent">{selectedLesson.unit}</span>
+                <span className="chip ok">{selectedLesson.newNotesLabel}</span>
+                <span className="chip mono">Ton #{selectedLesson.recommendedToneCode}</span>
               </div>
               <h2 style={{ fontSize: 19, fontWeight: 750, color: 'var(--text-h)' }}>{selectedLesson.title}</h2>
               <p style={{ color: 'var(--muted)', marginTop: 4 }}>{selectedLesson.summary}</p>
@@ -389,6 +415,7 @@ export const EducationPanel: React.FC<EducationPanelProps> = ({
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                 {selectedLesson.targetMidiSequence.map((midi, idx) => {
                   const k = SA11_KEYS.find((x) => x.midi === midi);
+                  const finger = selectedLesson.fingerings?.[idx];
                   const stepForLesson = progressMap[selectedLesson.id] ?? 0;
                   const isActiveThis = activePracticeKey === selectedLesson.id;
                   const isDone = idx < stepForLesson;
@@ -398,7 +425,7 @@ export const EducationPanel: React.FC<EducationPanelProps> = ({
                       key={`${midi}-${idx}`}
                       onClick={() => audioEngine.playShortNote(midi, selectedTone)}
                       style={{
-                        minWidth: 58,
+                        minWidth: 62,
                         padding: '8px 10px',
                         borderRadius: 8,
                         textAlign: 'center',
@@ -411,32 +438,60 @@ export const EducationPanel: React.FC<EducationPanelProps> = ({
                         {k?.note ?? midi}
                       </div>
                       <div style={{ fontSize: 11, color: 'var(--muted)' }}>{k?.solfege}</div>
+                      {finger && (
+                        <div className="mono" style={{ fontSize: 10, fontWeight: 700, color: 'var(--accent)', marginTop: 2 }}>
+                          {finger}. Parmak
+                        </div>
+                      )}
                     </div>
                   );
                 })}
               </div>
 
-              {(progressMap[selectedLesson.id] ?? 0) >= selectedLesson.targetMidiSequence.length && (
-                <div style={{ marginTop: 12, padding: '10px 14px', borderRadius: 8, background: 'var(--ok-soft)', color: 'var(--ok)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, fontWeight: 600 }}>
-                  <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <CheckCircle2 size={16} /> Harika! Bu dersin tüm notalarını başarıyla tamamladınız.
-                  </span>
-                  <button
-                    className="btn btn-sm"
-                    onClick={() =>
-                      onStartLesson(
-                        selectedLesson.id,
-                        selectedLesson.targetMidiSequence,
-                        selectedLesson.title,
-                        selectedLesson.recommendedToneCode,
-                        true
-                      )
-                    }
-                  >
-                    <RotateCcw size={12} /> Tekrar Çal
-                  </button>
-                </div>
-              )}
+              {(progressMap[selectedLesson.id] ?? 0) >= selectedLesson.targetMidiSequence.length && (() => {
+                const curIdx = MUSIC_LESSONS.findIndex((l) => l.id === selectedLesson.id);
+                const nextLesson = curIdx >= 0 && curIdx + 1 < MUSIC_LESSONS.length ? MUSIC_LESSONS[curIdx + 1] : null;
+                return (
+                  <div style={{ marginTop: 12, padding: '10px 14px', borderRadius: 8, background: 'var(--ok-soft)', color: 'var(--ok)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, fontWeight: 600 }}>
+                    <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <CheckCircle2 size={16} /> Harika! Bu dersin tüm notalarını başarıyla tamamladınız.
+                    </span>
+                    <div style={{ display: 'flex', gap: 8 }}>
+                      <button
+                        className="btn btn-sm"
+                        onClick={() =>
+                          onStartLesson(
+                            selectedLesson.id,
+                            selectedLesson.targetMidiSequence,
+                            selectedLesson.title,
+                            selectedLesson.recommendedToneCode,
+                            true
+                          )
+                        }
+                      >
+                        <RotateCcw size={12} /> Tekrar Çal
+                      </button>
+                      {nextLesson && (
+                        <button
+                          className="btn btn-sm btn-primary"
+                          onClick={() => {
+                            stopPreview();
+                            setSelectedLesson(nextLesson);
+                            onStartLesson(
+                              nextLesson.id,
+                              nextLesson.targetMidiSequence,
+                              nextLesson.title,
+                              nextLesson.recommendedToneCode
+                            );
+                          }}
+                        >
+                          Sonraki Ders: {nextLesson.title.split('.')[0]}. Ders →
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
           </div>
         </div>
