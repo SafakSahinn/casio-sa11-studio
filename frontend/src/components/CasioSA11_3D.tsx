@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { SA11_KEYS, SA11_TONES, SA11Key } from '../data/sa11Data';
-import { Crosshair, Eye, RotateCcw, Tag, Volume2 } from 'lucide-react';
+import { ChevronDown, ChevronUp, Crosshair, Eye, Maximize2, Minimize2, Pin, PinOff, RotateCcw, Tag, Volume2 } from 'lucide-react';
 
 interface CasioSA11_3DProps {
   activeMidiNotes: number[];       // Notes currently pressed (real keyboard audio OR virtual click) -> RED!
@@ -187,6 +187,8 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = ({
   const pressedMouseMidiRef = useRef<number | null>(null);
   const callbacksRef = useRef({ onVirtualKeyPress, onVirtualKeyRelease, onToneDigitClick });
   const [camPreset, setCamPreset] = useState<CameraPreset>('iso');
+  const [isPinned, setIsPinned] = useState<boolean>(true);
+  const [stageSize, setStageSize] = useState<'compact' | 'normal' | 'hidden'>('compact');
 
   callbacksRef.current = { onVirtualKeyPress, onVirtualKeyRelease, onToneDigitClick };
 
@@ -633,12 +635,56 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = ({
   }, []);
 
   return (
-    <div className="stage-card">
+    <div
+      className="stage-card"
+      style={
+        isPinned
+          ? {
+              position: 'sticky',
+              top: 0,
+              zIndex: 30,
+              boxShadow: '0 8px 24px rgba(15, 15, 15, 0.08), 0 0 0 1px rgba(55, 53, 47, 0.1)',
+            }
+          : undefined
+      }
+    >
       <div className="stage-toolbar">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <span style={{ fontWeight: 700, fontSize: 13.5, color: 'var(--text-h)' }}>
-            Casio SA-11 — İnteraktif 3D Model
+            Casio SA-11 — 3D
           </span>
+          <button
+            className={`btn btn-sm ${isPinned ? 'btn-primary' : ''}`}
+            onClick={() => setIsPinned((p) => !p)}
+            title={isPinned ? 'Klavyeyi üstten çöz (sayfayla birlikte kaydır)' : 'Klavyeyi üstte sabit tut (aşağı inerken hep görünsün)'}
+          >
+            {isPinned ? <Pin size={13} /> : <PinOff size={13} />}
+            {isPinned ? 'Sabit' : 'Sabitle'}
+          </button>
+          <button
+            className="btn btn-sm"
+            onClick={() =>
+              setStageSize((s) => (s === 'compact' ? 'normal' : s === 'normal' ? 'hidden' : 'compact'))
+            }
+            title="Klavye boyutunu değiştir: Kompakt / Büyük / Gizle"
+          >
+            {stageSize === 'hidden' ? (
+              <><ChevronDown size={13} /> Göster</>
+            ) : stageSize === 'compact' ? (
+              <><Maximize2 size={12} /> Büyüt</>
+            ) : (
+              <><Minimize2 size={12} /> Küçült</>
+            )}
+          </button>
+          {stageSize !== 'hidden' && (
+            <button
+              className="btn btn-sm"
+              onClick={() => setStageSize('hidden')}
+              title="3D klavyeyi geçici olarak gizle"
+            >
+              <ChevronUp size={13} /> Gizle
+            </button>
+          )}
           <select
             className="select mono"
             style={{ width: 'auto', padding: '4px 8px', fontSize: 11.5 }}
@@ -675,7 +721,7 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = ({
             </button>
           )}
           <span className={`chip ${isLineInConnected ? 'ok' : ''}`}>
-            {isLineInConnected ? 'Line-In Aktif' : 'Sanal / Tıklanabilir Mod'}
+            {isLineInConnected ? 'Line-In Aktif' : 'Sanal Mod'}
           </span>
         </div>
 
@@ -721,7 +767,15 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = ({
         </div>
       </div>
 
-      <div className="stage-canvas-wrap" ref={containerRef}>
+      <div
+        className="stage-canvas-wrap"
+        ref={containerRef}
+        style={{
+          height: stageSize === 'hidden' ? 0 : stageSize === 'compact' ? 225 : 335,
+          overflow: 'hidden',
+          transition: 'height 0.2s ease',
+        }}
+      >
         <div className="stage-overlay-note">
           <div>
             <div style={{ fontSize: 10.5, fontWeight: 600, color: 'var(--muted)', textTransform: 'uppercase' }}>

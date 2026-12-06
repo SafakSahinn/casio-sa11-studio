@@ -12,9 +12,8 @@ import {
 } from '../data/sa11Data';
 import { audioEngine } from '../audio/audioEngine';
 import { MusicStaffSVG } from './MusicStaffSVG';
-import { NoteReadingLab } from './NoteReadingLab';
 import { DailyCoachPanel } from './DailyCoachPanel';
-import { Award, BookOpen, CheckCircle2, Eye, EyeOff, FileMusic, Flame, Gauge, Music, Play, RotateCcw, Search, Sparkles, Square, Trophy } from 'lucide-react';
+import { Award, BookOpen, CheckCircle2, Eye, EyeOff, Flame, Gauge, Music, Play, RotateCcw, Search, Sparkles, Square, Trophy } from 'lucide-react';
 
 interface EducationPanelProps {
   selectedToneCode: string;
@@ -31,10 +30,7 @@ interface EducationPanelProps {
     restart?: boolean
   ) => void;
   onResetLessonStep: () => void;
-  onUpdateStepProgress: (key: string, step: number) => void;
   onPreviewNote: (midi: number | null) => void;
-  onSetSightTarget: (midi: number | null) => void;
-  onSightModeChange: (isSight: boolean) => void;
   activePracticeLabel: string | null;
   activeSequence: number[] | null;
 }
@@ -60,14 +56,11 @@ export const EducationPanel: React.FC<EducationPanelProps> = ({
   userPlayedMidis,
   onStartLesson,
   onResetLessonStep,
-  onUpdateStepProgress,
   onPreviewNote,
-  onSetSightTarget,
-  onSightModeChange,
   activePracticeLabel,
   activeSequence,
 }) => {
-  const [subTab, setSubTab] = useState<'reading' | 'theory' | 'songs' | 'coach' | 'tones'>('reading');
+  const [subTab, setSubTab] = useState<'theory' | 'songs' | 'coach' | 'tones'>('theory');
   const [showStaffLabels, setShowStaffLabels] = useState<boolean>(true);
   const [selectedLesson, setSelectedLesson] = useState<MusicLesson>(MUSIC_LESSONS[0]);
   const [selectedSong, setSelectedSong] = useState<FamousSong>(FAMOUS_SONGS[0]);
@@ -165,10 +158,8 @@ export const EducationPanel: React.FC<EducationPanelProps> = ({
 
   const activeSeq = activeSequence;
 
-  const switchSubTab = (tab: 'reading' | 'theory' | 'songs' | 'coach' | 'tones') => {
+  const switchSubTab = (tab: 'theory' | 'songs' | 'coach' | 'tones') => {
     stopPreview();
-    if (tab !== 'reading') onSetSightTarget(null);
-    onSightModeChange(tab === 'reading');
     setSubTab(tab);
   };
 
@@ -178,16 +169,10 @@ export const EducationPanel: React.FC<EducationPanelProps> = ({
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <button
-            className={`btn ${subTab === 'reading' ? 'btn-primary' : ''}`}
-            onClick={() => switchSubTab('reading')}
-          >
-            <FileMusic size={15} /> Sıfırdan Başla (14 Adım)
-          </button>
-          <button
             className={`btn ${subTab === 'theory' ? 'btn-primary' : ''}`}
             onClick={() => switchSubTab('theory')}
           >
-            <BookOpen size={15} /> Aşamalı Eğitim ({MUSIC_LESSONS.length} Ders)
+            <BookOpen size={15} /> Aşamalı Klavye Dersleri ({MUSIC_LESSONS.length} Ders)
           </button>
           <button
             className={`btn ${subTab === 'songs' ? 'btn-primary' : ''}`}
@@ -243,18 +228,6 @@ export const EducationPanel: React.FC<EducationPanelProps> = ({
           )}
         </div>
       </div>
-
-      {/* TAB 0: Sıfırdan Nota Okuma Kursu (6 Adım) */}
-      {subTab === 'reading' && (
-        <NoteReadingLab
-          selectedToneCode={selectedToneCode}
-          userPlayedMidis={userPlayedMidis}
-          progressMap={progressMap}
-          onUpdateStepProgress={onUpdateStepProgress}
-          onPreviewNote={onPreviewNote}
-          onSetSightTarget={onSetSightTarget}
-        />
-      )}
 
       {/* TAB 1: Basic Music Theory Curriculum (12-Stage Conservatory Method) */}
       {subTab === 'theory' && (

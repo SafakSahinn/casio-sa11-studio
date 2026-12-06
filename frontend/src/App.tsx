@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CasioSA11_3D } from './components/CasioSA11_3D';
 import { EducationPanel } from './components/EducationPanel';
+import { NoteReadingLab } from './components/NoteReadingLab';
 import { RecordedTake, RecordStudioPanel } from './components/RecordStudioPanel';
 import { MusicMakerPanel } from './components/MusicMakerPanel';
 import { HardwareGuidePanel } from './components/HardwareGuidePanel';
@@ -11,6 +12,7 @@ import {
   BookOpen,
   Cable,
   Disc3,
+  GraduationCap,
   Headphones,
   Mic,
   PanelLeftClose,
@@ -20,7 +22,7 @@ import {
   VolumeX,
 } from 'lucide-react';
 
-type ActiveTab = 'education' | 'record' | 'maker' | 'hardware';
+type ActiveTab = 'basics' | 'education' | 'record' | 'maker' | 'hardware';
 
 const STORAGE_KEY = 'sa11_studio_state_v1';
 
@@ -43,7 +45,7 @@ function loadSavedState(): SavedState {
 
 export function App() {
   const initial = useMemo(() => loadSavedState(), []);
-  const [activeTab, setActiveTab] = useState<ActiveTab>('education');
+  const [activeTab, setActiveTab] = useState<ActiveTab>('basics');
   const [selectedToneCode, setSelectedToneCode] = useState<string>(initial.selectedToneCode ?? '00');
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(true);
   const [octaveShift, setOctaveShift] = useState<number>(initial.octaveShift ?? 0);
@@ -80,7 +82,6 @@ export function App() {
   const [activePracticeLabel, setActivePracticeLabel] = useState<string | null>(MUSIC_LESSONS[0].title);
   const [progressMap, setProgressMap] = useState<Record<string, number>>(initial.progressMap ?? {});
   const [sightTargetMidi, setSightTargetMidi] = useState<number | null>(null);
-  const [isSightReadingMode, setIsSightReadingMode] = useState<boolean>(true);
 
   // Persist user progress, calibration & preferences in localStorage
   useEffect(() => {
@@ -110,12 +111,10 @@ export function App() {
   const lessonStepIndex = activePracticeKey ? (progressMap[activePracticeKey] ?? 0) : 0;
 
   const targetMidiNote =
-    activeTab === 'education'
-      ? isSightReadingMode
-        ? sightTargetMidi
-        : activeSequence && lessonStepIndex < activeSequence.length
-        ? activeSequence[lessonStepIndex]
-        : null
+    activeTab === 'basics'
+      ? sightTargetMidi
+      : activeTab === 'education' && activeSequence && lessonStepIndex < activeSequence.length
+      ? activeSequence[lessonStepIndex]
       : null;
 
   // Automatically configure SA-11 Active Band-Pass + 50Hz Notch pre-filter behind the scenes for clean key reading
@@ -232,7 +231,7 @@ export function App() {
   }, [userPlayedMidis, seqMidiNote]);
 
   useEffect(() => {
-    if (isSightReadingMode || targetMidiNote === null || !activePracticeKey) {
+    if (activeTab !== 'education' || targetMidiNote === null || !activePracticeKey) {
       lastMatchedNoteRef.current = null;
       return;
     }
@@ -247,7 +246,7 @@ export function App() {
     } else if (lastMatchedNoteRef.current !== null && !userPlayedMidis.includes(lastMatchedNoteRef.current)) {
       lastMatchedNoteRef.current = null;
     }
-  }, [userPlayedMidis, targetMidiNote, activePracticeKey, isSightReadingMode]);
+  }, [userPlayedMidis, targetMidiNote, activePracticeKey, activeTab]);
 
   // PC Keyboard shortcuts for quick testing (A-S-D-F-G-H-J-K etc.)
   useEffect(() => {
@@ -303,9 +302,13 @@ export function App() {
   };
 
   const tabMeta: Record<ActiveTab, { title: string; sub: string }> = {
+    basics: {
+      title: 'Temel Müzik Eğitimi — Sıfırdan Notalar & Porte',
+      sub: 'Hiç müzik bilmeyenler için 14 adımlı temel kurs: klavye, 7 nota, parmaklar, porte okuma ve kulak eğitimi',
+    },
     education: {
-      title: 'Eğitim Merkezi — Temel Müzik & 100 Ton Rehberi',
-      sub: 'Notalardan itibaren interaktif dersler ve Casio SA-11 üzerindeki tüm 100 tonun eğitimi',
+      title: 'Klavye Eğitimi (Casio SA-11) — Dersler, 20 Eser & 100 Ton',
+      sub: 'Casio SA-11 klavyeye özel 12 aşamalı ders, 20 meşhur şarkı, günlük çalışma ve tüm 100 ton',
     },
     record: {
       title: 'Kayıt Stüdyosu & Otomatik Ses Temizleme',
@@ -322,7 +325,7 @@ export function App() {
   };
 
   const handleGoHome = () => {
-    setActiveTab('education');
+    setActiveTab('basics');
   };
 
   return (
@@ -345,15 +348,25 @@ export function App() {
         </div>
 
         <nav className="sidebar-nav">
-          <div className="nav-section">Müzik & Stüdyo</div>
+          <div className="nav-section">Eğitim</div>
+          <div
+            className={`nav-item ${activeTab === 'basics' ? 'active' : ''}`}
+            onClick={() => setActiveTab('basics')}
+          >
+            <GraduationCap size={16} />
+            <span>Temel Eğitim</span>
+            <span className="nav-badge ok">Sıfırdan</span>
+          </div>
           <div
             className={`nav-item ${activeTab === 'education' ? 'active' : ''}`}
             onClick={() => setActiveTab('education')}
           >
             <BookOpen size={16} />
-            <span>Eğitim & 100 Ton</span>
-            <span className="nav-badge">00–99</span>
+            <span>Klavye Eğitimi</span>
+            <span className="nav-badge">SA-11</span>
           </div>
+
+          <div className="nav-section" style={{ marginTop: 12 }}>Stüdyo & Üretim</div>
           <div
             className={`nav-item ${activeTab === 'record' ? 'active' : ''}`}
             onClick={() => setActiveTab('record')}
@@ -526,6 +539,19 @@ export function App() {
           />
 
           {/* Active Module */}
+          {activeTab === 'basics' && (
+            <NoteReadingLab
+              selectedToneCode={selectedToneCode}
+              userPlayedMidis={userPlayedMidis}
+              progressMap={progressMap}
+              onUpdateStepProgress={(key, step) => {
+                setProgressMap((prev) => ({ ...prev, [key]: step }));
+              }}
+              onPreviewNote={(midi) => setSeqMidiNote(midi)}
+              onSetSightTarget={setSightTargetMidi}
+            />
+          )}
+
           {activeTab === 'education' && (
             <EducationPanel
               selectedToneCode={selectedToneCode}
@@ -536,8 +562,6 @@ export function App() {
               userPlayedMidis={userPlayedMidis}
               activePracticeLabel={activePracticeLabel}
               activeSequence={activeSequence}
-              onSetSightTarget={setSightTargetMidi}
-              onSightModeChange={setIsSightReadingMode}
               onStartLesson={(practiceKey, sequence, label, toneCode, restart = false) => {
                 setActivePracticeKey(practiceKey);
                 setActiveSequence(sequence);
@@ -554,9 +578,6 @@ export function App() {
                 if (!activePracticeKey) return;
                 lastMatchedNoteRef.current = null;
                 setProgressMap((prev) => ({ ...prev, [activePracticeKey]: 0 }));
-              }}
-              onUpdateStepProgress={(key, step) => {
-                setProgressMap((prev) => ({ ...prev, [key]: step }));
               }}
               onPreviewNote={(midi) => setSeqMidiNote(midi)}
             />
