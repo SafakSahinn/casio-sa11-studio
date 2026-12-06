@@ -76,6 +76,8 @@ export function App() {
   const [activeSequence, setActiveSequence] = useState<number[] | null>(MUSIC_LESSONS[0].targetMidiSequence);
   const [activePracticeLabel, setActivePracticeLabel] = useState<string | null>(MUSIC_LESSONS[0].title);
   const [progressMap, setProgressMap] = useState<Record<string, number>>(initial.progressMap ?? {});
+  const [sightTargetMidi, setSightTargetMidi] = useState<number | null>(null);
+  const [isSightReadingMode, setIsSightReadingMode] = useState<boolean>(true);
 
   // Persist user progress, calibration & preferences in localStorage
   useEffect(() => {
@@ -105,8 +107,12 @@ export function App() {
   const lessonStepIndex = activePracticeKey ? (progressMap[activePracticeKey] ?? 0) : 0;
 
   const targetMidiNote =
-    activeTab === 'education' && activeSequence && lessonStepIndex < activeSequence.length
-      ? activeSequence[lessonStepIndex]
+    activeTab === 'education'
+      ? isSightReadingMode
+        ? sightTargetMidi
+        : activeSequence && lessonStepIndex < activeSequence.length
+        ? activeSequence[lessonStepIndex]
+        : null
       : null;
 
   // Automatically configure SA-11 Active Band-Pass + 50Hz Notch pre-filter behind the scenes for clean key reading
@@ -223,7 +229,7 @@ export function App() {
   }, [userPlayedMidis, seqMidiNote]);
 
   useEffect(() => {
-    if (targetMidiNote === null || !activePracticeKey) {
+    if (isSightReadingMode || targetMidiNote === null || !activePracticeKey) {
       lastMatchedNoteRef.current = null;
       return;
     }
@@ -238,7 +244,7 @@ export function App() {
     } else if (lastMatchedNoteRef.current !== null && !userPlayedMidis.includes(lastMatchedNoteRef.current)) {
       lastMatchedNoteRef.current = null;
     }
-  }, [userPlayedMidis, targetMidiNote, activePracticeKey]);
+  }, [userPlayedMidis, targetMidiNote, activePracticeKey, isSightReadingMode]);
 
   // PC Keyboard shortcuts for quick testing (A-S-D-F-G-H-J-K etc.)
   useEffect(() => {
@@ -497,8 +503,11 @@ export function App() {
               activePracticeKey={activePracticeKey}
               lessonStepIndex={lessonStepIndex}
               progressMap={progressMap}
+              userPlayedMidis={userPlayedMidis}
               activePracticeLabel={activePracticeLabel}
               activeSequence={activeSequence}
+              onSetSightTarget={setSightTargetMidi}
+              onSightModeChange={setIsSightReadingMode}
               onStartLesson={(practiceKey, sequence, label, toneCode, restart = false) => {
                 setActivePracticeKey(practiceKey);
                 setActiveSequence(sequence);

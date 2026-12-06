@@ -11,7 +11,9 @@ import {
   ToneCategory,
 } from '../data/sa11Data';
 import { audioEngine } from '../audio/audioEngine';
-import { Award, BookOpen, CheckCircle2, Gauge, Music, Play, RotateCcw, Search, Sparkles, Square, Trophy } from 'lucide-react';
+import { MusicStaffSVG } from './MusicStaffSVG';
+import { NoteReadingLab } from './NoteReadingLab';
+import { Award, BookOpen, CheckCircle2, Eye, EyeOff, FileMusic, Gauge, Music, Play, RotateCcw, Search, Sparkles, Square, Trophy } from 'lucide-react';
 
 interface EducationPanelProps {
   selectedToneCode: string;
@@ -19,6 +21,7 @@ interface EducationPanelProps {
   activePracticeKey: string | null;
   lessonStepIndex: number;
   progressMap: Record<string, number>;
+  userPlayedMidis: number[];
   onStartLesson: (
     practiceKey: string,
     sequence: number[],
@@ -28,6 +31,8 @@ interface EducationPanelProps {
   ) => void;
   onResetLessonStep: () => void;
   onPreviewNote: (midi: number | null) => void;
+  onSetSightTarget: (midi: number | null) => void;
+  onSightModeChange: (isSight: boolean) => void;
   activePracticeLabel: string | null;
   activeSequence: number[] | null;
 }
@@ -50,13 +55,17 @@ export const EducationPanel: React.FC<EducationPanelProps> = ({
   activePracticeKey,
   lessonStepIndex,
   progressMap,
+  userPlayedMidis,
   onStartLesson,
   onResetLessonStep,
   onPreviewNote,
+  onSetSightTarget,
+  onSightModeChange,
   activePracticeLabel,
   activeSequence,
 }) => {
-  const [subTab, setSubTab] = useState<'theory' | 'songs' | 'tones'>('theory');
+  const [subTab, setSubTab] = useState<'reading' | 'theory' | 'songs' | 'tones'>('reading');
+  const [showStaffLabels, setShowStaffLabels] = useState<boolean>(true);
   const [selectedLesson, setSelectedLesson] = useState<MusicLesson>(MUSIC_LESSONS[0]);
   const [selectedSong, setSelectedSong] = useState<FamousSong>(FAMOUS_SONGS[0]);
   const [songGenre, setSongGenre] = useState<'Tümü' | SongGenre>('Tümü');
@@ -153,8 +162,10 @@ export const EducationPanel: React.FC<EducationPanelProps> = ({
 
   const activeSeq = activeSequence;
 
-  const switchSubTab = (tab: 'theory' | 'songs' | 'tones') => {
+  const switchSubTab = (tab: 'reading' | 'theory' | 'songs' | 'tones') => {
     stopPreview();
+    if (tab !== 'reading') onSetSightTarget(null);
+    onSightModeChange(tab === 'reading');
     setSubTab(tab);
   };
 
@@ -163,6 +174,12 @@ export const EducationPanel: React.FC<EducationPanelProps> = ({
       {/* Sub-navigation bar */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <button
+            className={`btn ${subTab === 'reading' ? 'btn-primary' : ''}`}
+            onClick={() => switchSubTab('reading')}
+          >
+            <FileMusic size={15} /> Sıfırdan Nota Okuma
+          </button>
           <button
             className={`btn ${subTab === 'theory' ? 'btn-primary' : ''}`}
             onClick={() => switchSubTab('theory')}
@@ -217,6 +234,16 @@ export const EducationPanel: React.FC<EducationPanelProps> = ({
           )}
         </div>
       </div>
+
+      {/* TAB 0: Sıfırdan Nota Okuma & Dizek Atölyesi */}
+      {subTab === 'reading' && (
+        <NoteReadingLab
+          selectedToneCode={selectedToneCode}
+          userPlayedMidis={userPlayedMidis}
+          onPreviewNote={onPreviewNote}
+          onSetSightTarget={onSetSightTarget}
+        />
+      )}
 
       {/* TAB 1: Basic Music Theory Curriculum */}
       {subTab === 'theory' && (
@@ -328,6 +355,30 @@ export const EducationPanel: React.FC<EducationPanelProps> = ({
                       : '3D Klavyede Pratiği Başlat'}
                   </button>
                 </div>
+              </div>
+
+              {/* Live Treble Clef Staff for the Lesson */}
+              <div style={{ marginBottom: 12 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                  <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--muted)' }}>Porte (Dizek) Görünümü</span>
+                  <button
+                    className="btn btn-sm"
+                    style={{ padding: '2px 8px', fontSize: 11.5 }}
+                    onClick={() => setShowStaffLabels((v) => !v)}
+                  >
+                    {showStaffLabels ? <Eye size={12} /> : <EyeOff size={12} />}
+                    {showStaffLabels ? 'Nota Adları Açık' : 'Nota Adları Gizli'}
+                  </button>
+                </div>
+                <MusicStaffSVG
+                  midiSequence={selectedLesson.targetMidiSequence}
+                  currentIndex={activePracticeKey === selectedLesson.id ? (progressMap[selectedLesson.id] ?? 0) : -1}
+                  completedCount={progressMap[selectedLesson.id] ?? 0}
+                  livePlayedMidi={userPlayedMidis[0] ?? null}
+                  showNoteNames={showStaffLabels}
+                  compact={true}
+                  onNoteClick={(midi) => audioEngine.playShortNote(midi, selectedTone)}
+                />
               </div>
 
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
@@ -580,6 +631,33 @@ export const EducationPanel: React.FC<EducationPanelProps> = ({
                     </button>
                   )}
                 </div>
+              </div>
+
+              {/* Live Treble Clef Staff for the Famous Song */}
+              <div style={{ marginBottom: 12 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                  <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--muted)' }}>Porte (Dizek) Görünümü</span>
+                  <button
+                    className="btn btn-sm"
+                    style={{ padding: '2px 8px', fontSize: 11.5 }}
+                    onClick={() => setShowStaffLabels((v) => !v)}
+                  >
+                    {showStaffLabels ? <Eye size={12} /> : <EyeOff size={12} />}
+                    {showStaffLabels ? 'Nota Adları Açık' : 'Nota Adları Gizli'}
+                  </button>
+                </div>
+                <MusicStaffSVG
+                  midiSequence={selectedSong.midiSequence}
+                  currentIndex={activePracticeKey === selectedSong.id ? (progressMap[selectedSong.id] ?? 0) : -1}
+                  completedCount={progressMap[selectedSong.id] ?? 0}
+                  livePlayedMidi={userPlayedMidis[0] ?? null}
+                  showNoteNames={showStaffLabels}
+                  compact={true}
+                  onNoteClick={(midi) => {
+                    const t = SA11_TONES.find((x) => x.code === selectedSong.recommendedToneCode) ?? selectedTone;
+                    audioEngine.playShortNote(midi, t);
+                  }}
+                />
               </div>
 
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7 }}>
