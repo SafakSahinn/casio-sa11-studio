@@ -508,9 +508,6 @@ export function App() {
               activeSequence={activeSequence}
               onSetSightTarget={setSightTargetMidi}
               onSightModeChange={setIsSightReadingMode}
-              onUpdateUnitProgress={(unitId, step) =>
-                setProgressMap((prev) => ({ ...prev, [unitId]: step }))
-              }
               onStartLesson={(practiceKey, sequence, label, toneCode, restart = false) => {
                 setActivePracticeKey(practiceKey);
                 setActiveSequence(sequence);

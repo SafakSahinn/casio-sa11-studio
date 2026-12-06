@@ -6,7 +6,6 @@ import { SA11_KEYS } from '../data/sa11Data';
 
 interface MusicStaffSVGProps {
   midiSequence: number[];
-  fingerings?: number[];           // Optional piano finger numbers (1=Thumb .. 5=Pinky) shown above staff
   currentIndex?: number;           // Active target note index (highlighted blue)
   completedCount?: number;         // Notes < completedCount highlighted green
   livePlayedMidi?: number | null;  // Optional live-played note highlight
@@ -43,7 +42,6 @@ export function midiToStaffPosition(midi: number): { diatonic: number; sharp: bo
 
 export const MusicStaffSVG: React.FC<MusicStaffSVGProps> = ({
   midiSequence,
-  fingerings,
   currentIndex = -1,
   completedCount = 0,
   livePlayedMidi = null,
@@ -218,21 +216,6 @@ export const MusicStaffSVG: React.FC<MusicStaffSVGProps> = ({
 
               {/* Stem */}
               <line x1={stemX} y1={cy} x2={stemX} y2={stemY2} stroke={fill} strokeWidth={1.6} />
-
-              {/* Optional Piano Finger Number (1..5) above staff */}
-              {fingerings && fingerings[idx] !== undefined && (
-                <text
-                  x={cx}
-                  y={16}
-                  textAnchor="middle"
-                  fontSize={10.5}
-                  fontWeight={700}
-                  fill={isCurrent ? '#3d5afe' : '#787774'}
-                  fontFamily="JetBrains Mono, monospace"
-                >
-                  {fingerings[idx]}
-                </text>
-              )}
 
               {/* Optional Solfege & Note Name below */}
               {showNoteNames && keyObj && (
