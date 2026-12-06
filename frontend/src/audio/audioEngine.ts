@@ -527,6 +527,21 @@ export class SA11AudioEngine {
     window.setTimeout(() => this.noteOff(midi), durationMs);
   }
 
+  public playMetronomeTick(accent = false): void {
+    const ctx = this.ensureContext();
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(accent ? 1320 : 880, now);
+    gain.gain.setValueAtTime(accent ? 0.24 : 0.14, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.05);
+  }
+
   public playDrumHit(kind: 'kick' | 'snare' | 'hihat' | 'clap'): void {
     const ctx = this.ensureContext();
     const now = ctx.currentTime;
