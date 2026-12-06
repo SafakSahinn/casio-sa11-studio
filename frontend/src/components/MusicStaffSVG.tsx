@@ -6,6 +6,7 @@ import { SA11_KEYS } from '../data/sa11Data';
 
 interface MusicStaffSVGProps {
   midiSequence: number[];
+  durations?: Array<4 | 2 | 1 | 0.5>; // Optional note durations: whole(4), half(2), quarter(1), eighth(0.5)
   currentIndex?: number;           // Active target note index (highlighted blue)
   completedCount?: number;         // Notes < completedCount highlighted green
   livePlayedMidi?: number | null;  // Optional live-played note highlight
@@ -42,6 +43,7 @@ export function midiToStaffPosition(midi: number): { diatonic: number; sharp: bo
 
 export const MusicStaffSVG: React.FC<MusicStaffSVGProps> = ({
   midiSequence,
+  durations,
   currentIndex = -1,
   completedCount = 0,
   livePlayedMidi = null,
@@ -153,6 +155,10 @@ export const MusicStaffSVG: React.FC<MusicStaffSVGProps> = ({
             ? '#2f9e6e'
             : '#191919';
 
+          const dur = durations?.[idx] ?? 1;
+          const isHollow = dur === 4 || dur === 2;
+          const hasStem = dur !== 4;
+          const hasFlag = dur === 0.5;
           const stemUp = diatonic < 6;
           const stemX = stemUp ? cx + 6.2 : cx - 6.2;
           const stemY2 = stemUp ? cy - (compact ? 27 : 31) : cy + (compact ? 27 : 31);
@@ -204,18 +210,37 @@ export const MusicStaffSVG: React.FC<MusicStaffSVGProps> = ({
                 </text>
               )}
 
-              {/* Notehead (tilted oval) */}
+              {/* Notehead (hollow for whole/half, solid for quarter/eighth) */}
               <ellipse
                 cx={cx}
                 cy={cy}
                 rx={compact ? 6.4 : 7.2}
                 ry={compact ? 4.6 : 5.2}
                 transform={`rotate(-18 ${cx} ${cy})`}
-                fill={fill}
+                fill={isHollow ? '#ffffff' : fill}
+                stroke={fill}
+                strokeWidth={isHollow ? 2.1 : 0}
               />
 
               {/* Stem */}
-              <line x1={stemX} y1={cy} x2={stemX} y2={stemY2} stroke={fill} strokeWidth={1.6} />
+              {hasStem && (
+                <line x1={stemX} y1={cy} x2={stemX} y2={stemY2} stroke={fill} strokeWidth={1.6} />
+              )}
+
+              {/* Eighth-note flag */}
+              {hasFlag && (
+                <path
+                  d={
+                    stemUp
+                      ? `M ${stemX} ${stemY2} Q ${stemX + 10} ${stemY2 + 6} ${stemX + 7} ${stemY2 + 16}`
+                      : `M ${stemX} ${stemY2} Q ${stemX + 10} ${stemY2 - 6} ${stemX + 7} ${stemY2 - 16}`
+                  }
+                  fill="none"
+                  stroke={fill}
+                  strokeWidth={1.8}
+                  strokeLinecap="round"
+                />
+              )}
 
               {/* Optional Solfege & Note Name below */}
               {showNoteNames && keyObj && (

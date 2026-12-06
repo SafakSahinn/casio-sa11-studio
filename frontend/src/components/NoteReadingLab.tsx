@@ -1,6 +1,4 @@
-// Sıfırdan Nota Okuma Akademisi (10 Aşamalı Kişisel Çalışma Programı)
-// Özellikler: 10 Aşamalı Müfredat, Canlı Metronom, Yönlendirmeli Hata Koçu ("sağa/sola"),
-// Kulak Eğitimi (Adım 9), 60 Saniyelik Deşifre Hız Testi (Adım 10) & Kalıcı İlerleme.
+// Sıfırdan Nota Okuma Akademisi (10 Aşamalı Kılavuzlu Kurs + Canlı Metronom + 4-Notalık Ölçü Deşifresi + Kulak Eğitimi)
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { SA11_KEYS, SA11_TONES } from '../data/sa11Data';
@@ -8,17 +6,16 @@ import { audioEngine } from '../audio/audioEngine';
 import { MusicStaffSVG } from './MusicStaffSVG';
 import {
   CheckCircle2,
-  Clock,
   Ear,
   Eye,
   EyeOff,
   Flame,
+  Gauge,
   Play,
   RefreshCw,
   RotateCcw,
   Sparkles,
   Square,
-  Timer,
   Volume2,
 } from 'lucide-react';
 
@@ -41,7 +38,8 @@ interface ReadingLesson {
   rules: string[];
   drillTitle: string;
   midis: number[];
-  kind: 'guided' | 'durations' | 'ear' | 'quiz';
+  durations?: Array<4 | 2 | 1 | 0.5>;
+  kind: 'guided' | 'durations' | 'measure' | 'quiz';
 }
 
 const READING_COURSE: ReadingLesson[] = [
@@ -50,15 +48,15 @@ const READING_COURSE: ReadingLesson[] = [
     stepNo: 1,
     title: '1. Porte (Dizek) & Sol Anahtarı',
     subtitle: '5 çizgi, 4 aralık ve Sol (G4) referans çizgisi',
-    badge: 'Temel',
+    badge: 'Temel Giriş',
     intro:
       'Müzik notaları 5 yatay çizgi ve 4 aralıktan oluşan "Porte (Dizek)" üzerine yazılır. En soldaki Sol Anahtarı (𝄞) kıvrımına alttan 2. çizgiden başlar ve o çizgiye adını verir: SOL (G4).',
     rules: [
       'Çizgiler ve aralıklar her zaman AŞAĞIDAN YUKARIYA doğru sayılır (1. çizgi en alttaki çizgidir).',
-      'Nota yukarı çıktıkça ses incelir (klavyede SAĞA), aşağı indikçe kalınlaşır (klavyede SOLA).',
-      '2. çizgi her zaman SOL (G4) notasıdır — tüm notaları buradan sayarak bulabilirsiniz.',
+      'Nota yukarı çıktıkça ses incelir (klavyede sağa), aşağı indikçe kalınlaşır (klavyede sola).',
+      '2. çizgi üzerindeki nota her zaman SOL (G4) notasıdır — diğer tüm notaları buradan sayarak bulabilirsiniz.',
     ],
-    drillTitle: '2. çizgideki Sol (G4) ve hemen komşuları Fa–Sol–La notalarını klavyede basın:',
+    drillTitle: '2. çizgideki Sol (G4) ve komşuları Fa–Sol–La notalarını klavyede basın:',
     midis: [67, 67, 65, 67, 69, 67],
     kind: 'guided',
   },
@@ -66,15 +64,16 @@ const READING_COURSE: ReadingLesson[] = [
     id: 'read-2-lines',
     stepNo: 2,
     title: '2. Çizgideki Notalar (Mi – Sol – Si – Re – Fa)',
-    subtitle: '5 yatay çizginin tam üzerine oturan notalar',
+    subtitle: '5 yatay çizginin tam üzerine oturan notaları tanıma',
     badge: '5 Çizgi',
     intro:
-      'Çizginin tam ortasından geçtiği notalara "çizgi notaları" denir. Sol anahtarında alttan üste: Mi – Sol – Si – Re – Fa.',
+      'Çizginin tam ortasından geçtiği notalara "çizgi notaları" denir. Sol anahtarında alttan üste sırasıyla: Mi – Sol – Si – Re – Fa.',
     rules: [
-      '1. Çizgi: Mi4 (E4) · 2. Çizgi: Sol4 (G4) · 3. Çizgi: Si4 (B4) · 4. Çizgi: Re5 (D5) · 5. Çizgi: Fa5 (F5).',
-      'Önce "Adlar Açık" iken bir tur çalın, sonra "Adlar Gizli" yapıp sadece çizgi sayarak çalın!',
+      '1. Çizgi: Mi4 (E4) · 2. Çizgi: Sol4 (G4) · 3. Çizgi: Si4 (B4).',
+      '4. Çizgi: Re5 (D5) · 5. Çizgi: Fa5 (F5).',
+      'Önce "Adlar Açık" iken bir tur çalın, ardından "Adlar Gizli" yapıp sadece çizgilere bakarak çalın!',
     ],
-    drillTitle: '5 çizgi notasını çıkıp tekrar inin (Mi–Sol–Si–Re–Fa–Re–Si–Sol–Mi):',
+    drillTitle: 'Alttan üste 5 çizgi notasını çıkıp tekrar inin:',
     midis: [64, 67, 71, 74, 77, 74, 71, 67, 64],
     kind: 'guided',
   },
@@ -85,130 +84,127 @@ const READING_COURSE: ReadingLesson[] = [
     subtitle: 'Çizgiler arasındaki 4 boşluk (F–A–C–E kuralı)',
     badge: '4 Aralık',
     intro:
-      'İki çizginin tam arasındaki boşluğa oturan notalara "aralık notaları" denir. İngilizce harf karşılıkları alttan üste F–A–C–E (Face / Yüz) kelimesini oluşturur.',
+      'İki çizginin tam arasındaki boşluğa oturan notalara "aralık notaları" denir. İngilizce harf karşılıkları alttan üste F–A–C–E (Face / Yüz) kelimesini oluşturur — ezberlemesi çok kolaydır!',
     rules: [
       '1. Aralık: Fa4 (F) · 2. Aralık: La4 (A) · 3. Aralık: Do5 (C) · 4. Aralık: Mi5 (E).',
-      'Portede bir çizgi – bir aralık şeklinde merdiven gibi ilerlenir.',
+      'Çizgi ve aralık notaları merdiven gibi bir çizgi–bir aralık sırasıyla ilerler.',
     ],
     drillTitle: '4 aralık notasını (Fa–La–Do–Mi) sırayla çıkıp inin:',
     midis: [65, 69, 72, 76, 72, 69, 65],
     kind: 'guided',
   },
   {
-    id: 'read-4-ledgers',
+    id: 'read-4-scale-step',
     stepNo: 4,
-    title: '4. Ek Çizgiler & Orta Do (C4)',
-    subtitle: 'Dizeğin altına ve üstüne taşan notaları okuma',
-    badge: 'Ek Çizgi',
+    title: '4. Çizgi + Aralık Merdiveni (Do4 → Do5)',
+    subtitle: 'Tüm doğal notaları kesintisiz dizekte takip etme',
+    badge: 'Merdiven',
     intro:
-      'Dizeğe sığmayan daha kalın veya daha ince notalar için kısa yatay çizgiler (ek çizgi) eklenir. En ünlü ek çizgili nota, 1. çizginin altında kendi çizgisiyle duran Orta Do (C4) notasıdır.',
+      'Şimdi çizgi ve aralık notalarını birleştiriyoruz! Portede nota bir basamak yukarı çıktığında (çizgi → aralık veya aralık → çizgi) klavyede hemen sağdaki beyaz tuşa basarsınız.',
+    rules: [
+      'Çizgi → Aralık → Çizgi → Aralık = Klavyede yan yana beyaz tuşlar!',
+      'Bu adımı "Adlar Gizli" modunda takılmadan çalabildiğinizde 1 oktavı akıcı okuyorsunuz demektir.',
+    ],
+    drillTitle: 'Do4’ten Do5’e çıkıp geri inin:',
+    midis: [60, 62, 64, 65, 67, 69, 71, 72, 71, 69, 67, 65, 64, 62, 60],
+    kind: 'guided',
+  },
+  {
+    id: 'read-5-ledgers',
+    stepNo: 5,
+    title: '5. Ek Çizgiler & Orta Do (C4)',
+    subtitle: 'Dizeğin altına ve üstüne taşan notaları okuma',
+    badge: 'Ek Çizgiler',
+    intro:
+      'Dizekteki 5 çizgiye sığmayan daha kalın veya daha ince notalar için kısa yatay çizgiler (ek çizgi) eklenir. En ünlü ek çizgili nota, 1. çizginin altında kendi çizgisiyle duran Orta Do (C4) notasıdır.',
     rules: [
       'Orta Do (C4): 1. çizginin altında 1 kısa ek çizgi üzerinde oturur.',
-      'Re4 (D4): 1. çizginin hemen altına yapışık durur (ek çizgisi yoktur).',
-      'Üst ek çizgide La5 (A5), iki üst ek çizgide İnce Do6 (C6) yer alır.',
+      'Kalın La3 (A3): 2 alt ek çizgide · Kalın Fa3 (F3): SA-11’in en sol tuşu (3 alt ek çizgi).',
+      'Üst ek çizgide La5 (A5) ve iki üst ek çizgide İnce Do6 (C6) bulunur.',
     ],
-    drillTitle: 'Orta Do, Re4, kalın La3 ve üst ek çizgi notalarını okuyup basın:',
-    midis: [60, 62, 60, 57, 60, 81, 84],
+    drillTitle: 'Orta Do, Re4, kalın La3–Fa3 ve üst ek çizgi notalarını okuyup basın:',
+    midis: [60, 62, 60, 57, 53, 60, 81, 84],
     kind: 'guided',
   },
   {
-    id: 'read-5-accidentals',
-    stepNo: 5,
-    title: '5. Diyez (♯), Bemol (♭) & Siyah Tuşlar',
-    subtitle: 'Portede değiştirici işaretleri okuma',
-    badge: 'Siyah Tuş',
-    intro:
-      'Bir notanın solunda ♯ (Diyez) işareti görürseniz o notayı yarım ses inceltip hemen sağındaki siyah tuşa basarsınız. ♭ (Bemol) ise yarım ses kalınlaştırır (solundaki siyah tuş).',
-    rules: [
-      'Fa♯ (F♯4) = Fa’nın hemen sağındaki siyah tuş · Do♯ (C♯4) = Do’nun hemen sağındaki siyah tuş.',
-      'Sol♯ (G♯4) = Sol’ün hemen sağındaki siyah tuş (Für Elise ve Türk Marşı’nda sıkça geçer!).',
-      'Aynı ölçü içinde bir kez diyez alan nota ölçü çizgisine kadar diyezli kalır.',
-    ],
-    drillTitle: 'Doğal ve diyezli (♯) notaları porteden okuyarak çalın:',
-    midis: [60, 61, 62, 64, 66, 67, 68, 69, 67, 66, 64],
-    kind: 'guided',
-  },
-  {
-    id: 'read-6-intervals',
+    id: 'read-6-accidentals',
     stepNo: 6,
-    title: '6. Hızlı Okuma Sırrı: Aralık (Mesafe) Okuma',
-    subtitle: 'İkili (komşu), Üçlü (atlama), Beşli ve Oktav okuma',
-    badge: 'Pro Teknik',
+    title: '6. Diyez (♯) & Siyah Tuş Okuma',
+    subtitle: 'Portede ♯ işareti görünce sağdaki siyah tuşa basma',
+    badge: 'Siyah Tuşlar',
     intro:
-      'İyi nota okuyanlar her notanın adını tek tek saymaz; bir önceki notayla arasındaki görsel mesafeye bakar! Çizgiden komşu aralığa = 2’li (yan tuş), çizgiden çizgiye = 3’lü (1 tuş atla).',
+      'Bir notanın solunda Diyez (♯) işareti gördüğünüzde, o notanın normal beyaz tuşuna değil, hemen sağındaki yarım ses ince siyah tuşa basarsınız.',
     rules: [
-      '2’li Aralık (Çizgi → Bitişik Aralık): Klavyede hemen yan beyaz tuşa bas (C4 → D4).',
-      '3’lü Aralık (Çizgi → Sonraki Çizgi): Klavyede 1 beyaz tuş atla (E4 → G4 veya C4 → E4).',
-      '5’li Aralık (2 çizgi atla): Do → Sol (C4 → G4) — 4 beyaz tuş sağa.',
-      'Oktav (8’li): Aynı notanın bir incesi (C4 → C5).',
+      'Do♯ (C♯): Do’nun hemen sağındaki siyah tuş · Fa♯ (F♯): Fa’nın hemen sağındaki siyah tuş.',
+      'Klasik şarkılarda (Für Elise, Türk Marşı, Harry Potter) en sık D♯, F♯, G♯ ve C♯ kullanılır.',
     ],
-    drillTitle: 'Do4’ten başlayarak 2’li, 3’lü, 5’li ve Oktav sıçramalarını okuyun:',
-    midis: [60, 62, 60, 64, 60, 67, 60, 72, 67, 64, 60],
+    drillTitle: 'Doğal nota ve hemen ardından diyezini okuyarak basın:',
+    midis: [60, 61, 62, 63, 65, 66, 67, 68, 69, 70],
     kind: 'guided',
   },
   {
-    id: 'read-7-durations',
+    id: 'read-7-intervals',
     stepNo: 7,
-    title: '7. Nota Süreleri, Noktalı Nota & Metronom',
-    subtitle: 'Birlik, İkilik, Noktalı İkilik, Dörtlük, Sekizlik ve Sus',
-    badge: 'Ritim',
+    title: '7. Aralık (Interval) Okuma — Adım mı, Sıçrama mı?',
+    subtitle: 'Profesyoneller gibi şekil ve mesafe görerek hızlı okuma',
+    badge: 'Hızlı Okuma',
     intro:
-      'Portedeki yükseklik "hangi tuş" olduğunu, notanın şekli ise "ne kadar süre" basılacağını belirler. Yanına nokta konan nota kendi süresinin yarısı kadar daha uzar (Noktalı İkilik = 2 + 1 = 3 vuruş).',
+      'Hızlı nota okuyan müzisyenler her notanın adını tek tek hecelemez; bir önceki notaya göre mesafeyi (aralığı) görür: çizgiden komşu çizgiye geçmek her zaman 1 tuş atlamak (3’lü) demektir!',
     rules: [
-      '4/4 Ölçü: Her ölçüde 4 dörtlük vuruş (1 – 2 – 3 – 4) vardır.',
-      '3/4 Ölçü (Vals): Her ölçüde 3 vuruş (1 – 2 – 3) vardır.',
-      'Aşağıdaki Metronomu 80 BPM’de açıp her vuruşta bir nota basarak ritim çalışın!',
+      '2’li (Adım): Çizgi → komşu aralık (klavyede yan tuş, örn. Do → Re).',
+      '3’lü (Sıçrama): Çizgi → sonraki çizgi (klavyede 1 beyaz tuş atla, örn. Do → Mi).',
+      '5’li (Tam Beşli): Do → Sol (arada 3 beyaz tuş) · 8’li (Oktav): Do4 → Do5.',
     ],
-    drillTitle: 'Metronom eşliğinde 4/4 ritim okuma etüdü:',
-    midis: [60, 62, 64, 65, 67, 65, 64, 62, 60],
+    drillTitle: 'Do4’ten 2’li, 3’lü, 4’lü, 5’li ve Oktav sıçramalarını porteden okuyun:',
+    midis: [60, 62, 60, 64, 60, 65, 60, 67, 60, 72],
+    kind: 'guided',
+  },
+  {
+    id: 'read-8-durations',
+    stepNo: 8,
+    title: '8. Nota Süreleri, Vuruş & Canlı Metronom',
+    subtitle: 'İçi boş/dolu nota başları, saplar, çengeller ve tempo',
+    badge: 'Ritim & Süre',
+    intro:
+      'Portedeki yükseklik hangi tuşa basacağınızı, notanın şekli ise ne kadar süre tutacağınızı söyler. Aşağıdaki portede gerçek Birlik (içi boş), İkilik (içi boş saplı), Dörtlük (dolu) ve Sekizlik (çengelli) şekillerini görebilirsiniz!',
+    rules: [
+      'Birlik (𝅝) = 4 vuruş · İkilik (𝅗𝅥) = 2 vuruş · Dörtlük (♩) = 1 vuruş · Sekizlik (♪) = ½ vuruş.',
+      'Üstteki Canlı Metronom’u 70–80 BPM açarak vuruşlarla uyumlu çalma alışkanlığı kazanın.',
+    ],
+    drillTitle: 'Farklı nota şekillerini (Birlik → İkilik → Dörtlük → Sekizlik) portede okuyup çalın:',
+    midis: [60, 64, 67, 65, 64, 62, 60, 60],
+    durations: [4, 2, 2, 1, 1, 0.5, 0.5, 4],
     kind: 'durations',
   },
   {
-    id: 'read-8-sight-etude',
-    stepNo: 8,
-    title: '8. İlk Gerçek Porte Etüdü (Adlar Gizli Pratik)',
-    subtitle: 'Nota isimlerine bakmadan gerçek melodi deşifresi',
-    badge: 'Deşifre',
-    intro:
-      'Şimdiye kadar öğrendiğiniz çizgi, aralık ve mesafe okuma becerilerini birleştiriyoruz! "Adlar Gizli" ve "3D İpucu Kapalı" modunda sadece porteye bakarak bu melodiyi baştan sona çalmaya çalışın.',
-    rules: [
-      'İlk notayı (Mi4 = 1. çizgi) bulun, sonraki notaları yukarı/aşağı adım olarak takip edin.',
-      'Yanlış tuşa basarsanız alttaki koç size kaç tuş sağa veya sola gitmeniz gerektiğini söyler.',
-    ],
-    drillTitle: 'Porteden doğrudan melodi deşifresi (15 nota):',
-    midis: [64, 64, 65, 67, 67, 65, 64, 62, 60, 60, 62, 64, 64, 62, 62],
-    kind: 'guided',
-  },
-  {
-    id: 'read-9-ear-training',
+    id: 'read-9-measure',
     stepNo: 9,
-    title: '9. Kulak Eğitimi (Duyduğun Notayı Bul)',
-    subtitle: 'Nota görmeden sadece dinleyerek doğru tuşu bulma',
-    badge: 'Kulak',
+    title: '9. 4-Notalık Ölçü Deşifresi (Gerçek Eser Pratiği)',
+    subtitle: 'Her seferinde yeni 4 notalık müzik ölçüsü üretir — sonsuz pratik!',
+    badge: 'Ölçü Deşifresi',
     intro:
-      'Gerçek müzisyenlik göz (porte) ile kulağın birleşmesidir! "Notayı Çal" dediğinizde sistem gizli bir nota çalar; önce Orta Do referansını dinleyip ardından duyduğunuz notayı Casio SA-11’den bulun.',
+      'Tek tek nota okumaktan gerçek parça okumaya geçiş adımı! Sistem size her seferinde 4 notalık yeni bir ölçü üretir; 4 notayı da doğru çaldığınızda otomatik olarak bir sonraki ölçü gelir.',
     rules: [
-      'Önce "Referans Do (C4)" butonuna basıp kulağınızı Do’ya sabitleyin.',
-      'Ardından "Gizli Notayı Çal" deyin; duyduğunuz ses Do’dan ince mi kalın mı dinleyerek tuşu bulun!',
-      'Doğru bildiğinizde nota portede görünür ve seriniz artar.',
+      'Gözünüz 1. notayı çalarken 2. notaya baksın (ileri okuma / look-ahead tekniği).',
+      'İpucu kapalıyken arka arkaya 3 ölçü tamamladığınızda bu adım tamamlanmış sayılır!',
     ],
-    drillTitle: 'Canlı kulak eğitimi pratiği:',
-    midis: [60],
-    kind: 'ear',
+    drillTitle: '4 notalık canlı ölçüyü soldan sağa kesintisiz çalın:',
+    midis: [60, 62, 64, 67],
+    kind: 'measure',
   },
   {
     id: 'read-10-quiz',
     stepNo: 10,
-    title: '10. Deşifre Sınavı & 60 Saniye Hız Testi',
-    subtitle: 'Günlük 1 dakikalık nota okuma ısınması & kişisel rekor',
-    badge: 'Hız Testi',
+    title: '10. Deşifre & Kulak Eğitimi Sınavı',
+    subtitle: 'Gözle hızlı nota okuma + kulaktan duyarak nota bulma',
+    badge: 'Final Sınavı',
     intro:
-      'Her gün sadece 1 dakikalık bu hız testiyle nota okuma hızınızı katlayabilirsiniz! İsterseniz süresiz çalışın, isterseniz "60 sn Hız Testi" başlatıp kendi rekorunuzu kırın.',
+      'Hem görsel nota okuma hızınızı hem de müzik kulağınızı burada test edin! "Gözle Deşifre" modunda porteden okuyun, "Kulak Eğitimi" modunda ise sadece sesi duyarak doğru tuşu bulun.',
     rules: [
-      'Seviye 1’de 60 saniyede 20+ doğruya ulaştığınızda Seviye 2’ye geçin.',
-      'En iyi 60 saniye skorunuz tarayıcınızda kalıcı olarak saklanır.',
+      'Gözle Deşifre: 4 seviye — 5 tuştan başlayıp diyezli tüm aralığa kadar.',
+      'Kulak Eğitimi: Nota portede gizlenir, sadece sesi çalar; doğru tuşu bulduğunuzda portede açılır!',
     ],
-    drillTitle: 'Canlı rastgele nota okuma & 60 sn hız testi:',
+    drillTitle: 'Canlı sınav:',
     midis: [60],
     kind: 'quiz',
   },
@@ -219,7 +215,7 @@ type QuizLevel = 'level1' | 'level2' | 'level3' | 'level4';
 const QUIZ_POOLS: Record<QuizLevel, { label: string; desc: string; midis: number[] }> = {
   level1: {
     label: 'Seviye 1 · Orta Do–Sol (5 Tuş)',
-    desc: 'C4, D4, E4, F4, G4 — Temel 5 parmak bölgesi',
+    desc: 'C4, D4, E4, F4, G4 — İlk kez nota okuyanlar için',
     midis: [60, 62, 64, 65, 67],
   },
   level2: {
@@ -240,17 +236,42 @@ const QUIZ_POOLS: Record<QuizLevel, { label: string; desc: string; midis: number
 };
 
 const NOTE_DURATIONS = [
-  { symbol: '𝅝', name: 'Birlik Nota', beats: '4 Vuruş', desc: '1–2–3–4 sayımı boyunca uzar.', durationMs: 1600 },
-  { symbol: '𝅗𝅥.', name: 'Noktalı İkilik', beats: '3 Vuruş', desc: 'Vals ölçüsünde 1–2–3 boyunca uzar.', durationMs: 1200 },
-  { symbol: '𝅗𝅥', name: 'İkilik Nota', beats: '2 Vuruş', desc: '1–2 sayımı boyunca uzar.', durationMs: 800 },
-  { symbol: '♩', name: 'Dörtlük Nota', beats: '1 Vuruş', desc: 'Temel metronom vuruşu kadardır.', durationMs: 400 },
-  { symbol: '♪', name: 'Sekizlik Nota', beats: '½ Vuruş', desc: 'Bir vuruşta iki hızlı nota.', durationMs: 200 },
-  { symbol: '𝄽', name: 'Dörtlük Sus', beats: '1 Vuruş Es', desc: '1 vuruş boyunca sessizlik.', durationMs: 0 },
+  { symbol: '𝅝', name: 'Birlik Nota', beats: '4 Vuruş', desc: 'İçi boş, sapsız (1–2–3–4).', durationMs: 1600 },
+  { symbol: '𝅗𝅥', name: 'İkilik Nota', beats: '2 Vuruş', desc: 'İçi boş, saplı (1–2).', durationMs: 800 },
+  { symbol: '♩', name: 'Dörtlük Nota', beats: '1 Vuruş', desc: 'İçi dolu, saplı (1 vuruş).', durationMs: 400 },
+  { symbol: '♪', name: 'Sekizlik Nota', beats: '½ Vuruş', desc: 'İçi dolu, çengelli (hızlı).', durationMs: 200 },
+  { symbol: '𝄽', name: 'Dörtlük Sus', beats: '1 Vuruş Es', desc: '1 vuruş sessiz bekleme.', durationMs: 0 },
 ];
 
 function pickNextRandom(pool: number[], prev: number | null): number {
   const candidates = pool.length > 1 ? pool.filter((m) => m !== prev) : pool;
   return candidates[Math.floor(Math.random() * candidates.length)];
+}
+
+function generateMeasure(pool: number[]): number[] {
+  const arr: number[] = [];
+  let prev: number | null = null;
+  for (let i = 0; i < 4; i++) {
+    const n = pickNextRandom(pool, prev);
+    arr.push(n);
+    prev = n;
+  }
+  return arr;
+}
+
+function playMetronomeClick(accent: boolean) {
+  const ctx = audioEngine.ensureContext();
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const g = ctx.createGain();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(accent ? 1200 : 820, now);
+  g.gain.setValueAtTime(accent ? 0.24 : 0.14, now);
+  g.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+  osc.connect(g);
+  g.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.05);
 }
 
 export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
@@ -265,20 +286,23 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
   const [showNames, setShowNames] = useState<boolean>(true);
   const [show3DHint, setShow3DHint] = useState<boolean>(true);
   const [isDrilling, setIsDrilling] = useState<boolean>(false);
-  const [coachHint, setCoachHint] = useState<string | null>(null);
 
-  // Built-in Metronome state
+  // Live Metronome state
   const [metroOn, setMetroOn] = useState(false);
-  const [metroBpm, setMetroBpm] = useState(80);
-  const [metroBeats, setMetroBeats] = useState<3 | 4>(4);
-  const [currentBeat, setCurrentBeat] = useState(-1);
+  const [metroBpm, setMetroBpm] = useState(76);
+  const [metroBeat, setMetroBeat] = useState(0);
 
-  // Quiz & Ear Training state
+  // Step 9: 4-Note Measure Sight-Reading state
+  const [measureLevel, setMeasureLevel] = useState<QuizLevel>('level1');
+  const [measureNotes, setMeasureNotes] = useState<number[]>(() => generateMeasure(QUIZ_POOLS.level1.midis));
+  const [measureIdx, setMeasureIdx] = useState(0);
+  const [measureActive, setMeasureActive] = useState(false);
+  const [measuresDone, setMeasuresDone] = useState(0);
+
+  // Step 10: Exam & Ear Training state
+  const [examMode, setExamMode] = useState<'sight' | 'ear'>('sight');
   const [level, setLevel] = useState<QuizLevel>('level1');
   const [quizActive, setQuizActive] = useState(false);
-  const [sprintMode, setSprintMode] = useState(false);
-  const [sprintLeftSec, setSprintLeftSec] = useState(60);
-  const [sprintScore, setSprintScore] = useState(0);
   const [quizTargetMidi, setQuizTargetMidi] = useState<number>(60);
   const [streak, setStreak] = useState(0);
   const [bestStreak, setBestStreak] = useState(0);
@@ -287,7 +311,6 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
   const [quizFeedback, setQuizFeedback] = useState<'idle' | 'ok' | 'wrong'>('idle');
 
   const lastCheckedRef = useRef<number | null>(null);
-  const demoTimersRef = useRef<number[]>([]);
   const selectedTone = useMemo(
     () => SA11_TONES.find((t) => t.code === selectedToneCode) ?? SA11_TONES[0],
     [selectedToneCode]
@@ -297,6 +320,24 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
     () => READING_COURSE.find((l) => l.id === selectedStepId) ?? READING_COURSE[0],
     [selectedStepId]
   );
+
+  // Live Metronome loop
+  useEffect(() => {
+    if (!metroOn) {
+      setMetroBeat(0);
+      return;
+    }
+    let beat = 0;
+    playMetronomeClick(true);
+    setMetroBeat(1);
+    const ms = Math.round((60 / metroBpm) * 1000);
+    const id = window.setInterval(() => {
+      beat = (beat + 1) % 4;
+      playMetronomeClick(beat === 0);
+      setMetroBeat(beat + 1);
+    }, ms);
+    return () => window.clearInterval(id);
+  }, [metroOn, metroBpm]);
 
   const drillStep = progressMap[currentLesson.id] ?? 0;
   const drillFinished =
@@ -309,64 +350,28 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
       ? currentLesson.midis[drillStep]
       : null;
 
-  // Metronome interval
-  useEffect(() => {
-    if (!metroOn) {
-      setCurrentBeat(-1);
-      return;
-    }
-    let beat = 0;
-    audioEngine.playMetronomeTick(true);
-    setCurrentBeat(0);
-    const ms = Math.round((60 / metroBpm) * 1000);
-    const id = window.setInterval(() => {
-      beat = (beat + 1) % metroBeats;
-      setCurrentBeat(beat);
-      audioEngine.playMetronomeTick(beat === 0);
-    }, ms);
-    return () => window.clearInterval(id);
-  }, [metroOn, metroBpm, metroBeats]);
-
-  // 60-second Sprint Timer (Step 10)
-  useEffect(() => {
-    if (!sprintMode || !quizActive) return;
-    if (sprintLeftSec <= 0) {
-      setQuizActive(false);
-      setSprintMode(false);
-      const prevBest = progressMap['read-sprint-best'] ?? 0;
-      if (sprintScore > prevBest) {
-        onUpdateStepProgress('read-sprint-best', sprintScore);
-      }
-      if (sprintScore >= 10) {
-        onUpdateStepProgress('read-10-quiz', 1);
-      }
-      return;
-    }
-    const t = window.setTimeout(() => setSprintLeftSec((s) => s - 1), 1000);
-    return () => window.clearTimeout(t);
-  }, [sprintMode, quizActive, sprintLeftSec, sprintScore]);
-
-  // Cleanup demo timers on unmount
-  useEffect(() => {
-    return () => {
-      demoTimersRef.current.forEach((id) => window.clearTimeout(id));
-      onSetSightTarget(null);
-    };
-  }, []);
-
   // Sync blue 3D keyboard hint target
   useEffect(() => {
     if (currentLesson.kind === 'quiz') {
-      onSetSightTarget(quizActive && show3DHint ? quizTargetMidi : null);
-    } else if (currentLesson.kind === 'ear') {
-      onSetSightTarget(null);
+      // Never show 3D hint in Ear Training mode unless user explicitly wants hint
+      onSetSightTarget(quizActive && show3DHint && examMode === 'sight' ? quizTargetMidi : null);
+    } else if (currentLesson.kind === 'measure') {
+      const mTarget = measureActive && measureIdx < measureNotes.length ? measureNotes[measureIdx] : null;
+      onSetSightTarget(mTarget !== null && show3DHint ? mTarget : null);
     } else {
       onSetSightTarget(currentDrillTarget !== null && show3DHint ? currentDrillTarget : null);
     }
     return () => onSetSightTarget(null);
-  }, [currentLesson.kind, quizActive, show3DHint, quizTargetMidi, currentDrillTarget]);
+  }, [currentLesson.kind, quizActive, show3DHint, examMode, quizTargetMidi, measureActive, measureIdx, measureNotes, currentDrillTarget]);
 
-  // Handle user playing keys during Guided Steps (1–8), Ear Training (9), or Quiz (10)
+  // Auto-play note sound when a new Ear Training target arrives
+  useEffect(() => {
+    if (currentLesson.kind === 'quiz' && quizActive && examMode === 'ear') {
+      audioEngine.playShortNote(quizTargetMidi, selectedTone, 550);
+    }
+  }, [quizTargetMidi, quizActive, examMode, currentLesson.kind]);
+
+  // Evaluate user's played keys across Guided (1–8), Measure (9), and Quiz/Ear (10)
   useEffect(() => {
     if (userPlayedMidis.length === 0) {
       lastCheckedRef.current = null;
@@ -375,117 +380,109 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
     const played = userPlayedMidis[0];
     if (lastCheckedRef.current === played) return;
 
+    // Steps 1–8: Guided drills
     if (currentLesson.kind === 'guided' || currentLesson.kind === 'durations') {
       if (!isDrilling || currentDrillTarget === null) return;
-      lastCheckedRef.current = played;
       if (played === currentDrillTarget) {
-        setCoachHint(null);
+        lastCheckedRef.current = played;
         onUpdateStepProgress(currentLesson.id, drillStep + 1);
-      } else {
-        const playedKey = SA11_KEYS.find((k) => k.midi === played);
-        const targetKey = SA11_KEYS.find((k) => k.midi === currentDrillTarget);
-        if (playedKey && targetKey) {
-          const diff = currentDrillTarget - played;
-          const dir = diff > 0 ? 'SAĞA (daha ince)' : 'SOLA (daha kalın)';
-          setCoachHint(
-            `Bastığın: ${playedKey.solfege} (${playedKey.note}) → Hedef: ${targetKey.solfege} (${targetKey.note}) — ${Math.abs(diff)} yarım ses ${dir} git`
-          );
+      }
+      return;
+    }
+
+    // Step 9: 4-Note Measure Sight-Reading
+    if (currentLesson.kind === 'measure') {
+      if (!measureActive || measureIdx >= measureNotes.length) return;
+      if (played === measureNotes[measureIdx]) {
+        lastCheckedRef.current = played;
+        const nextIdx = measureIdx + 1;
+        setMeasureIdx(nextIdx);
+        if (nextIdx >= measureNotes.length) {
+          const nextDone = measuresDone + 1;
+          setMeasuresDone(nextDone);
+          if (nextDone >= 3) onUpdateStepProgress('read-9-measure', 1);
+          window.setTimeout(() => {
+            setMeasureNotes(generateMeasure(QUIZ_POOLS[measureLevel].midis));
+            setMeasureIdx(0);
+          }, 380);
         }
       }
       return;
     }
 
-    // Step 9 (Ear Training) & Step 10 (Quiz)
+    // Step 10: Quiz & Ear Training
     if (!quizActive) return;
     lastCheckedRef.current = played;
     if (played === quizTargetMidi) {
       setQuizFeedback('ok');
-      setCoachHint(null);
       setCorrectCount((c) => c + 1);
-      if (sprintMode) setSprintScore((sc) => sc + 1);
       setStreak((s) => {
         const next = s + 1;
         setBestStreak((b) => Math.max(b, next));
-        if (currentLesson.kind === 'ear' && next >= 5) onUpdateStepProgress('read-9-ear-training', 1);
-        if (currentLesson.kind === 'quiz' && next >= 5) onUpdateStepProgress('read-10-quiz', 1);
+        if (next >= 5) onUpdateStepProgress('read-10-quiz', 1);
         return next;
       });
       const pool = QUIZ_POOLS[level].midis;
       window.setTimeout(() => {
-        const nextNote = pickNextRandom(pool, quizTargetMidi);
-        setQuizTargetMidi(nextNote);
+        setQuizTargetMidi((prev) => pickNextRandom(pool, prev));
         setQuizFeedback('idle');
-        if (currentLesson.kind === 'ear') {
-          audioEngine.playShortNote(nextNote, selectedTone, 520);
-        }
       }, 420);
     } else {
       setQuizFeedback('wrong');
       setWrongCount((w) => w + 1);
       setStreak(0);
-      const playedKey = SA11_KEYS.find((k) => k.midi === played);
-      if (playedKey) {
-        const dir = quizTargetMidi > played ? 'daha İNCE (sağa)' : 'daha KALIN (sola)';
-        setCoachHint(`Bastığın: ${playedKey.solfege} (${playedKey.note}) — hedef nota ${dir}`);
-      }
     }
-  }, [userPlayedMidis, isDrilling, currentDrillTarget, currentLesson, drillStep, quizActive, quizTargetMidi, level, sprintMode, selectedTone]);
+  }, [
+    userPlayedMidis,
+    isDrilling,
+    currentDrillTarget,
+    currentLesson,
+    drillStep,
+    measureActive,
+    measureIdx,
+    measureNotes,
+    measureLevel,
+    measuresDone,
+    quizActive,
+    quizTargetMidi,
+    level,
+  ]);
 
   const completedSteps = useMemo(
     () =>
       READING_COURSE.filter((l) =>
-        l.kind === 'quiz' || l.kind === 'ear'
+        l.kind === 'quiz' || l.kind === 'measure'
           ? (progressMap[l.id] ?? 0) >= 1
           : (progressMap[l.id] ?? 0) >= l.midis.length
       ).length,
     [progressMap]
   );
 
-  const stopDemo = () => {
-    demoTimersRef.current.forEach((id) => window.clearTimeout(id));
-    demoTimersRef.current = [];
-    onPreviewNote(null);
-  };
-
   const playNoteWithVisual = (midi: number, durationMs = 420) => {
     audioEngine.playShortNote(midi, selectedTone, durationMs);
     onPreviewNote(midi);
-    const id = window.setTimeout(() => onPreviewNote(null), durationMs);
-    demoTimersRef.current.push(id);
+    window.setTimeout(() => onPreviewNote(null), durationMs);
   };
 
-  const playLessonDemo = (midis: number[]) => {
-    stopDemo();
-    const stepMs = Math.round((60 / metroBpm) * 1000 * 0.65);
+  const playLessonDemo = (midis: number[], durs?: Array<4 | 2 | 1 | 0.5>) => {
+    let accMs = 0;
+    const beatMs = Math.round((60 / metroBpm) * 1000);
     midis.forEach((m, i) => {
-      const id = window.setTimeout(() => playNoteWithVisual(m, Math.max(200, stepMs - 60)), i * stepMs);
-      demoTimersRef.current.push(id);
+      const noteDur = Math.round((durs?.[i] ?? 1) * beatMs * 0.85);
+      const startAt = accMs;
+      window.setTimeout(() => playNoteWithVisual(m, Math.max(150, noteDur)), startAt);
+      accMs += Math.round((durs?.[i] ?? 1) * beatMs);
     });
-  };
-
-  const selectStep = (step: ReadingLesson) => {
-    stopDemo();
-    setSelectedStepId(step.id);
-    setIsDrilling(false);
-    setQuizActive(false);
-    setSprintMode(false);
-    setQuizFeedback('idle');
-    setCoachHint(null);
-    if (step.id === 'read-8-sight-etude') {
-      setShowNames(false);
-      setShow3DHint(false);
-    }
   };
 
   const curIdx = READING_COURSE.findIndex((l) => l.id === currentLesson.id);
   const nextLesson = curIdx >= 0 && curIdx + 1 < READING_COURSE.length ? READING_COURSE[curIdx + 1] : null;
   const accuracy = correctCount + wrongCount > 0 ? Math.round((correctCount / (correctCount + wrongCount)) * 100) : 100;
   const quizTargetKey = SA11_KEYS.find((k) => k.midi === quizTargetMidi);
-  const bestSprintRecord = progressMap['read-sprint-best'] ?? 0;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-      {/* Built-in Study Metronome Bar */}
+      {/* Compact Personal Practice Metronome Bar */}
       <div
         className="card"
         style={{
@@ -494,7 +491,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
           alignItems: 'center',
           justifyContent: 'space-between',
           flexWrap: 'wrap',
-          gap: 10,
+          gap: 12,
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
@@ -502,70 +499,62 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
             className={`btn btn-sm ${metroOn ? 'btn-danger' : 'btn-primary'}`}
             onClick={() => setMetroOn((v) => !v)}
           >
-            {metroOn ? <><Square size={12} /> Metronomu Durdur</> : <><Clock size={13} /> Metronom Aç</>}
+            {metroOn ? <><Square size={12} /> Metronom Durdur</> : <><Gauge size={13} /> Metronom Başlat</>}
           </button>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--muted)' }}>Hız:</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <input
               type="range"
               min={50}
               max={140}
               step={2}
               value={metroBpm}
-              style={{ width: 95 }}
               onChange={(e) => setMetroBpm(Number(e.target.value))}
+              style={{ width: 110 }}
             />
             <span className="chip mono">{metroBpm} BPM</span>
           </div>
 
-          <div style={{ display: 'flex', gap: 4 }}>
-            <button
-              className={`btn btn-sm ${metroBeats === 4 ? 'btn-primary' : ''}`}
-              style={{ padding: '3px 8px' }}
-              onClick={() => setMetroBeats(4)}
-            >
-              4/4
-            </button>
-            <button
-              className={`btn btn-sm ${metroBeats === 3 ? 'btn-primary' : ''}`}
-              style={{ padding: '3px 8px' }}
-              onClick={() => setMetroBeats(3)}
-            >
-              3/4 Vals
-            </button>
+          <div style={{ display: 'flex', gap: 5, alignItems: 'center' }}>
+            {[1, 2, 3, 4].map((b) => (
+              <span
+                key={b}
+                className="mono"
+                style={{
+                  width: 22,
+                  height: 22,
+                  borderRadius: '50%',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: 11,
+                  fontWeight: 700,
+                  border: '1px solid var(--border)',
+                  background:
+                    metroBeat === b ? (b === 1 ? 'var(--danger)' : 'var(--accent)') : 'var(--side)',
+                  color: metroBeat === b ? '#fff' : 'var(--muted)',
+                  transition: 'all 0.08s ease',
+                }}
+              >
+                {b}
+              </span>
+            ))}
           </div>
         </div>
 
-        {/* Visual Metronome Beat Dots */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span style={{ fontSize: 12, color: 'var(--muted)' }}>Vuruş:</span>
-          {Array.from({ length: metroBeats }).map((_, i) => (
-            <span
-              key={i}
-              style={{
-                width: i === 0 ? 12 : 10,
-                height: i === 0 ? 12 : 10,
-                borderRadius: '50%',
-                background:
-                  currentBeat === i
-                    ? i === 0
-                      ? 'var(--danger)'
-                      : 'var(--accent)'
-                    : 'rgba(55,53,47,0.16)',
-                transition: 'background 0.06s ease',
-              }}
-            />
-          ))}
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <span className="chip ok mono">
+            Kurs: {completedSteps}/{READING_COURSE.length} Adım (%{Math.round((completedSteps / READING_COURSE.length) * 100)})
+          </span>
         </div>
       </div>
 
       <div className="grid-asymmetric">
-        {/* Left Column: 10-Step Self-Study Reading Course Roadmap */}
+        {/* Left Column: 10-Step Guided Reading Course Roadmap */}
         <div className="card" style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 10, height: 'fit-content' }}>
           <div className="card-header" style={{ marginBottom: 0 }}>
-            <span className="card-title">Nota Okuma Kursu (10 Adım)</span>
-            <span className="chip ok mono">{completedSteps}/{READING_COURSE.length}</span>
+            <span className="card-title">Nota Okuma Akademisi (10 Adım)</span>
+            <span className="chip ok mono">{completedSteps}/10</span>
           </div>
 
           <div style={{ width: '100%', height: 7, borderRadius: 99, background: '#eae9e5', overflow: 'hidden' }}>
@@ -583,11 +572,18 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
             {READING_COURSE.map((step) => {
               const isSel = step.id === currentLesson.id;
               const p = progressMap[step.id] ?? 0;
-              const isDone = step.kind === 'quiz' || step.kind === 'ear' ? p >= 1 : p >= step.midis.length;
+              const isDone =
+                step.kind === 'quiz' || step.kind === 'measure' ? p >= 1 : p >= step.midis.length;
               return (
                 <div
                   key={step.id}
-                  onClick={() => selectStep(step)}
+                  onClick={() => {
+                    setSelectedStepId(step.id);
+                    setIsDrilling(false);
+                    setMeasureActive(false);
+                    setQuizActive(false);
+                    setQuizFeedback('idle');
+                  }}
                   style={{
                     padding: '9px 11px',
                     borderRadius: 8,
@@ -601,7 +597,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
                     <span className="chip" style={{ fontSize: 10.5 }}>{step.badge}</span>
                     {isDone ? (
                       <span className="chip ok mono">✓ Tamam</span>
-                    ) : p > 0 && step.kind !== 'quiz' && step.kind !== 'ear' ? (
+                    ) : p > 0 && step.kind !== 'quiz' && step.kind !== 'measure' ? (
                       <span className="chip accent mono">{p}/{step.midis.length}</span>
                     ) : null}
                   </div>
@@ -613,7 +609,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
           </div>
         </div>
 
-        {/* Right Column: Active Step Content */}
+        {/* Right Column: Active Step Content, Live Staff & Practice */}
         <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 5 }}>
@@ -626,7 +622,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
 
           <div style={{ background: 'var(--side)', borderRadius: 10, padding: 14, border: '1px solid var(--border)' }}>
             <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 7, color: 'var(--text-h)' }}>
-              Bu Adımda Öğreneceklerin
+              Bu Adımda Bilmeniz Gerekenler
             </div>
             <ul style={{ paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 5, fontSize: 13.2 }}>
               {currentLesson.rules.map((r, i) => (
@@ -635,7 +631,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
             </ul>
           </div>
 
-          {/* Step 7 Extra: Interactive Note Durations Table */}
+          {/* Step 8 Extra: Interactive Note Durations Table */}
           {currentLesson.kind === 'durations' && (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))', gap: 8 }}>
               {NOTE_DURATIONS.map((item) => (
@@ -663,7 +659,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        fontSize: 21,
+                        fontSize: 22,
                         color: 'var(--accent)',
                         flexShrink: 0,
                       }}
@@ -677,7 +673,11 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
                     </div>
                   </div>
                   {item.durationMs > 0 && (
-                    <button className="btn btn-sm" onClick={() => playNoteWithVisual(60, item.durationMs)} title="Dinle">
+                    <button
+                      className="btn btn-sm"
+                      onClick={() => playNoteWithVisual(60, item.durationMs)}
+                      title={`${item.name} süresini dinle`}
+                    >
                       <Play size={12} />
                     </button>
                   )}
@@ -686,7 +686,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
             </div>
           )}
 
-          {/* Guided Steps (1–8) */}
+          {/* STEPS 1–8: Guided Interactive Staff Practice */}
           {(currentLesson.kind === 'guided' || currentLesson.kind === 'durations') && (
             <div style={{ border: '1px solid var(--border)', borderRadius: 10, padding: 16, background: '#fff' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 12 }}>
@@ -702,13 +702,12 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
                   <button className="btn btn-sm" onClick={() => setShow3DHint((v) => !v)}>
                     {show3DHint ? '3D İpucu Açık' : '3D İpucu Kapalı'}
                   </button>
-                  <button className="btn btn-sm" onClick={() => playLessonDemo(currentLesson.midis)}>
+                  <button className="btn btn-sm" onClick={() => playLessonDemo(currentLesson.midis, currentLesson.durations)}>
                     <Play size={13} /> Dinle
                   </button>
                   <button
                     className={`btn btn-sm ${isDrilling ? 'btn-danger' : 'btn-primary'}`}
                     onClick={() => {
-                      setCoachHint(null);
                       if (drillFinished) onUpdateStepProgress(currentLesson.id, 0);
                       setIsDrilling((v) => !v);
                     }}
@@ -725,6 +724,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
 
               <MusicStaffSVG
                 midiSequence={currentLesson.midis}
+                durations={currentLesson.durations}
                 currentIndex={isDrilling && !drillFinished ? drillStep : -1}
                 completedCount={drillStep}
                 livePlayedMidi={userPlayedMidis[0] ?? null}
@@ -732,24 +732,8 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
                 onNoteClick={(midi) => playNoteWithVisual(midi)}
               />
 
-              {coachHint && (
-                <div
-                  style={{
-                    marginTop: 10,
-                    padding: '8px 12px',
-                    borderRadius: 8,
-                    background: 'var(--danger-soft)',
-                    color: 'var(--danger)',
-                    fontSize: 12.8,
-                    fontWeight: 600,
-                  }}
-                >
-                  🎯 {coachHint}
-                </div>
-              )}
-
               <div style={{ marginTop: 10, fontSize: 12, color: 'var(--muted)' }}>
-                💡 Dizekteki herhangi bir notaya tıklayarak sesini duyabilir ve 3D Casio SA-11’deki yerini görebilirsiniz.
+                💡 İpucu: Önce <strong>Adlar Açık</strong> bir kez bitirin, sonra <strong>Adlar Gizli + 3D İpucu Kapalı</strong> yaparak gerçekten porteden okuyup okuyamadığınızı test edin!
               </div>
 
               {drillFinished && (
@@ -785,12 +769,10 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
                       <button
                         className="btn btn-sm btn-primary"
                         onClick={() => {
-                          selectStep(nextLesson);
-                          if (nextLesson.kind === 'guided' || nextLesson.kind === 'durations') {
-                            setIsDrilling(true);
-                          } else {
-                            setQuizActive(true);
-                          }
+                          setSelectedStepId(nextLesson.id);
+                          setIsDrilling(nextLesson.kind === 'guided' || nextLesson.kind === 'durations');
+                          setMeasureActive(nextLesson.kind === 'measure');
+                          setQuizActive(nextLesson.kind === 'quiz');
                         }}
                       >
                         Sonraki Adım: {nextLesson.stepNo}. Adım →
@@ -802,14 +784,97 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
             </div>
           )}
 
-          {/* Step 9: Ear Training (Kulak Eğitimi) */}
-          {currentLesson.kind === 'ear' && (
+          {/* STEP 9: 4-Note Measure Sight-Reading Generator */}
+          {currentLesson.kind === 'measure' && (
             <div style={{ border: '1px solid var(--border)', borderRadius: 10, padding: 16, background: '#fff' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
                   <select
                     className="select"
-                    style={{ width: 245 }}
+                    style={{ width: 255 }}
+                    value={measureLevel}
+                    onChange={(e) => {
+                      const lv = e.target.value as QuizLevel;
+                      setMeasureLevel(lv);
+                      setMeasureNotes(generateMeasure(QUIZ_POOLS[lv].midis));
+                      setMeasureIdx(0);
+                    }}
+                  >
+                    {(Object.keys(QUIZ_POOLS) as QuizLevel[]).map((k) => (
+                      <option key={k} value={k}>{QUIZ_POOLS[k].label}</option>
+                    ))}
+                  </select>
+                  <button
+                    className={`btn btn-sm ${measureActive ? 'btn-danger' : 'btn-primary'}`}
+                    onClick={() => setMeasureActive((v) => !v)}
+                  >
+                    <Sparkles size={13} /> {measureActive ? 'Durdur' : 'Ölçü Deşifresini Başlat'}
+                  </button>
+                  <button className="btn btn-sm" onClick={() => setShowNames((v) => !v)}>
+                    {showNames ? <Eye size={13} /> : <EyeOff size={13} />}
+                    {showNames ? 'Adlar Açık' : 'Adlar Gizli'}
+                  </button>
+                  <button
+                    className="btn btn-sm"
+                    onClick={() => {
+                      setMeasureNotes(generateMeasure(QUIZ_POOLS[measureLevel].midis));
+                      setMeasureIdx(0);
+                    }}
+                  >
+                    <RefreshCw size={13} /> Yeni Ölçü
+                  </button>
+                  <button className="btn btn-sm" onClick={() => playLessonDemo(measureNotes)}>
+                    <Play size={13} /> Dinle
+                  </button>
+                </div>
+                <span className="chip ok mono">Tamamlanan Ölçü: {measuresDone}</span>
+              </div>
+
+              <MusicStaffSVG
+                midiSequence={measureNotes}
+                currentIndex={measureActive ? measureIdx : -1}
+                completedCount={measureIdx}
+                livePlayedMidi={userPlayedMidis[0] ?? null}
+                showNoteNames={showNames}
+                onNoteClick={(m) => playNoteWithVisual(m)}
+              />
+
+              <div style={{ marginTop: 10, fontSize: 12.2, color: 'var(--muted)' }}>
+                4 notayı da doğru bastığınızda sistem anında yeni bir 4-notalık ölçü üretir. (3 ölçü tamamladığınızda bu adım tamamlanır.)
+              </div>
+            </div>
+          )}
+
+          {/* STEP 10: Sight-Reading Exam + Ear Training */}
+          {currentLesson.kind === 'quiz' && (
+            <div style={{ border: '1px solid var(--border)', borderRadius: 10, padding: 16, background: '#fff' }}>
+              <div style={{ display: 'flex', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
+                <button
+                  className={`btn btn-sm ${examMode === 'sight' ? 'btn-primary' : ''}`}
+                  onClick={() => {
+                    setExamMode('sight');
+                    setQuizFeedback('idle');
+                  }}
+                >
+                  <Eye size={13} /> Gözle Deşifre (Porteden Oku)
+                </button>
+                <button
+                  className={`btn btn-sm ${examMode === 'ear' ? 'btn-primary' : ''}`}
+                  onClick={() => {
+                    setExamMode('ear');
+                    setQuizFeedback('idle');
+                    if (quizActive) audioEngine.playShortNote(quizTargetMidi, selectedTone, 550);
+                  }}
+                >
+                  <Ear size={13} /> Kulak Eğitimi (Duy & Bul)
+                </button>
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                  <select
+                    className="select"
+                    style={{ width: 255 }}
                     value={level}
                     onChange={(e) => {
                       const nextLv = e.target.value as QuizLevel;
@@ -827,178 +892,80 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
                     className={`btn btn-sm ${quizActive ? 'btn-danger' : 'btn-primary'}`}
                     onClick={() => {
                       if (!quizActive) {
-                        const first = pickNextRandom(QUIZ_POOLS[level].midis, null);
-                        setQuizTargetMidi(first);
+                        const nextM = pickNextRandom(QUIZ_POOLS[level].midis, null);
+                        setQuizTargetMidi(nextM);
                         setQuizFeedback('idle');
-                        setCoachHint(null);
-                        audioEngine.playShortNote(first, selectedTone, 550);
+                        if (examMode === 'ear') audioEngine.playShortNote(nextM, selectedTone, 550);
                       }
                       setQuizActive(!quizActive);
                     }}
                   >
-                    <Ear size={13} /> {quizActive ? 'Durdur' : 'Kulak Pratiğini Başlat'}
+                    {quizActive ? 'Sınavı Durdur' : 'Sınavı Başlat'}
                   </button>
+
+                  {examMode === 'sight' && (
+                    <button
+                      className={`btn btn-sm ${show3DHint ? 'btn-ok' : ''}`}
+                      onClick={() => setShow3DHint((h) => !h)}
+                    >
+                      {show3DHint ? <Eye size={13} /> : <EyeOff size={13} />}
+                      {show3DHint ? 'İpucu Açık' : 'İpucu Kapalı'}
+                    </button>
+                  )}
 
                   <button
                     className="btn btn-sm"
-                    onClick={() => playNoteWithVisual(60, 480)}
-                    title="Orta Do (C4) referans sesini çal"
+                    onClick={() => {
+                      const nextM = pickNextRandom(QUIZ_POOLS[level].midis, quizTargetMidi);
+                      setQuizTargetMidi(nextM);
+                      setQuizFeedback('idle');
+                      if (examMode === 'ear') audioEngine.playShortNote(nextM, selectedTone, 550);
+                    }}
                   >
-                    Referans Do (C4)
+                    <RefreshCw size={13} /> Yeni Nota
                   </button>
 
-                  <button
-                    className="btn btn-sm btn-ok"
-                    onClick={() => audioEngine.playShortNote(quizTargetMidi, selectedTone, 550)}
-                  >
-                    <Volume2 size={13} /> Gizli Notayı Çal
+                  <button className="btn btn-sm btn-ok" onClick={() => audioEngine.playShortNote(quizTargetMidi, selectedTone, 550)}>
+                    <Volume2 size={13} /> Sesi Tekrar Çal
                   </button>
                 </div>
 
                 <div style={{ display: 'flex', gap: 6 }}>
-                  <span className="chip ok mono"><Flame size={13} /> Seri: {streak}</span>
+                  <span className="chip ok mono"><Flame size={13} /> Seri: {streak} (Rekor: {bestStreak})</span>
                   <span className="chip mono">Doğruluk: %{accuracy}</span>
                 </div>
               </div>
 
-              {quizFeedback === 'ok' ? (
-                <MusicStaffSVG
-                  midiSequence={[quizTargetMidi]}
-                  currentIndex={0}
-                  completedCount={1}
-                  showNoteNames={true}
-                />
-              ) : (
+              {examMode === 'ear' && quizFeedback !== 'ok' ? (
                 <div
                   style={{
-                    height: 120,
+                    height: 146,
                     borderRadius: 10,
                     border: '1px dashed var(--border-strong)',
-                    background: 'var(--panel)',
+                    background: 'var(--side)',
                     display: 'flex',
                     flexDirection: 'column',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    gap: 6,
-                    color: 'var(--muted)',
+                    gap: 8,
+                    color: 'var(--text)',
                   }}
                 >
-                  <Ear size={24} color="var(--accent)" />
-                  <div style={{ fontWeight: 650, color: 'var(--text-h)' }}>
-                    {quizActive ? 'Gizli notayı dinleyin ve klavyeden doğru tuşa basın!' : 'Başlamak için "Kulak Pratiğini Başlat" butonuna tıklayın'}
+                  <Ear size={28} color="var(--accent)" />
+                  <div style={{ fontWeight: 700, fontSize: 14.5 }}>Kulak Eğitimi Aktif — Sesi Dinleyin ve Doğru Tuşa Basın</div>
+                  <div style={{ fontSize: 12.2, color: 'var(--muted)' }}>
+                    Doğru tuşu bulduğunuzda nota portede açılacaktır.
                   </div>
                 </div>
-              )}
-
-              {coachHint && (
-                <div style={{ marginTop: 10, padding: '8px 12px', borderRadius: 8, background: 'var(--danger-soft)', color: 'var(--danger)', fontSize: 12.8, fontWeight: 600 }}>
-                  🎧 {coachHint}
-                </div>
-              )}
-              {quizFeedback === 'ok' && (
-                <div style={{ marginTop: 10, padding: '8px 12px', borderRadius: 8, background: 'var(--ok-soft)', color: 'var(--ok)', fontSize: 13, fontWeight: 700 }}>
-                  ✓ Harika kulak! Doğru nota: {quizTargetKey?.solfege} ({quizTargetKey?.note})
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Step 10: Live Sight-Reading Quiz + 60-Second Sprint */}
-          {currentLesson.kind === 'quiz' && (
-            <div style={{ border: '1px solid var(--border)', borderRadius: 10, padding: 16, background: '#fff' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
-                <div style={{ display: 'flex', gap: 7, flexWrap: 'wrap', alignItems: 'center' }}>
-                  <select
-                    className="select"
-                    style={{ width: 245 }}
-                    value={level}
-                    onChange={(e) => {
-                      const nextLv = e.target.value as QuizLevel;
-                      setLevel(nextLv);
-                      setQuizTargetMidi(pickNextRandom(QUIZ_POOLS[nextLv].midis, null));
-                      setQuizFeedback('idle');
-                    }}
-                  >
-                    {(Object.keys(QUIZ_POOLS) as QuizLevel[]).map((k) => (
-                      <option key={k} value={k}>{QUIZ_POOLS[k].label}</option>
-                    ))}
-                  </select>
-
-                  <button
-                    className={`btn btn-sm ${quizActive && !sprintMode ? 'btn-danger' : 'btn-primary'}`}
-                    onClick={() => {
-                      setSprintMode(false);
-                      if (!quizActive) {
-                        setQuizTargetMidi(pickNextRandom(QUIZ_POOLS[level].midis, null));
-                        setQuizFeedback('idle');
-                        setCoachHint(null);
-                      }
-                      setQuizActive(!quizActive);
-                    }}
-                  >
-                    {quizActive && !sprintMode ? 'Durdur' : 'Süresiz Pratik'}
-                  </button>
-
-                  <button
-                    className={`btn btn-sm ${sprintMode ? 'btn-danger' : 'btn-ok'}`}
-                    onClick={() => {
-                      if (sprintMode) {
-                        setSprintMode(false);
-                        setQuizActive(false);
-                      } else {
-                        setSprintScore(0);
-                        setSprintLeftSec(60);
-                        setSprintMode(true);
-                        setQuizActive(true);
-                        setShow3DHint(false);
-                        setQuizTargetMidi(pickNextRandom(QUIZ_POOLS[level].midis, null));
-                        setQuizFeedback('idle');
-                        setCoachHint(null);
-                      }
-                    }}
-                  >
-                    <Timer size={13} /> {sprintMode ? `${sprintLeftSec} sn (${sprintScore} Puan)` : '60 sn Hız Testi'}
-                  </button>
-
-                  <button
-                    className={`btn btn-sm ${show3DHint ? 'btn-ok' : ''}`}
-                    onClick={() => setShow3DHint((h) => !h)}
-                  >
-                    {show3DHint ? <Eye size={13} /> : <EyeOff size={13} />}
-                    {show3DHint ? 'İpucu Açık' : 'İpucu Kapalı'}
-                  </button>
-
-                  <button
-                    className="btn btn-sm"
-                    onClick={() => {
-                      setQuizTargetMidi(pickNextRandom(QUIZ_POOLS[level].midis, quizTargetMidi));
-                      setQuizFeedback('idle');
-                    }}
-                  >
-                    <RefreshCw size={13} />
-                  </button>
-                </div>
-
-                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                  <span className="chip ok mono"><Flame size={13} /> Seri: {streak} (Rekor: {bestStreak})</span>
-                  <span className="chip accent mono">60sn Rekor: {bestSprintRecord}</span>
-                  <span className="chip mono">Doğruluk: %{accuracy}</span>
-                </div>
-              </div>
-
-              <MusicStaffSVG
-                midiSequence={[quizTargetMidi]}
-                currentIndex={0}
-                completedCount={quizFeedback === 'ok' ? 1 : 0}
-                livePlayedMidi={userPlayedMidis[0] ?? null}
-                showNoteNames={show3DHint || quizFeedback === 'ok'}
-                onNoteClick={(m) => playNoteWithVisual(m)}
-              />
-
-              {coachHint && (
-                <div style={{ marginTop: 10, padding: '8px 12px', borderRadius: 8, background: 'var(--danger-soft)', color: 'var(--danger)', fontSize: 12.8, fontWeight: 600 }}>
-                  🎯 {coachHint}
-                </div>
+              ) : (
+                <MusicStaffSVG
+                  midiSequence={[quizTargetMidi]}
+                  currentIndex={0}
+                  completedCount={quizFeedback === 'ok' ? 1 : 0}
+                  livePlayedMidi={userPlayedMidis[0] ?? null}
+                  showNoteNames={show3DHint || quizFeedback === 'ok'}
+                  onNoteClick={(m) => playNoteWithVisual(m)}
+                />
               )}
 
               <div style={{ marginTop: 10, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
@@ -1006,6 +973,11 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
                 {quizFeedback === 'ok' && (
                   <span className="chip ok" style={{ fontWeight: 700 }}>
                     <CheckCircle2 size={14} /> Doğru! {quizTargetKey?.note} ({quizTargetKey?.solfege})
+                  </span>
+                )}
+                {quizFeedback === 'wrong' && (
+                  <span className="chip danger" style={{ fontWeight: 700 }}>
+                    Yanlış tuş — tekrar deneyin {examMode === 'sight' && show3DHint && quizTargetKey ? `(Hedef: ${quizTargetKey.solfege})` : ''}
                   </span>
                 )}
               </div>
