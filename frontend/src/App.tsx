@@ -555,6 +555,9 @@ export function App() {
                 lastMatchedNoteRef.current = null;
                 setProgressMap((prev) => ({ ...prev, [activePracticeKey]: 0 }));
               }}
+              onUpdateStepProgress={(key, step) => {
+                setProgressMap((prev) => ({ ...prev, [key]: step }));
+              }}
               onPreviewNote={(midi) => setSeqMidiNote(midi)}
             />
           )}

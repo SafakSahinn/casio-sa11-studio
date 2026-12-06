@@ -30,6 +30,7 @@ interface EducationPanelProps {
     restart?: boolean
   ) => void;
   onResetLessonStep: () => void;
+  onUpdateStepProgress: (key: string, step: number) => void;
   onPreviewNote: (midi: number | null) => void;
   onSetSightTarget: (midi: number | null) => void;
   onSightModeChange: (isSight: boolean) => void;
@@ -58,6 +59,7 @@ export const EducationPanel: React.FC<EducationPanelProps> = ({
   userPlayedMidis,
   onStartLesson,
   onResetLessonStep,
+  onUpdateStepProgress,
   onPreviewNote,
   onSetSightTarget,
   onSightModeChange,
@@ -235,11 +237,13 @@ export const EducationPanel: React.FC<EducationPanelProps> = ({
         </div>
       </div>
 
-      {/* TAB 0: Sıfırdan Nota Okuma & Dizek Atölyesi */}
+      {/* TAB 0: Sıfırdan Nota Okuma Kursu (6 Adım) */}
       {subTab === 'reading' && (
         <NoteReadingLab
           selectedToneCode={selectedToneCode}
           userPlayedMidis={userPlayedMidis}
+          progressMap={progressMap}
+          onUpdateStepProgress={onUpdateStepProgress}
           onPreviewNote={onPreviewNote}
           onSetSightTarget={onSetSightTarget}
         />
