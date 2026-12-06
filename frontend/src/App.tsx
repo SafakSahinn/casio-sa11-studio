@@ -13,6 +13,8 @@ import {
   Disc3,
   Headphones,
   Mic,
+  PanelLeftClose,
+  PanelLeftOpen,
   PlugZap,
   Volume2,
   VolumeX,
@@ -43,6 +45,7 @@ export function App() {
   const initial = useMemo(() => loadSavedState(), []);
   const [activeTab, setActiveTab] = useState<ActiveTab>('education');
   const [selectedToneCode, setSelectedToneCode] = useState<string>(initial.selectedToneCode ?? '00');
+  const [sidebarOpen, setSidebarOpen] = useState<boolean>(true);
   const [octaveShift, setOctaveShift] = useState<number>(initial.octaveShift ?? 0);
   const [tuningCents, setTuningCents] = useState<number>(initial.tuningCents ?? 0);
   const [showKeyLabels, setShowKeyLabels] = useState<boolean>(initial.showKeyLabels ?? false);
@@ -318,16 +321,27 @@ export function App() {
     },
   };
 
+  const handleGoHome = () => {
+    setActiveTab('education');
+  };
+
   return (
     <div className="app-shell">
-      {/* Left Sidebar (Ferah, aydınlık tasarım) */}
-      <aside className="sidebar">
+      {/* Left Sidebar (Açılır / Kapanır) */}
+      <aside className={`sidebar ${sidebarOpen ? '' : 'collapsed'}`}>
         <div className="sidebar-header">
-          <div className="brand">
-            <div className="brand-mark">SA11</div>
+          <div className="brand" onClick={handleGoHome} title="Ana Sayfaya Dön">
+            <div className="brand-mark" aria-hidden="true">𝄞</div>
             <span>SA-11 Studio</span>
           </div>
-          <span className="chip mono" style={{ fontSize: 10.5 }}>v1.1</span>
+          <button
+            className="btn btn-sm"
+            style={{ padding: '4px 6px', border: 'none', background: 'transparent' }}
+            onClick={() => setSidebarOpen(false)}
+            title="Yan Paneli Gizle"
+          >
+            <PanelLeftClose size={16} color="var(--muted)" />
+          </button>
         </div>
 
         <nav className="sidebar-nav">
@@ -400,6 +414,22 @@ export function App() {
       <div className="main-area">
         <header className="topbar">
           <div className="topbar-left">
+            {!sidebarOpen && (
+              <>
+                <button
+                  className="btn btn-sm"
+                  style={{ padding: '5px 8px' }}
+                  onClick={() => setSidebarOpen(true)}
+                  title="Yan Paneli Aç"
+                >
+                  <PanelLeftOpen size={16} />
+                </button>
+                <div className="brand" onClick={handleGoHome} title="Ana Sayfaya Dön">
+                  <div className="brand-mark" aria-hidden="true">𝄞</div>
+                  <span>SA-11 Studio</span>
+                </div>
+              </>
+            )}
             <div>
               <div className="topbar-title">{tabMeta[activeTab].title}</div>
               <div className="topbar-sub">{tabMeta[activeTab].sub}</div>
