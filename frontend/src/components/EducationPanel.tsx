@@ -13,7 +13,8 @@ import {
 import { audioEngine } from '../audio/audioEngine';
 import { MusicStaffSVG } from './MusicStaffSVG';
 import { NoteReadingLab } from './NoteReadingLab';
-import { Award, BookOpen, CheckCircle2, Eye, EyeOff, FileMusic, Gauge, Music, Play, RotateCcw, Search, Sparkles, Square, Trophy } from 'lucide-react';
+import { DailyCoachPanel } from './DailyCoachPanel';
+import { Award, BookOpen, CheckCircle2, Eye, EyeOff, FileMusic, Flame, Gauge, Music, Play, RotateCcw, Search, Sparkles, Square, Trophy } from 'lucide-react';
 
 interface EducationPanelProps {
   selectedToneCode: string;
@@ -66,7 +67,7 @@ export const EducationPanel: React.FC<EducationPanelProps> = ({
   activePracticeLabel,
   activeSequence,
 }) => {
-  const [subTab, setSubTab] = useState<'reading' | 'theory' | 'songs' | 'tones'>('reading');
+  const [subTab, setSubTab] = useState<'reading' | 'theory' | 'songs' | 'coach' | 'tones'>('reading');
   const [showStaffLabels, setShowStaffLabels] = useState<boolean>(true);
   const [selectedLesson, setSelectedLesson] = useState<MusicLesson>(MUSIC_LESSONS[0]);
   const [selectedSong, setSelectedSong] = useState<FamousSong>(FAMOUS_SONGS[0]);
@@ -164,7 +165,7 @@ export const EducationPanel: React.FC<EducationPanelProps> = ({
 
   const activeSeq = activeSequence;
 
-  const switchSubTab = (tab: 'reading' | 'theory' | 'songs' | 'tones') => {
+  const switchSubTab = (tab: 'reading' | 'theory' | 'songs' | 'coach' | 'tones') => {
     stopPreview();
     if (tab !== 'reading') onSetSightTarget(null);
     onSightModeChange(tab === 'reading');
@@ -180,7 +181,7 @@ export const EducationPanel: React.FC<EducationPanelProps> = ({
             className={`btn ${subTab === 'reading' ? 'btn-primary' : ''}`}
             onClick={() => switchSubTab('reading')}
           >
-            <FileMusic size={15} /> Sıfırdan Nota Okuma
+            <FileMusic size={15} /> Sıfırdan Nota Okuma (10 Adım)
           </button>
           <button
             className={`btn ${subTab === 'theory' ? 'btn-primary' : ''}`}
@@ -195,10 +196,16 @@ export const EducationPanel: React.FC<EducationPanelProps> = ({
             <Award size={15} /> Meşhur Eserler ({FAMOUS_SONGS.length} Şarkı)
           </button>
           <button
+            className={`btn ${subTab === 'coach' ? 'btn-primary' : ''}`}
+            onClick={() => switchSubTab('coach')}
+          >
+            <Flame size={15} /> Günlük Çalışma & Akor/Gam
+          </button>
+          <button
             className={`btn ${subTab === 'tones' ? 'btn-primary' : ''}`}
             onClick={() => switchSubTab('tones')}
           >
-            <Music size={15} /> 100 Ton Rehberi (00–99)
+            <Music size={15} /> 100 Ton (00–99)
           </button>
         </div>
 
@@ -767,7 +774,19 @@ export const EducationPanel: React.FC<EducationPanelProps> = ({
         </div>
       )}
 
-      {/* TAB 3: All 100 Tones Guide & Interactive Education */}
+      {/* TAB 3: Daily Practice Coach & Interactive Chord/Scale Dictionary */}
+      {subTab === 'coach' && (
+        <DailyCoachPanel
+          selectedToneCode={selectedToneCode}
+          userPlayedMidis={userPlayedMidis}
+          onPreviewNote={onPreviewNote}
+          onStartCustomPractice={(key, seq, label, toneCode) => {
+            onStartLesson(key, seq, label, toneCode, true);
+          }}
+        />
+      )}
+
+      {/* TAB 4: All 100 Tones Guide & Interactive Education */}
       {subTab === 'tones' && (
         <div className="grid-asymmetric">
           <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 14, height: 'fit-content' }}>
