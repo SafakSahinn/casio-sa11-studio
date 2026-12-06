@@ -188,7 +188,31 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = ({
   const callbacksRef = useRef({ onVirtualKeyPress, onVirtualKeyRelease, onToneDigitClick });
   const [camPreset, setCamPreset] = useState<CameraPreset>('iso');
   const [isPinned, setIsPinned] = useState<boolean>(true);
-  const [stageSize, setStageSize] = useState<'compact' | 'normal' | 'hidden'>('compact');
+  const [isHidden, setIsHidden] = useState<boolean>(false);
+  const [stageHeight, setStageHeight] = useState<number>(230);
+  const [isResizing, setIsResizing] = useState<boolean>(false);
+
+  const handleResizeStart = (ev: React.PointerEvent<HTMLDivElement>) => {
+    ev.preventDefault();
+    setIsHidden(false);
+    setIsResizing(true);
+    const startY = ev.clientY;
+    const startH = stageHeight;
+
+    const onMove = (moveEv: PointerEvent) => {
+      const nextH = Math.max(130, Math.min(580, startH + (moveEv.clientY - startY)));
+      setStageHeight(nextH);
+    };
+
+    const onUp = () => {
+      setIsResizing(false);
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+    };
+
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+  };
 
   callbacksRef.current = { onVirtualKeyPress, onVirtualKeyRelease, onToneDigitClick };
 
@@ -663,23 +687,27 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = ({
           </button>
           <button
             className="btn btn-sm"
-            onClick={() =>
-              setStageSize((s) => (s === 'compact' ? 'normal' : s === 'normal' ? 'hidden' : 'compact'))
-            }
-            title="Klavye boyutunu değiştir: Kompakt / Büyük / Gizle"
+            onClick={() => {
+              if (isHidden) {
+                setIsHidden(false);
+              } else {
+                setStageHeight((h) => (h < 300 ? 360 : 230));
+              }
+            }}
+            title="Klavye boyutunu değiştir (veya alt kenardan sürükleyerek ayarlayın)"
           >
-            {stageSize === 'hidden' ? (
+            {isHidden ? (
               <><ChevronDown size={13} /> Göster</>
-            ) : stageSize === 'compact' ? (
+            ) : stageHeight < 300 ? (
               <><Maximize2 size={12} /> Büyüt</>
             ) : (
               <><Minimize2 size={12} /> Küçült</>
             )}
           </button>
-          {stageSize !== 'hidden' && (
+          {!isHidden && (
             <button
               className="btn btn-sm"
-              onClick={() => setStageSize('hidden')}
+              onClick={() => setIsHidden(true)}
               title="3D klavyeyi geçici olarak gizle"
             >
               <ChevronUp size={13} /> Gizle
@@ -771,9 +799,9 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = ({
         className="stage-canvas-wrap"
         ref={containerRef}
         style={{
-          height: stageSize === 'hidden' ? 0 : stageSize === 'compact' ? 225 : 335,
+          height: isHidden ? 0 : stageHeight,
           overflow: 'hidden',
-          transition: 'height 0.2s ease',
+          transition: isResizing ? 'none' : 'height 0.18s ease',
         }}
       >
         <div className="stage-overlay-note">
@@ -822,6 +850,36 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = ({
           <span>• Döndürmek için sürükleyin</span>
         </div>
       </div>
+
+      {/* Bottom Drag-to-Resize Handle */}
+      {!isHidden && (
+        <div
+          onPointerDown={handleResizeStart}
+          onDoubleClick={() => setStageHeight(230)}
+          title="3D klavyeyi büyütmek veya küçültmek için aşağı/yukarı sürükleyin (çift tıkla sıfırla)"
+          style={{
+            height: 11,
+            cursor: 'ns-resize',
+            background: isResizing ? 'var(--accent-soft)' : 'var(--side)',
+            borderTop: '1px solid var(--border)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            userSelect: 'none',
+            touchAction: 'none',
+          }}
+        >
+          <div
+            style={{
+              width: 44,
+              height: 4,
+              borderRadius: 99,
+              background: isResizing ? 'var(--accent)' : 'rgba(55, 53, 47, 0.28)',
+              transition: 'background 0.14s ease',
+            }}
+          />
+        </div>
+      )}
     </div>
   );
 };
