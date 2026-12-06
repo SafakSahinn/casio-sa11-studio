@@ -181,7 +181,7 @@ export const EducationPanel: React.FC<EducationPanelProps> = ({
             className={`btn ${subTab === 'reading' ? 'btn-primary' : ''}`}
             onClick={() => switchSubTab('reading')}
           >
-            <FileMusic size={15} /> Sıfırdan Nota Okuma (10 Adım)
+            <FileMusic size={15} /> Sıfırdan Başla (14 Adım)
           </button>
           <button
             className={`btn ${subTab === 'theory' ? 'btn-primary' : ''}`}
