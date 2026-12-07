@@ -144,6 +144,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
 
   // Mini Concept Check answers per lesson+question
   const [conceptAnswers, setConceptAnswers] = useState<Record<string, number>>({});
+  const [showTechFormula, setShowTechFormula] = useState<boolean>(false);
 
   // Live Metronome
   const [metroOn, setMetroOn] = useState(false);
@@ -379,6 +380,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
     setMeasureActive(false);
     setQuizActive(false);
     setQuizFeedback('idle');
+    setShowTechFormula(false);
   };
 
   const openBookInReader = (bookId: string, useFull = false) => {
@@ -841,66 +843,105 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
                   </div>
                 )}
 
-                {/* Deep Theory + Formula Box in Spacious 2-Column Layout */}
-                <div className={currentLesson.formulaBox ? 'grid-2' : ''} style={{ gap: 16, alignItems: 'start' }}>
-                  <div style={{ background: 'var(--panel)', borderRadius: 12, padding: '18px 20px', border: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: 12 }}>
-                    <div style={{ fontWeight: 800, fontSize: 14.8, color: 'var(--text-h)' }}>
-                      Akademik & Mühendislik Derinliği
+                {/* Rich, Accessible Music Lesson Explanation + Compact Optional Physics/Math Sidebar */}
+                <div className="grid-2" style={{ gap: 16, alignItems: 'start', gridTemplateColumns: 'minmax(0, 1.55fr) minmax(0, 1fr)' }}>
+                  {/* Left (Wider): Clear, Everyone-Can-Understand 3-Part Lesson Narrative */}
+                  <div style={{ background: '#ffffff', borderRadius: 12, padding: '20px 22px', border: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: 16 }}>
+                    <div style={{ fontWeight: 800, fontSize: 16, color: 'var(--text-h)', display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <BookOpen size={17} color="var(--accent)" /> Detaylı Konu Anlatımı
                     </div>
-                    {currentLesson.deepTheory.map((para, i) => (
-                      <p key={i} style={{ fontSize: 14.5, color: 'var(--text)', lineHeight: 1.75 }}>
-                        {para}
-                      </p>
-                    ))}
+                    {beginnerGuide ? (
+                      beginnerGuide.lessonSections.map((sec, i) => (
+                        <div key={i} style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+                          <h3 style={{ fontSize: 14.8, fontWeight: 750, color: 'var(--text-h)' }}>{sec.heading}</h3>
+                          <p style={{ fontSize: 14.8, color: 'var(--text)', lineHeight: 1.78, whiteSpace: 'pre-line' }}>
+                            {sec.body}
+                          </p>
+                        </div>
+                      ))
+                    ) : (
+                      currentLesson.deepTheory.map((para, i) => (
+                        <p key={i} style={{ fontSize: 14.6, color: 'var(--text)', lineHeight: 1.75 }}>
+                          {para}
+                        </p>
+                      ))
+                    )}
                   </div>
 
+                  {/* Right: Key Summary Rules + Light Optional Physics & Math Box */}
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                    {currentLesson.formulaBox && (
-                      <div
-                        style={{
-                          background: '#f4f6ff',
-                          border: '1px solid rgba(61, 90, 254, 0.24)',
-                          borderRadius: 12,
-                          padding: '16px 18px',
-                        }}
-                      >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 800, color: 'var(--accent)', marginBottom: 8 }}>
-                          <Sigma size={15} /> {currentLesson.formulaBox.title}
-                        </div>
-                        <div
-                          className="mono"
-                          style={{
-                            fontSize: 14.5,
-                            fontWeight: 700,
-                            color: 'var(--text-h)',
-                            background: '#ffffff',
-                            padding: '10px 14px',
-                            borderRadius: 8,
-                            border: '1px solid rgba(61, 90, 254, 0.16)',
-                            overflowX: 'auto',
-                          }}
-                        >
-                          {currentLesson.formulaBox.equation}
-                        </div>
-                        <div style={{ fontSize: 13.5, color: 'var(--text)', marginTop: 8, lineHeight: 1.65 }}>
-                          {currentLesson.formulaBox.explanation}
-                        </div>
-                      </div>
-                    )}
-
                     <div style={{ background: 'var(--side)', borderRadius: 12, padding: '16px 18px', border: '1px solid var(--border)' }}>
-                      <div style={{ fontWeight: 800, fontSize: 13.8, marginBottom: 8, color: 'var(--text-h)' }}>
-                        📌 Özet Kurallar & Referans
+                      <div style={{ fontWeight: 800, fontSize: 14, marginBottom: 8, color: 'var(--text-h)' }}>
+                        📌 Akılda Kalacak Özet Kurallar
                       </div>
-                      <ul style={{ paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 13.8, lineHeight: 1.6 }}>
+                      <ul style={{ paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 7, fontSize: 13.8, lineHeight: 1.65 }}>
                         {currentLesson.rules.map((r, i) => (
                           <li key={i}>{r}</li>
                         ))}
                       </ul>
-                      <div style={{ marginTop: 10, fontSize: 12, color: 'var(--muted)' }}>
-                        Akademik Referans: <strong>{currentLesson.bookRef}</strong>
-                      </div>
                     </div>
+
+                    {/* Light, Non-Intimidating Engineering / Math Side Note */}
+                    {(beginnerGuide?.lightMathNote || currentLesson.formulaBox) && (
+                      <div
+                        style={{
+                          background: '#f7f8ff',
+                          border: '1px solid rgba(61, 90, 254, 0.2)',
+                          borderRadius: 12,
+                          padding: '15px 17px',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: 9,
+                        }}
+                      >
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                          <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 800, color: 'var(--accent)' }}>
+                            <Sigma size={15} /> Meraklısına: Fizik & Matematik Notu
+                          </span>
+                          {currentLesson.formulaBox && (
+                            <button
+                              className="btn btn-sm"
+                              style={{ padding: '3px 8px', fontSize: 11.5 }}
+                              onClick={() => setShowTechFormula((v) => !v)}
+                            >
+                              {showTechFormula ? 'Formülü Gizle' : 'Formülü Gör'}
+                            </button>
+                          )}
+                        </div>
+
+                        {beginnerGuide?.lightMathNote && (
+                          <p style={{ fontSize: 13.5, color: 'var(--text)', lineHeight: 1.65 }}>
+                            {beginnerGuide.lightMathNote}
+                          </p>
+                        )}
+
+                        {showTechFormula && currentLesson.formulaBox && (
+                          <div style={{ marginTop: 4, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                            <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-h)' }}>
+                              {currentLesson.formulaBox.title}
+                            </div>
+                            <div
+                              className="mono"
+                              style={{
+                                fontSize: 13.5,
+                                fontWeight: 700,
+                                color: 'var(--text-h)',
+                                background: '#ffffff',
+                                padding: '9px 12px',
+                                borderRadius: 8,
+                                border: '1px solid rgba(61, 90, 254, 0.16)',
+                                overflowX: 'auto',
+                              }}
+                            >
+                              {currentLesson.formulaBox.equation}
+                            </div>
+                            <div style={{ fontSize: 12.6, color: 'var(--muted)', lineHeight: 1.55 }}>
+                              {currentLesson.formulaBox.explanation}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>

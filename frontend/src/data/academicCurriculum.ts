@@ -123,7 +123,7 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
     badge: 'Akustik 101',
     bookRef: 'Dave Benson — Ch. 1 (Waves & Harmonics) · Schmidt-Jones — Ch. 1.1',
     intro:
-      'Mühendislik açısından ses, hava moleküllerindeki boyuna basınç dalgalarıdır (p(t)). Bir sesin "müzikal" olmasını sağlayan temel özellik, zaman domeninde periyodik bir yapıya (T periyoduna ve f₀ = 1/T temel frekansına) sahip olmasıdır.',
+      'Müzik aslında üç temel yapı taşından oluşur: kulağa net ve berrak gelen müzikal ses, düzensiz gürültü ve melodiyi nefes aldıran bilinçli sessizlik (es). İlk adımda bu üçünü kulağımızla ayırt etmeyi öğreniyoruz.',
     deepTheory: [
       'Gürültü (örneğin beyaz gürültü), tüm frekans bandına rastgele ve düzensiz dağılmış enerjiden oluşur; otokorelasyonu τ = 0 dışında sıfıra yakındır. Bu yüzden insan kulağı gürültüde belirli bir nota (perde) algılamaz.',
       'Müzikal ses ise periyodiktir ve Fourier Teoremi gereği temel frekans f₀ ile onun tam sayı katlarından (2f₀, 3f₀, 4f₀...) oluşan ayrık bir harmonik spektruma sahiptir. SA-11 klavyesindeki bir tuşa bastığınızda hoparlörden çıkan sinyal tam olarak bu ayrık harmonik toplamıdır.',
@@ -158,7 +158,7 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
     badge: '4 Parametre',
     bookRef: 'Dave Benson — Ch. 1–2 · Konservatuvar Temel Müzik Teorisi 1. Ders',
     intro:
-      'Bir müzikal sesi eksiksiz tanımlamak için 4 bağımsız fiziksel parametre yeterlidir. Nota yazısı bu 4 parametreyi 2 boyutlu bir kağıt üzerine kodlayan mühendislik diyagramıdır.',
+      'Duyduğumuz her müzikal ses 4 temel özellikle tanımlanır: incelik-kalınlık (yükseklik), kısalık-uzunluk (süre), hafiflik-kuvvet (gürlük) ve enstrümanın kendine özgü ses rengi (tını).',
     deepTheory: [
       '1) Yükseklik (Pitch): Sinyalin temel frekansı f₀ (Hz) ile belirlenir. İnsan kulağı frekansı doğrusal değil LOGARİTMİK algılar: 200 Hz → 400 Hz sıçraması ile 400 Hz → 800 Hz sıçraması kulağa aynı aralık (1 oktav) gibi gelir.',
       '2) Süre (Duration): Sesin zaman ekseninde ne kadar sürdüğüdür (saniye veya vuruş cinsinden). Notaların içi boş/dolu şekilleri ve sap/çengelleri bu zaman parametresini kodlar.',
@@ -194,7 +194,7 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
     badge: 'Ritim & Bona',
     bookRef: 'Schmidt-Jones — Ch. 1.2 (Time Signatures & Rhythm) · Kodály Metodu',
     intro:
-      'Müzikte zaman, sayısal sistemlerdeki saat sinyali (clock) gibi sabit bir periyotla akar. Bu sabit vuruşa Nabız (Pulse / Beat), dakikadaki vuruş sayısına ise Tempo (BPM) denir.',
+      'Müzikte zaman, yürürken attığımız eşit adımlar gibi düzenli bir nabızla akar. Bu eşit vuruşlara Nabız (Pulse), şarkının hızına Tempo (BPM), vuruşların gruplanmasına ise Ölçü denir.',
     deepTheory: [
       'Bir şarkının temposu 120 BPM ise her vuruşun süresi tam T_beat = 60 / 120 = 0.50 saniyedir. Bu vuruşlar genellikle 2’şerli, 3’erli veya 4’erli gruplara (Ölçü / Bar) bölünür; örneğin 4/4 ölçü, her ölçüde 4 tane dörtlük vuruş olduğunu ve 1. vuruşun güçlü vurgulandığını belirtir.',
       'Konservatuvar eğitiminde ritmi ve perdeyi aynı anda öğrenmek bilişsel yükü artırır. Bu yüzden önce "Bona" (ses yüksekliğini düşünmeden sadece ritim ve nota adıyla okuma) ve Kodály heceleri (Ta = 1 vuruş, Ti-Ti = yarım+yarım, Ta-a = 2 vuruş, Şş = sus) çalışılır.',
@@ -387,7 +387,7 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
     badge: 'Porte Geometrisi',
     bookRef: 'Schmidt-Jones — Ch. 1.1 (The Staff & Clefs)',
     intro:
-      'Müzik portesi aslında bir 2 boyutlu spektrogram / zaman-frekans grafiğidir: Yatay eksen (X) zamanı soldan sağa doğrusal olarak, dikey eksen (Y) ise diyatonik perde yüksekliğini aşağıdan yukarıya temsil eder.',
+      'Porte (dizek), müziği kağıda döktüğümüz 5 çizgili haritadır: soldan sağa doğru okudukça zaman ilerler, notalar yukarı çıktıkça ses incelir ve aşağı indikçe kalınlaşır.',
     deepTheory: [
       '5 paralel çizgi ve aralarındaki 4 boşluk toplam 9 dikey koordinat sağlar. Bu eksenin başlangıç referansını (origin) tanımlayan işarete "Anahtar (Clef)" denir.',
       'Sol Anahtarı (Treble Clef / G-Clef, 𝄞) tarihsel olarak stilize bir "G" harfidir ve kıvrım merkezi alttan 2. çizgiyi (y = 2) işaret ederek o çizgiyi G4 (Sol4 = 392 Hz) olarak sabitler. Bu tek referans noktası, dizekteki tüm diğer çizgi ve aralıkların frekansını benzersiz biçimde tanımlar.',
