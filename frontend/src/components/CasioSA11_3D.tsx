@@ -6,7 +6,8 @@ import { ChevronDown, ChevronUp, Crosshair, Eye, Maximize2, Minimize2, Pin, PinO
 
 interface CasioSA11_3DProps {
   activeMidiNotes: number[];       // Notes currently pressed (real keyboard audio OR virtual click) -> RED!
-  targetMidiNote?: number | null;  // Target note for education mode -> BLUE highlight
+  targetMidiNote?: number | null;  // Single target note for education mode -> BLUE highlight
+  targetMidiNotes?: number[];      // Multi-note chord targets -> BLUE highlight on all chord keys
   selectedToneCode: string;        // "00".."99"
   detectedNoteLabel: string | null;
   detectedFreqHz: number | null;
@@ -17,6 +18,8 @@ interface CasioSA11_3DProps {
   isCalibrating: boolean;
   calibrationProgress: number;
   showKeyLabels: boolean;
+  polyphonicMode?: boolean;
+  onTogglePolyphonicMode?: () => void;
   onToggleKeyLabels: () => void;
   onOctaveShiftChange: (shift: number) => void;
   onStartCalibration: () => void;
@@ -154,6 +157,7 @@ function createKeyLabelTexture(note: string, solfege: string): THREE.CanvasTextu
 export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = ({
   activeMidiNotes,
   targetMidiNote = null,
+  targetMidiNotes,
   selectedToneCode,
   detectedNoteLabel,
   detectedFreqHz,
@@ -164,6 +168,8 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = ({
   isCalibrating,
   calibrationProgress,
   showKeyLabels,
+  polyphonicMode = false,
+  onTogglePolyphonicMode,
   onToggleKeyLabels,
   onOctaveShiftChange,
   onStartCalibration,
@@ -183,7 +189,7 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = ({
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const controlsRef = useRef<OrbitControls | null>(null);
   const activeNotesRef = useRef<Set<number>>(new Set());
-  const targetNoteRef = useRef<number | null>(null);
+  const targetNotesRef = useRef<Set<number>>(new Set());
   const pressedMouseMidiRef = useRef<number | null>(null);
   const callbacksRef = useRef({ onVirtualKeyPress, onVirtualKeyRelease, onToneDigitClick });
   const [camPreset, setCamPreset] = useState<CameraPreset>('iso');
@@ -223,8 +229,12 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = ({
   }, [activeMidiNotes]);
 
   useEffect(() => {
-    targetNoteRef.current = targetMidiNote ?? null;
-  }, [targetMidiNote]);
+    const next = new Set<number>(targetMidiNotes ?? []);
+    if (targetMidiNote !== null && targetMidiNote !== undefined) {
+      next.add(targetMidiNote);
+    }
+    targetNotesRef.current = next;
+  }, [targetMidiNote, targetMidiNotes]);
 
   // Toggle 3D key note labels visibility instantly
   useEffect(() => {
@@ -623,11 +633,11 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = ({
     const animate = () => {
       rafId = requestAnimationFrame(animate);
       const activeSet = activeNotesRef.current;
-      const target = targetNoteRef.current;
+      const targetSet = targetNotesRef.current;
 
       keyMap.forEach((entry, midi) => {
         const isPressed = activeSet.has(midi);
-        const isTarget = !isPressed && target === midi;
+        const isTarget = !isPressed && targetSet.has(midi);
 
         // Smooth physical key depression
         const targetRotX = isPressed ? 0.085 : 0.0;
@@ -774,6 +784,15 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = ({
             >
               <Crosshair size={13} /> {isCalibrating ? `Kalibre (${calibrationProgress}/10)` : 'Otomatik Kalibre'}
             </button>
+            {onTogglePolyphonicMode && (
+              <button
+                className={`btn btn-sm ${polyphonicMode ? 'btn-primary' : ''}`}
+                onClick={onTogglePolyphonicMode}
+                title="Aynı anda 3–4 tuş (akor) algılama modunu aç/kapa"
+              >
+                {polyphonicMode ? '🎹 Akor Modu: Açık' : '🎹 Akor Modu'}
+              </button>
+            )}
             {tuningCents !== 0 && (
               <button className="btn btn-sm" onClick={() => onOctaveShiftChange(0)}>
                 Akort: {tuningCents > 0 ? `+${tuningCents}` : tuningCents}c ✕
@@ -851,7 +870,7 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = ({
         >
           <Volume2 size={13} />
           <span>Basılı Tuş: <strong style={{ color: 'var(--danger)' }}>Kırmızı</strong></span>
-          {targetMidiNote && (
+          {(targetMidiNote !== null || (targetMidiNotes && targetMidiNotes.length > 0)) && (
             <span>• Hedef Tuş: <strong style={{ color: 'var(--accent)' }}>Mavi</strong></span>
           )}
           <span>• Döndürmek için sürükleyin</span>

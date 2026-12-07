@@ -12,6 +12,13 @@ export interface PitchReading {
   confidence: number;
 }
 
+export interface ChordReading {
+  keys: SA11Key[];
+  midis: number[];
+  rmsDb: number;
+  confidence: number;
+}
+
 export interface LiveFilterConfig {
   enabled: boolean;
   notch50Hz: boolean;
@@ -33,6 +40,26 @@ const SPECTRAL_WIN_4096 = (() => {
   }
   return w;
 })();
+
+// Standard symmetric Hann window (4096 samples) for sharp frequency resolution in polyphonic chord detection
+const HANN_WIN_4096 = (() => {
+  const N = 4096;
+  const w = new Float32Array(N);
+  for (let i = 0; i < N; i++) {
+    w[i] = 0.5 * (1 - Math.cos((2 * Math.PI * i) / (N - 1)));
+  }
+  return w;
+})();
+
+// Analytical normalized magnitude response of the Hann window at bin offset u = df * N / fs
+function hannKernelMag(u: number): number {
+  const au = Math.abs(u);
+  if (au < 1e-6) return 1;
+  if (Math.abs(au - 1) < 1e-5) return 0.5;
+  if (au >= 2.0) return 0;
+  const sinc = Math.sin(Math.PI * au) / (Math.PI * au);
+  return Math.abs(sinc / (1 - au * au));
+}
 
 function goertzelMag(x: Float32Array, freqHz: number, sampleRate: number): number {
   const N = x.length;
@@ -129,6 +156,152 @@ export function detectKeySpectralComb(
   const bestFreq = bestKey.freq * pitchScale;
   const confidence = Math.min(1, prominence * 1.15);
   return { key: bestKey, freqHz: bestFreq, confidence };
+}
+
+/**
+ * Polyphonic Multi-Peak Spectral Comb Chord Detector (up to 4 simultaneous keys — Casio SA-11 polyphony limit).
+ * Uses symmetric Hann windowing + iterative harmonic & main-lobe peeling so triads/7th chords are accurately
+ * separated while single-note 2nd/3rd harmonics are never hallucinated as extra chord tones.
+ */
+export function detectChordSpectralComb(
+  buffer: Float32Array,
+  sampleRate: number,
+  octaveShift = 0,
+  tuningCents = 0,
+  maxNotes = 4
+): { keys: SA11Key[]; midis: number[]; confidence: number } {
+  const N = buffer.length;
+  const xw = new Float32Array(N);
+  const win = N === 4096 ? HANN_WIN_4096 : null;
+  let rmsSq = 0;
+  for (let i = 0; i < N; i++) {
+    const v = buffer[i] * (win ? win[i] : 0.5 * (1 - Math.cos((2 * Math.PI * i) / (N - 1))));
+    xw[i] = v;
+    rmsSq += v * v;
+  }
+  const winRms = Math.sqrt(rmsSq / N);
+  if (winRms < 1e-4) {
+    return { keys: [], midis: [], confidence: 0 };
+  }
+
+  const pitchScale = Math.pow(2, octaveShift) * Math.pow(2, tuningCents / 1200);
+  const numKeys = SA11_KEYS.length;
+  const freqs = new Float32Array(numKeys);
+  const m1Arr = new Float32Array(numKeys);
+  const m2Arr = new Float32Array(numKeys);
+  const m3Arr = new Float32Array(numKeys);
+
+  for (let k = 0; k < numKeys; k++) {
+    const f = SA11_KEYS[k].freq * pitchScale;
+    freqs[k] = f;
+    if (f < 65 || f > sampleRate * 0.44) continue;
+    m1Arr[k] = goertzelMag(xw, f, sampleRate);
+    m2Arr[k] = 2 * f < sampleRate * 0.45 ? goertzelMag(xw, 2 * f, sampleRate) : 0;
+    m3Arr[k] = 3 * f < sampleRate * 0.45 ? goertzelMag(xw, 3 * f, sampleRate) : 0;
+  }
+
+  // Noise floor estimate via median fundamental magnitude across the 32 keys
+  const sortedM1 = Array.from(m1Arr).sort((a, b) => a - b);
+  const medianM1 = sortedM1[Math.floor(sortedM1.length / 2)] || 1e-6;
+
+  const res = new Float32Array(m1Arr);
+  const selectedIndices: number[] = [];
+  const selectedSet = new Set<number>();
+  let firstM1 = 0;
+  let firstProminence = 0;
+
+  for (let iter = 0; iter < maxNotes; iter++) {
+    let bestIdx = -1;
+    let bestScore = 0;
+
+    for (let k = 0; k < numKeys; k++) {
+      if (selectedSet.has(k) || res[k] <= 0) continue;
+      const sc =
+        res[k] +
+        0.35 * Math.min(m2Arr[k], res[k] * 1.8) +
+        0.15 * Math.min(m3Arr[k], res[k] * 1.4);
+      if (sc > bestScore) {
+        bestScore = sc;
+        bestIdx = k;
+      }
+    }
+
+    if (bestIdx === -1) break;
+
+    // Octave-below guard for 8-bit Casio SA-11 low keys with dominant 2nd harmonic
+    let wasOctaveGuarded = false;
+    if (bestIdx >= 12 && !selectedSet.has(bestIdx - 12)) {
+      const subIdx = bestIdx - 12;
+      if (res[subIdx] >= res[bestIdx] * 0.30 && res[subIdx] > winRms * 0.08) {
+        bestIdx = subIdx;
+        bestScore =
+          res[subIdx] +
+          0.35 * Math.min(m2Arr[subIdx], res[subIdx] * 1.8) +
+          0.15 * Math.min(m3Arr[subIdx], res[subIdx] * 1.4);
+        wasOctaveGuarded = true;
+      }
+    }
+
+    const curM1 = res[bestIdx];
+    const prominence = bestScore / (winRms + 1e-6);
+    const peakToMedian = curM1 / (medianM1 + 1e-6);
+
+    if (iter === 0) {
+      if (prominence < 0.16 || peakToMedian < 3.5) {
+        return { keys: [], midis: [], confidence: 0 };
+      }
+      firstM1 = curM1;
+      firstProminence = prominence;
+    } else {
+      if (curM1 < firstM1 * 0.25 || curM1 < winRms * 0.10 || peakToMedian < 3.2) {
+        break;
+      }
+    }
+
+    selectedIndices.push(bestIdx);
+    selectedSet.add(bestIdx);
+    res[bestIdx] = 0;
+
+    // 1. Peel analytical Hann main-lobe leakage from immediate neighbors (±1, ±2 semitones)
+    for (const d of [-2, -1, 1, 2]) {
+      const nk = bestIdx + d;
+      if (nk < 0 || nk >= numKeys || selectedSet.has(nk)) continue;
+      const df = Math.abs(freqs[nk] - freqs[bestIdx]);
+      const leak = hannKernelMag((df * N) / sampleRate);
+      if (leak > 0) {
+        res[nk] = Math.max(0, res[nk] - curM1 * leak * 1.18);
+      }
+    }
+
+    // 2. Peel 2nd (+12), 3rd (+19), and 4th (+24) harmonics + their neighbor leakage
+    const harmonicPeels: Array<{ offset: number; scale: number }> = [
+      { offset: 12, scale: wasOctaveGuarded ? 2.6 : 1.05 },
+      { offset: 19, scale: 0.72 },
+      { offset: 24, scale: 0.50 },
+    ];
+    for (const hp of harmonicPeels) {
+      const hk = bestIdx + hp.offset;
+      if (hk >= numKeys) continue;
+      const peelAmp = curM1 * hp.scale;
+      res[hk] = Math.max(0, res[hk] - peelAmp);
+      for (const nd of [-1, 1]) {
+        const hnk = hk + nd;
+        if (hnk >= 0 && hnk < numKeys && !selectedSet.has(hnk)) {
+          const df = Math.abs(freqs[hnk] - freqs[hk]);
+          const leak = hannKernelMag((df * N) / sampleRate);
+          if (leak > 0) {
+            res[hnk] = Math.max(0, res[hnk] - peelAmp * leak * 1.15);
+          }
+        }
+      }
+    }
+  }
+
+  selectedIndices.sort((a, b) => a - b);
+  const keys = selectedIndices.map((idx) => SA11_KEYS[idx]);
+  const midis = keys.map((k) => k.midi);
+  const confidence = Math.min(1, firstProminence * 1.15);
+  return { keys, midis, confidence };
 }
 
 /**
@@ -484,6 +657,34 @@ export class SA11AudioEngine {
     };
   }
 
+  public analyzeLiveChord(octaveShift = 0, tuningCents = 0, maxNotes = 4): ChordReading {
+    if (!this.filteredAnalyser || !this.ctx) {
+      return { keys: [], midis: [], rmsDb: -96, confidence: 0 };
+    }
+    this.filteredAnalyser.getFloatTimeDomainData(this.timeBuf);
+
+    const recentStart = Math.max(0, this.timeBuf.length - 1024);
+    let sumSq = 0;
+    for (let i = recentStart; i < this.timeBuf.length; i++) {
+      sumSq += this.timeBuf[i] * this.timeBuf[i];
+    }
+    const rms = Math.sqrt(sumSq / (this.timeBuf.length - recentStart));
+    const rmsDb = 20 * Math.log10(Math.max(rms, 1e-5));
+
+    if (rmsDb < this.filterConfig.gateThresholdDb) {
+      return { keys: [], midis: [], rmsDb, confidence: 0 };
+    }
+
+    const { keys, midis, confidence } = detectChordSpectralComb(
+      this.timeBuf,
+      this.ctx.sampleRate,
+      octaveShift,
+      tuningCents,
+      maxNotes
+    );
+    return { keys, midis, rmsDb, confidence };
+  }
+
   public getAnalyserData(): {
     rawTime: Float32Array;
     filteredTime: Float32Array;
@@ -531,6 +732,14 @@ export class SA11AudioEngine {
   public playShortNote(midi: number, tone?: SA11Tone, durationMs = 360): void {
     this.noteOn(midi, tone, 0.55);
     window.setTimeout(() => this.noteOff(midi), durationMs);
+  }
+
+  public playChord(midis: number[], tone?: SA11Tone, durationMs = 700): void {
+    const vel = Math.max(0.28, 0.62 / Math.sqrt(Math.max(1, midis.length)));
+    for (const m of midis) {
+      this.noteOn(m, tone, vel);
+      window.setTimeout(() => this.noteOff(m), durationMs);
+    }
   }
 
   public playMetronomeTick(accent = false): void {

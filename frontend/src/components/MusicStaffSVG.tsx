@@ -1,11 +1,14 @@
-// Interactive SVG Treble Clef Musical Staff (Sol Anahtarlı Porte / Dizek)
+// Interactive SVG Treble & Bass Clef Musical Staff (Sol & Fa Anahtarlı Porte / Dizek)
 // Maps MIDI notes (F3=53 .. C6=84) to exact diatonic staff positions with automatic ledger lines & sharps.
 
 import React from 'react';
 import { SA11_KEYS } from '../data/sa11Data';
 
+export type StaffClef = 'treble' | 'bass';
+
 interface MusicStaffSVGProps {
   midiSequence: number[];
+  clef?: StaffClef;                // 'treble' (Sol Anahtarı) or 'bass' (Fa Anahtarı)
   durations?: Array<4 | 2 | 1 | 0.5>; // Optional note durations: whole(4), half(2), quarter(1), eighth(0.5)
   currentIndex?: number;           // Active target note index (highlighted blue)
   completedCount?: number;         // Notes < completedCount highlighted green
@@ -43,6 +46,7 @@ export function midiToStaffPosition(midi: number): { diatonic: number; sharp: bo
 
 export const MusicStaffSVG: React.FC<MusicStaffSVGProps> = ({
   midiSequence,
+  clef = 'treble',
   durations,
   currentIndex = -1,
   completedCount = 0,
@@ -51,28 +55,33 @@ export const MusicStaffSVG: React.FC<MusicStaffSVGProps> = ({
   onNoteClick,
   compact = false,
 }) => {
+  const isBass = clef === 'bass';
   const lineGap = compact ? 11 : 13;
   const halfStep = lineGap / 2;
-  // Top staff line (F5 = diatonic 10) sits at yTop
+  // Treble: lines E4(2), G4(4), B4(6), D5(8), F5(10) -> top=10, mid=6, bottom=2
+  // Bass:   lines G2(-10), B2(-8), D3(-6), F3(-4), A3(-2) -> top=-2, mid=-6, bottom=-10
+  const topLine = isBass ? -2 : 10;
+  const midLine = isBass ? -6 : 6;
+  const bottomLine = isBass ? -10 : 2;
+  const staffLines = isBass ? [-10, -8, -6, -4, -2] : [2, 4, 6, 8, 10];
+
   const yTop = compact ? 38 : 44;
-  // E4 (bottom staff line) = diatonic 2 -> y = yTop + 4 * lineGap
-  const yOfDiatonic = (d: number) => yTop + (10 - d) * halfStep;
+  const yOfDiatonic = (d: number) => yTop + (topLine - d) * halfStep;
 
   const noteSpacing = compact ? 44 : 52;
-  const startX = 72;
+  const startX = 76;
   const minW = 540;
   const svgW = Math.max(minW, startX + midiSequence.length * noteSpacing + 32);
   const svgH = compact ? 136 : 156;
 
-  // Staff 5 lines: diatonic 2 (E4), 4 (G4), 6 (B4), 8 (D5), 10 (F5)
-  const staffLines = [2, 4, 6, 8, 10];
-
   const getLedgerLines = (d: number): number[] => {
     const ledgers: number[] = [];
-    if (d <= 0) {
-      for (let l = 0; l >= d; l -= 2) ledgers.push(l);
-    } else if (d >= 12) {
-      for (let l = 12; l <= d; l += 2) ledgers.push(l);
+    const firstLowerLedger = bottomLine - 2;
+    const firstUpperLedger = topLine + 2;
+    if (d <= firstLowerLedger) {
+      for (let l = firstLowerLedger; l >= d; l -= 2) ledgers.push(l);
+    } else if (d >= firstUpperLedger) {
+      for (let l = firstUpperLedger; l <= d; l += 2) ledgers.push(l);
     }
     return ledgers;
   };
@@ -102,21 +111,39 @@ export const MusicStaffSVG: React.FC<MusicStaffSVGProps> = ({
         })}
 
         {/* Bar lines (left + right double bar) */}
-        <line x1={14} y1={yOfDiatonic(10)} x2={14} y2={yOfDiatonic(2)} stroke="#2f2e2b" strokeWidth={1.6} />
-        <line x1={svgW - 18} y1={yOfDiatonic(10)} x2={svgW - 18} y2={yOfDiatonic(2)} stroke="#2f2e2b" strokeWidth={1.2} />
-        <line x1={svgW - 14} y1={yOfDiatonic(10)} x2={svgW - 14} y2={yOfDiatonic(2)} stroke="#2f2e2b" strokeWidth={2.6} />
+        <line x1={14} y1={yOfDiatonic(topLine)} x2={14} y2={yOfDiatonic(bottomLine)} stroke="#2f2e2b" strokeWidth={1.6} />
+        <line x1={svgW - 18} y1={yOfDiatonic(topLine)} x2={svgW - 18} y2={yOfDiatonic(bottomLine)} stroke="#2f2e2b" strokeWidth={1.2} />
+        <line x1={svgW - 14} y1={yOfDiatonic(topLine)} x2={svgW - 14} y2={yOfDiatonic(bottomLine)} stroke="#2f2e2b" strokeWidth={2.6} />
 
-        {/* Treble Clef (Sol Anahtarı 𝄞) */}
-        <text
-          x={22}
-          y={yOfDiatonic(2) + (compact ? 7 : 9)}
-          fontSize={compact ? 60 : 70}
-          fill="#2f2e2b"
-          fontFamily="serif"
-          style={{ userSelect: 'none' }}
-        >
-          𝄞
-        </text>
+        {/* Clef Glyph: Treble (Sol Anahtarı 𝄞) or Vector Bass Clef (Fa Anahtarı 𝄢 anchored on 4th line F3) */}
+        {isBass ? (
+          <g aria-label="Fa (Bas) Anahtarı">
+            {/* Anchor dot on 4th line (F3 = diatonic -4) */}
+            <circle cx={30} cy={yOfDiatonic(-4)} r={compact ? 3.5 : 4.2} fill="#2f2e2b" />
+            {/* Classic F-clef curve arching up to top line (A3) and sweeping down to 2nd line (B2) */}
+            <path
+              d={`M 30 ${yOfDiatonic(-4)} C 24 ${yOfDiatonic(-2.2)}, 35 ${yOfDiatonic(-1.4)}, 43 ${yOfDiatonic(-2.3)} C 52 ${yOfDiatonic(-3.3)}, 52 ${yOfDiatonic(-6.2)}, 39 ${yOfDiatonic(-8.1)} C 33 ${yOfDiatonic(-8.9)}, 27 ${yOfDiatonic(-9.4)}, 23 ${yOfDiatonic(-9.6)}`}
+              fill="none"
+              stroke="#2f2e2b"
+              strokeWidth={compact ? 3.2 : 3.7}
+              strokeLinecap="round"
+            />
+            {/* Two characteristic F-clef dots straddling the 4th line (F3) */}
+            <circle cx={55} cy={yOfDiatonic(-3)} r={compact ? 2.2 : 2.6} fill="#2f2e2b" />
+            <circle cx={55} cy={yOfDiatonic(-5)} r={compact ? 2.2 : 2.6} fill="#2f2e2b" />
+          </g>
+        ) : (
+          <text
+            x={22}
+            y={yOfDiatonic(2) + (compact ? 7 : 9)}
+            fontSize={compact ? 60 : 70}
+            fill="#2f2e2b"
+            fontFamily="serif"
+            style={{ userSelect: 'none' }}
+          >
+            𝄞
+          </text>
+        )}
 
         {/* Subtle bar dividers every 4 notes */}
         {midiSequence.map((_, idx) => {
@@ -126,9 +153,9 @@ export const MusicStaffSVG: React.FC<MusicStaffSVGProps> = ({
             <line
               key={`bar-${idx}`}
               x1={bx}
-              y1={yOfDiatonic(10)}
+              y1={yOfDiatonic(topLine)}
               x2={bx}
-              y2={yOfDiatonic(2)}
+              y2={yOfDiatonic(bottomLine)}
               stroke="rgba(47, 46, 43, 0.16)"
               strokeWidth={1}
             />
@@ -159,7 +186,7 @@ export const MusicStaffSVG: React.FC<MusicStaffSVGProps> = ({
           const isHollow = dur === 4 || dur === 2;
           const hasStem = dur !== 4;
           const hasFlag = dur === 0.5;
-          const stemUp = diatonic < 6;
+          const stemUp = diatonic < midLine;
           const stemX = stemUp ? cx + 6.2 : cx - 6.2;
           const stemY2 = stemUp ? cy - (compact ? 27 : 31) : cy + (compact ? 27 : 31);
 

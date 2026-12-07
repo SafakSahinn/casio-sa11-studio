@@ -1,0 +1,267 @@
+// Automated DSP & Music Staff Unit Tests for SA-11 Studio
+// Run via: npm test (compiles with local TypeScript and executes on Node's built-in node:test runner)
+
+import {
+  detectChordSpectralComb,
+  detectKeySpectralComb,
+  detectPitchYIN,
+} from './audioEngine';
+import { SA11_KEYS, midiToFreq } from '../data/sa11Data';
+import { midiToStaffPosition } from '../components/MusicStaffSVG';
+
+export interface UnitTestCase {
+  name: string;
+  run: () => void;
+}
+
+const SAMPLE_RATE = 48000;
+const BUF_LEN = 4096;
+
+function assert(condition: unknown, message: string): void {
+  if (!condition) {
+    throw new Error(message);
+  }
+}
+
+function assertArrayEqual(actual: number[], expected: number[], label: string): void {
+  const ok =
+    actual.length === expected.length &&
+    actual.every((v, i) => v === expected[i]);
+  if (!ok) {
+    throw new Error(`${label}: expected [${expected.join(', ')}], got [${actual.join(', ')}]`);
+  }
+}
+
+// Deterministic PRNG (Mulberry32) so all tests are 100% reproducible
+function createRng(seed: number): () => number {
+  let s = seed >>> 0;
+  return () => {
+    s += 0x6d2b79f5;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function synthSingleNote(
+  freqHz: number,
+  harmonics: number[],
+  noiseAmp = 0,
+  detuneCents = 0,
+  seed = 42
+): Float32Array {
+  const buf = new Float32Array(BUF_LEN);
+  const f0 = freqHz * Math.pow(2, detuneCents / 1200);
+  const rng = createRng(seed);
+  for (let i = 0; i < BUF_LEN; i++) {
+    const t = i / SAMPLE_RATE;
+    let v = 0;
+    for (let h = 0; h < harmonics.length; h++) {
+      const hf = f0 * (h + 1);
+      if (hf < SAMPLE_RATE * 0.48) {
+        v += harmonics[h] * Math.sin(2 * Math.PI * hf * t);
+      }
+    }
+    if (noiseAmp > 0) {
+      v += (rng() * 2 - 1) * noiseAmp;
+    }
+    buf[i] = v * 0.25;
+  }
+  return buf;
+}
+
+function synthChord(
+  midis: number[],
+  harmonics: number[] = [1.0, 0.52, 0.26, 0.12],
+  noiseAmp = 0,
+  seed = 101
+): Float32Array {
+  const buf = new Float32Array(BUF_LEN);
+  const rng = createRng(seed);
+  const gain = 0.25 / Math.sqrt(Math.max(1, midis.length));
+  for (let i = 0; i < BUF_LEN; i++) {
+    const t = i / SAMPLE_RATE;
+    let v = 0;
+    for (let nIdx = 0; nIdx < midis.length; nIdx++) {
+      const f0 = midiToFreq(midis[nIdx]);
+      const phaseOffset = nIdx * 1.13;
+      for (let h = 0; h < harmonics.length; h++) {
+        const hf = f0 * (h + 1);
+        if (hf < SAMPLE_RATE * 0.48) {
+          v += harmonics[h] * Math.sin(2 * Math.PI * hf * t + phaseOffset);
+        }
+      }
+    }
+    if (noiseAmp > 0) {
+      v += (rng() * 2 - 1) * noiseAmp;
+    }
+    buf[i] = v * gain;
+  }
+  return buf;
+}
+
+export const AUDIO_ENGINE_TEST_CASES: UnitTestCase[] = [
+  {
+    name: 'detectKeySpectralComb passes all 256 single-key scenarios (32 keys F3–C6 × 8 harmonic/detune profiles)',
+    run: () => {
+      const profiles: Array<{
+        name: string;
+        harmonics: number[];
+        noiseAmp?: number;
+        detuneCents?: number;
+      }> = [
+        { name: 'pure sine', harmonics: [1.0] },
+        { name: 'piano harmonics', harmonics: [1.0, 0.55, 0.30, 0.15] },
+        { name: 'bright organ/brass', harmonics: [0.8, 0.9, 0.65, 0.4] },
+        { name: 'SA-11 strong 2nd harmonic', harmonics: [0.45, 1.0, 0.35, 0.2] },
+        { name: 'rich 3rd harmonic', harmonics: [0.7, 0.4, 0.85, 0.2] },
+        { name: '+25 cents sharp', harmonics: [1.0, 0.5, 0.25], detuneCents: 25 },
+        { name: '-25 cents flat', harmonics: [1.0, 0.5, 0.25], detuneCents: -25 },
+        { name: 'noisy Line-In floor', harmonics: [1.0, 0.5, 0.25], noiseAmp: 0.06 },
+      ];
+
+      const failures: string[] = [];
+      for (const profile of profiles) {
+        for (const key of SA11_KEYS) {
+          const buf = synthSingleNote(
+            key.freq,
+            profile.harmonics,
+            profile.noiseAmp ?? 0,
+            profile.detuneCents ?? 0,
+            key.midi * 31
+          );
+          const res = detectKeySpectralComb(buf, SAMPLE_RATE, 0, 0);
+          if (res.key?.midi !== key.midi) {
+            failures.push(
+              `${profile.name} @ ${key.note} (${key.midi}): got ${res.key?.note ?? 'null'} (${res.key?.midi ?? 'null'})`
+            );
+          }
+        }
+      }
+      assert(failures.length === 0, `256-scenario failures (${failures.length}):\n${failures.slice(0, 10).join('\n')}`);
+    },
+  },
+  {
+    name: 'detectKeySpectralComb rejects silence and pure white noise',
+    run: () => {
+      const silence = new Float32Array(BUF_LEN);
+      assert(detectKeySpectralComb(silence, SAMPLE_RATE).key === null, 'Silence should return null');
+
+      const rng = createRng(999);
+      const whiteNoise = new Float32Array(BUF_LEN);
+      for (let i = 0; i < BUF_LEN; i++) whiteNoise[i] = (rng() * 2 - 1) * 0.25;
+      assert(detectKeySpectralComb(whiteNoise, SAMPLE_RATE).key === null, 'White noise should return null');
+    },
+  },
+  {
+    name: 'detectPitchYIN estimates fundamental within ±10 cents across F3–C6 (no 2*tau octave drop)',
+    run: () => {
+      const testMidis = [53, 55, 60, 64, 67, 69, 72, 77, 84];
+      for (const midi of testMidis) {
+        const expectedHz = midiToFreq(midi);
+        const buf = synthSingleNote(expectedHz, [1.0, 0.6, 0.35, 0.2], 0, 0, midi);
+        const { freq, confidence } = detectPitchYIN(buf, SAMPLE_RATE);
+        assert(freq !== null, `YIN returned null for MIDI ${midi}`);
+        assert(confidence > 0.85, `Low YIN confidence (${confidence}) for MIDI ${midi}`);
+        const centsErr = Math.abs(1200 * Math.log2((freq as number) / expectedHz));
+        assert(centsErr < 10, `YIN cents error ${centsErr.toFixed(2)}c too high for MIDI ${midi}`);
+      }
+    },
+  },
+  {
+    name: 'detectChordSpectralComb detects all triads and 4-note 7th chords (Steps 22–23)',
+    run: () => {
+      const chordCases: Array<{ name: string; midis: number[] }> = [
+        { name: 'C Major (Do–Mi–Sol)', midis: [60, 64, 67] },
+        { name: 'C Minor (Do–Mi♭–Sol)', midis: [60, 63, 67] },
+        { name: 'A Minor (La3–Do4–Mi4)', midis: [57, 60, 64] },
+        { name: 'F Major Low (Fa3–La3–Do4)', midis: [53, 57, 60] },
+        { name: 'G Major (Sol4–Si4–Re5)', midis: [67, 71, 74] },
+        { name: 'F Major (Fa4–La4–Do5)', midis: [65, 69, 72] },
+        { name: 'G7 (Sol3–Si3–Re4–Fa4)', midis: [55, 59, 62, 65] },
+        { name: 'G7 High (Sol4–Si4–Re5–Fa5)', midis: [67, 71, 74, 77] },
+        { name: 'B Diminished (Si3–Re4–Fa4)', midis: [59, 62, 65] },
+        { name: 'C Augmented (Do4–Mi4–Sol♯4)', midis: [60, 64, 68] },
+        { name: 'D Minor (Re4–Fa4–La4)', midis: [62, 65, 69] },
+      ];
+      for (const tc of chordCases) {
+        const buf = synthChord(tc.midis, [1.0, 0.52, 0.26, 0.12], 0.02, tc.midis[0] * 17);
+        const res = detectChordSpectralComb(buf, SAMPLE_RATE, 0, 0, 4);
+        assertArrayEqual(res.midis, tc.midis, tc.name);
+      }
+
+      // Uneven finger dynamics (e.g. softer 3rd/5th) on C major and G7
+      const unevenC = new Float32Array(BUF_LEN);
+      const c1 = synthSingleNote(midiToFreq(60), [1.0, 0.5, 0.25], 0, 12, 1);
+      const c2 = synthSingleNote(midiToFreq(64), [1.0, 0.5, 0.25], 0, -10, 2);
+      const c3 = synthSingleNote(midiToFreq(67), [1.0, 0.5, 0.25], 0, 8, 3);
+      for (let i = 0; i < BUF_LEN; i++) {
+        unevenC[i] = c1[i] * 1.0 + c2[i] * 0.55 + c3[i] * 0.7;
+      }
+      assertArrayEqual(
+        detectChordSpectralComb(unevenC, SAMPLE_RATE, 0, 0, 4).midis,
+        [60, 64, 67],
+        'Uneven-volume slightly detuned C major'
+      );
+    },
+  },
+  {
+    name: 'detectChordSpectralComb does not hallucinate extra harmonic notes on single-key strikes',
+    run: () => {
+      for (const key of SA11_KEYS) {
+        const pianoBuf = synthSingleNote(key.freq, [1.0, 0.65, 0.38, 0.18], 0.01, 0, key.midi);
+        assertArrayEqual(
+          detectChordSpectralComb(pianoBuf, SAMPLE_RATE).midis,
+          [key.midi],
+          `piano single key ${key.note}`
+        );
+
+        const strong2ndBuf = synthSingleNote(key.freq, [0.45, 1.0, 0.32, 0.15], 0.01, 0, key.midi + 100);
+        assertArrayEqual(
+          detectChordSpectralComb(strong2ndBuf, SAMPLE_RATE).midis,
+          [key.midi],
+          `SA-11 strong-2nd single key ${key.note}`
+        );
+      }
+    },
+  },
+  {
+    name: 'detectChordSpectralComb rejects silence and white noise',
+    run: () => {
+      assertArrayEqual(
+        detectChordSpectralComb(new Float32Array(BUF_LEN), SAMPLE_RATE).midis,
+        [],
+        'silence'
+      );
+      const rng = createRng(12345);
+      const whiteNoise = new Float32Array(BUF_LEN);
+      for (let i = 0; i < BUF_LEN; i++) whiteNoise[i] = (rng() * 2 - 1) * 0.25;
+      assertArrayEqual(
+        detectChordSpectralComb(whiteNoise, SAMPLE_RATE).midis,
+        [],
+        'white noise'
+      );
+    },
+  },
+  {
+    name: 'midiToStaffPosition accurately maps Grand Staff (Treble & Bass Clef) reference notes',
+    run: () => {
+      const checks: Array<{ midi: number; diatonic: number; sharp: boolean; label: string }> = [
+        { midi: 53, diatonic: -4, sharp: false, label: 'F3 (Bass 4th line)' },
+        { midi: 57, diatonic: -2, sharp: false, label: 'A3 (Bass top line)' },
+        { midi: 60, diatonic: 0, sharp: false, label: 'C4 (Middle C bridge)' },
+        { midi: 64, diatonic: 2, sharp: false, label: 'E4 (Treble bottom line)' },
+        { midi: 66, diatonic: 3, sharp: true, label: 'F#4 (Treble 1st space sharp)' },
+        { midi: 67, diatonic: 4, sharp: false, label: 'G4 (Treble 2nd line)' },
+        { midi: 77, diatonic: 10, sharp: false, label: 'F5 (Treble top line)' },
+      ];
+      for (const c of checks) {
+        const pos = midiToStaffPosition(c.midi);
+        assert(
+          pos.diatonic === c.diatonic && pos.sharp === c.sharp,
+          `${c.label}: expected (${c.diatonic}, ${c.sharp}), got (${pos.diatonic}, ${pos.sharp})`
+        );
+      }
+    },
+  },
+];

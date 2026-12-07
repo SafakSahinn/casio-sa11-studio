@@ -63,16 +63,21 @@ export function App() {
   const [monitorOutput, setMonitorOutput] = useState(false);
   const [monitorGain, setMonitorGain] = useState(1.25);
 
-  // Real-time pitch detection & active keys (RED on 3D keyboard!)
+  // Real-time pitch / chord detection & active keys (RED on 3D keyboard!)
   const [detectedMidi, setDetectedMidi] = useState<number | null>(null);
+  const [detectedChordMidis, setDetectedChordMidis] = useState<number[]>([]);
+  const [userPolyphonicPref, setUserPolyphonicPref] = useState<boolean>(false);
+  const [lessonChordMode, setLessonChordMode] = useState<boolean>(false);
   const [detectedNoteLabel, setDetectedNoteLabel] = useState<string | null>(null);
   const [detectedFreqHz, setDetectedFreqHz] = useState<number | null>(null);
   const [detectedCents, setDetectedCents] = useState<number | null>(null);
   const [rmsLevelPct, setRmsLevelPct] = useState(0);
 
+  const effectivePolyphonicMode = userPolyphonicPref || (activeTab === 'basics' && lessonChordMode);
+
   // Virtual clicks / PC keyboard / Sequencer active notes
   const [virtualMidiNotes, setVirtualMidiNotes] = useState<number[]>([]);
-  const [seqMidiNote, setSeqMidiNote] = useState<number | null>(null);
+  const [seqMidiNotes, setSeqMidiNotes] = useState<number[]>([]);
 
   // Background Active Filter DSP backend status
   const [backendOnline, setBackendOnline] = useState(false);
@@ -82,7 +87,7 @@ export function App() {
   const [activeSequence, setActiveSequence] = useState<number[] | null>(MUSIC_LESSONS[0].targetMidiSequence);
   const [activePracticeLabel, setActivePracticeLabel] = useState<string | null>(MUSIC_LESSONS[0].title);
   const [progressMap, setProgressMap] = useState<Record<string, number>>(initial.progressMap ?? {});
-  const [sightTargetMidi, setSightTargetMidi] = useState<number | null>(null);
+  const [sightTargetMidis, setSightTargetMidis] = useState<number[]>([]);
 
   // Persist user progress, calibration & preferences in localStorage
   useEffect(() => {
@@ -113,10 +118,19 @@ export function App() {
 
   const targetMidiNote =
     activeTab === 'basics'
-      ? sightTargetMidi
+      ? sightTargetMidis.length === 1
+        ? sightTargetMidis[0]
+        : null
       : activeTab === 'education' && activeSequence && lessonStepIndex < activeSequence.length
       ? activeSequence[lessonStepIndex]
       : null;
+
+  const targetMidiNotes =
+    activeTab === 'basics'
+      ? sightTargetMidis
+      : targetMidiNote !== null
+      ? [targetMidiNote]
+      : [];
 
   // Automatically configure SA-11 Active Band-Pass + 50Hz Notch pre-filter behind the scenes for clean key reading
   useEffect(() => {
@@ -157,11 +171,12 @@ export function App() {
     void refreshDevices();
   }, []);
 
-  // Real-time Pitch Detection loop (50 Hz) with 2-frame onset/release hysteresis
+  // Real-time Pitch / Chord Detection loop (50 Hz) with 2-frame onset/release hysteresis
   // Eliminates 1-frame attack-transient wrong-key glitches while keeping ~40ms snappy response!
   useEffect(() => {
     if (!isLineInConnected) {
       setDetectedMidi(null);
+      setDetectedChordMidis([]);
       setRmsLevelPct(0);
       return;
     }
@@ -170,7 +185,72 @@ export function App() {
     let silentCount = 0;
     let stableMidi: number | null = null;
 
+    // Per-MIDI hysteresis counters for polyphonic chord mode
+    const chordOnCount = new Map<number, number>();
+    const chordOffCount = new Map<number, number>();
+    const stableChordSet = new Set<number>();
+
     const timer = window.setInterval(() => {
+      if (effectivePolyphonicMode && !isCalibrating) {
+        const chord = audioEngine.analyzeLiveChord(octaveShift, tuningCents, 4);
+        const pct = Math.max(0, Math.min(100, ((chord.rmsDb + 60) / 60) * 100));
+        setRmsLevelPct(pct);
+
+        const rawSet = new Set<number>(chord.midis);
+        let changed = false;
+
+        // Onset hysteresis: confirm note after 2 consecutive agreeing frames
+        for (const m of rawSet) {
+          chordOffCount.delete(m);
+          if (!stableChordSet.has(m)) {
+            const c = (chordOnCount.get(m) ?? 0) + 1;
+            if (c >= 2) {
+              stableChordSet.add(m);
+              chordOnCount.delete(m);
+              changed = true;
+            } else {
+              chordOnCount.set(m, c);
+            }
+          }
+        }
+
+        // Release hysteresis: drop note after 2 consecutive absent frames
+        for (const m of Array.from(chordOnCount.keys())) {
+          if (!rawSet.has(m)) chordOnCount.delete(m);
+        }
+        for (const m of Array.from(stableChordSet)) {
+          if (!rawSet.has(m)) {
+            const c = (chordOffCount.get(m) ?? 0) + 1;
+            if (c >= 2) {
+              stableChordSet.delete(m);
+              chordOffCount.delete(m);
+              changed = true;
+            } else {
+              chordOffCount.set(m, c);
+            }
+          }
+        }
+
+        if (changed) {
+          const sortedMidis = Array.from(stableChordSet).sort((a, b) => a - b);
+          setDetectedChordMidis(sortedMidis);
+          setDetectedMidi(sortedMidis[0] ?? null);
+          if (sortedMidis.length > 0) {
+            const activeKeys = sortedMidis
+              .map((m) => SA11_KEYS.find((k) => k.midi === m))
+              .filter((k): k is SA11Key => Boolean(k));
+            setDetectedNoteLabel(
+              activeKeys.length === 1
+                ? `${activeKeys[0].note} (${activeKeys[0].solfege.replace(/\d/, '')})`
+                : activeKeys.map((k) => k.solfege.replace(/\d/, '')).join(' + ')
+            );
+            setDetectedFreqHz(activeKeys[0]?.freq ?? null);
+            setDetectedCents(0);
+          }
+        }
+        return;
+      }
+
       const reading = audioEngine.analyzeLivePitch(octaveShift, tuningCents, isCalibrating);
       const pct = Math.max(0, Math.min(100, ((reading.rmsDb + 60) / 60) * 100));
       setRmsLevelPct(pct);
@@ -226,6 +306,7 @@ export function App() {
             pendingMidi = null;
             pendingCount = 0;
             setDetectedMidi(m);
+            setDetectedChordMidis([m]);
             setDetectedNoteLabel(`${reading.key.note} (${reading.key.solfege.replace(/\d/, '')})`);
             setDetectedFreqHz(reading.freqHz);
             setDetectedCents(reading.cents);
@@ -242,26 +323,31 @@ export function App() {
         if (silentCount >= 2 && stableMidi !== null) {
           stableMidi = null;
           setDetectedMidi(null);
+          setDetectedChordMidis([]);
         }
       }
     }, 20);
 
     return () => window.clearInterval(timer);
-  }, [isLineInConnected, octaveShift, tuningCents, isCalibrating]);
+  }, [isLineInConnected, octaveShift, tuningCents, isCalibrating, effectivePolyphonicMode]);
 
   // User-played notes ONLY (real SA-11 + mouse/PC clicks) — preview playback must NOT auto-complete lessons!
   const userPlayedMidis = useMemo(() => {
     const set = new Set<number>(virtualMidiNotes);
-    if (detectedMidi !== null) set.add(detectedMidi);
+    if (effectivePolyphonicMode) {
+      for (const m of detectedChordMidis) set.add(m);
+    } else if (detectedMidi !== null) {
+      set.add(detectedMidi);
+    }
     return Array.from(set);
-  }, [virtualMidiNotes, detectedMidi]);
+  }, [virtualMidiNotes, detectedMidi, detectedChordMidis, effectivePolyphonicMode]);
 
   // Visual 3D keys include both user-played notes AND preview/sequencer notes
   const combinedActiveMidis = useMemo(() => {
     const set = new Set<number>(userPlayedMidis);
-    if (seqMidiNote !== null) set.add(seqMidiNote);
+    for (const m of seqMidiNotes) set.add(m);
     return Array.from(set);
-  }, [userPlayedMidis, seqMidiNote]);
+  }, [userPlayedMidis, seqMidiNotes]);
 
   useEffect(() => {
     if (activeTab !== 'education' || targetMidiNote === null || !activePracticeKey) {
@@ -314,6 +400,7 @@ export function App() {
     audioEngine.disconnectLineIn();
     setIsLineInConnected(false);
     setDetectedMidi(null);
+    setDetectedChordMidis([]);
     setDetectedNoteLabel(null);
     setDetectedFreqHz(null);
     setDetectedCents(null);
@@ -540,6 +627,7 @@ export function App() {
           <CasioSA11_3D
             activeMidiNotes={combinedActiveMidis}
             targetMidiNote={targetMidiNote}
+            targetMidiNotes={targetMidiNotes}
             selectedToneCode={selectedToneCode}
             detectedNoteLabel={detectedNoteLabel}
             detectedFreqHz={detectedFreqHz}
@@ -550,6 +638,8 @@ export function App() {
             isCalibrating={isCalibrating}
             calibrationProgress={calibrationProgress}
             showKeyLabels={showKeyLabels}
+            polyphonicMode={effectivePolyphonicMode}
+            onTogglePolyphonicMode={() => setUserPolyphonicPref((v) => !v)}
             onToggleKeyLabels={() => setShowKeyLabels((v) => !v)}
             onOctaveShiftChange={(s) => {
               setOctaveShift(s);
@@ -593,8 +683,11 @@ export function App() {
               onUpdateStepProgress={(key, step) => {
                 setProgressMap((prev) => ({ ...prev, [key]: step }));
               }}
-              onPreviewNote={(midi) => setSeqMidiNote(midi)}
-              onSetSightTarget={setSightTargetMidi}
+              onPreviewNote={(midi) => setSeqMidiNotes(midi === null ? [] : [midi])}
+              onPreviewChord={(midis) => setSeqMidiNotes(midis)}
+              onSetSightTarget={(midi) => setSightTargetMidis(midi === null ? [] : [midi])}
+              onSetSightTargets={setSightTargetMidis}
+              onChordModeChange={setLessonChordMode}
             />
           )}
 
@@ -625,7 +718,7 @@ export function App() {
                 lastMatchedNoteRef.current = null;
                 setProgressMap((prev) => ({ ...prev, [activePracticeKey]: 0 }));
               }}
-              onPreviewNote={(midi) => setSeqMidiNote(midi)}
+              onPreviewNote={(midi) => setSeqMidiNotes(midi === null ? [] : [midi])}
             />
           )}
 
@@ -646,7 +739,7 @@ export function App() {
               selectedToneCode={selectedToneCode}
               userPlayedMidis={userPlayedMidis}
               takes={takes}
-              onSequencerStepNote={setSeqMidiNote}
+              onSequencerStepNote={(midi) => setSeqMidiNotes(midi === null ? [] : [midi])}
             />
           )}
 

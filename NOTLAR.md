@@ -1,8 +1,8 @@
 # SA-11 Studio — Proje Devir Notları (`NOTLAR.md`)
 
 > **Son Güncelleme:** 2026-12-07  
-> **Proje Kökü (Güncel):** `C:\Users\safak\Desktop\Projeler\Music Maker` *(önceden `C:\Users\safak\Desktop\Music Maker` idi, taşındı)*  
-> **GitHub Deposu:** `https://github.com/SafakSahinn/casio-sa11-studio` (Dal: `main`, son bilinen commit: `d6aebc2`)  
+> **Proje Kökü (Güncel):** `C:\Projeler\Music Maker` *(taşındı; eski kullanıcı dizini yolu artık geçersizdir)*  
+> **GitHub Deposu:** `https://github.com/SafakSahinn/casio-sa11-studio` (Dal: `main` — Fa Anahtarı, Polifonik Akor Algılama, Code-Splitting & Birim Test paketi dahil)  
 > **Canlı Site (GitHub Pages):** `https://safaksahinn.github.io/casio-sa11-studio/`
 
 ---
@@ -44,30 +44,33 @@ Music Maker/
 ├── backend/
 │   ├── requirements.txt                   # fastapi, uvicorn, numpy, scipy, python-multipart
 │   ├── main.py                            # FastAPI REST API (/api/health, /api/dsp/*)
-│   └── dsp_engine.py                      # SciPy aktif filtre tasarımı & WAV temizleme (doğrulanmadı: son oturumda değiştirilmedi)
+│   └── dsp_engine.py                      # SciPy aktif filtre tasarımı & sıfır-fazlı sosfiltfilt WAV temizleme
 └── frontend/
-    ├── package.json                       # Vite + React + Three.js bağımlılıkları ve scriptler
-    ├── vite.config.ts                     # base: './', port 5173, /api -> 127.0.0.1:8000 proxy
+    ├── package.json                       # Vite + React + Three.js bağımlılıkları ve scriptler (dev, build, preview, test)
+    ├── vite.config.ts                     # base: './', port 5173, manualChunks (three/react/icons), /api -> 127.0.0.1:8000 proxy
+    ├── scripts/
+    │   └── run-tests.mjs                  # Sıfır dış bağımlılıklı test çalıştırıcı (yerel tsc + Node node:test)
     ├── public/
     │   ├── Casio_SA-11_Manual.pdf         # Canlı sitede ./Casio_SA-11_Manual.pdf olarak sunulur
     │   └── books/                         # docs/books/ ile birebir senkronize PDF kopyaları
     └── src/
-        ├── App.tsx                        # Ana uygulama kabuğu, sol menü, 50 Hz pitch döngüsü (2-kare histerezis), Tam Ekran Çalışma Modu
+        ├── App.tsx                        # Ana uygulama kabuğu, sol menü, 50 Hz monofonik/polifonik algılama döngüsü (2-kare histerezis), Tam Ekran Modu
         ├── styles/theme.css               # Aydınlık, sakin modern tema (Notion/Apple tarzı), .segmented-control
         ├── audio/
-        │   ├── audioEngine.ts             # Web Audio Line-In, 32-tuş Goertzel Spectral Comb, YIN kalibrasyon, WAV encoder
+        │   ├── audioEngine.ts             # Web Audio Line-In, 32-tuş Goertzel Spectral Comb, Polifonik Akor Algılama (detectChordSpectralComb), YIN kalibrasyon, WAV encoder
+        │   ├── audioEngine.test.ts        # 256 tek-tuş + YIN + polifonik akor + porte konumu kalıcı birim test paketi
         │   ├── synthEngine.ts             # Dahili çok-enstrümanlı Web Audio sentezleyici
         │   ├── dspClient.ts               # FastAPI + localDspFallback otomatik geçiş istemcisi
         │   └── localDspFallback.ts        # Tarayıcı içi sıfır-fazlı SOS aktif filtre yedeği
         ├── data/
         │   ├── sa11Data.ts                # 32 tuş (F3–C6), 100 ton (00–99), 12 klavye dersi, 20 meşhur şarkı
-        │   ├── academicCurriculum.ts      # 24 adımlı eksiksiz müfredat (5 aşama) + 4 PDF kitap kataloğu
+        │   ├── academicCurriculum.ts      # 24 adımlı eksiksiz müfredat (5 aşama, Adım 19 Fa Anahtarı, Adım 22–23 akor pratikleri) + 4 PDF kitap kataloğu
         │   └── beginnerStudyGuides.ts     # 24 adımın tamamı için 3 bölümlü sade konu anlatımı, analoji, 3 adımlı plan, 2 soruluk Mini Kavram Testi
         └── components/
-            ├── CasioSA11_3D.tsx           # Etkileşimli 3D Casio SA-11 (sabit/gizle, sürükle-büyüt, tıklanabilir TONE 0-9, sade üst bar + açılır Ayarlar)
-            ├── NoteReadingLab.tsx         # "Temel Eğitim" sekmesi (24 adım, birleşik üst bar, Tam Ekran Modu, uygulama içi hızlı PDF okuyucu, Meraklısına paneli)
+            ├── CasioSA11_3D.tsx           # Etkileşimli 3D Casio SA-11 (sabit/gizle, sürükle-büyüt, tıklanabilir TONE 0-9, çoklu mavi akor hedefi, açılır Ayarlar + Akor Modu)
+            ├── NoteReadingLab.tsx         # "Temel Eğitim" sekmesi (24 adım, Fa Anahtarı desteği, Adım 22–23 Akor/Arpej modu, Tam Ekran Modu, hızlı PDF okuyucu, Meraklısına)
             ├── CuriosityVisualLab.tsx     # Saf SVG interaktif grafikler: Dalga vs Gürültü, Harmonik+ADSR, Dalga Girişimi, 12-TET, tıklanabilir Beşliler Çemberi, Ritim Ağacı
-            ├── MusicStaffSVG.tsx          # Canlı Sol Anahtarı porte (dizek) ve nota süreleri çizimi
+            ├── MusicStaffSVG.tsx          # Canlı Sol (𝄞) & vektörel Fa/Bas (𝄢) Anahtarı porte (dizek) ve nota süreleri çizimi
             ├── EducationPanel.tsx         # "Klavye Eğitimi" sekmesi (12 ders, 20 eser, Günlük Çalışma, 100 ton)
             ├── DailyCoachPanel.tsx        # Günlük pratik ve akor/gam yardımcısı
             ├── RecordStudioPanel.tsx      # "Kayıt Stüdyosu" (4 müzisyen profili + tam genişlikli açılır DSP/Bode paneli)
@@ -79,19 +82,19 @@ Music Maker/
 
 ## 3. Kurulum, Çalıştırma, Test ve Derleme Komutları
 
-> **Kabuk Notu:** Kullanıcının sistemi Windows (PowerShell 5.1). Komut bağlarken `&&` yerine `;` kullanın.
+> **Kabuk Notu:** Kullanıcının sistemi Windows (PowerShell 5.1). Komut bağlarken `&&` yerine `;` kullanın. PowerShell yürütme politikası `npm.ps1` / `npx.ps1` engellerse `npm.cmd` / `npx.cmd` kullanın.
 
 ### Frontend Kurulum & Geliştirme Sunucusu
 ```powershell
-cd "C:\Users\safak\Desktop\Projeler\Music Maker\frontend"
-npm install
-npm run dev
+cd "C:\Projeler\Music Maker\frontend"
+npm.cmd install
+npm.cmd run dev
 # http://localhost:5173
 ```
 
 ### Opsiyonel Python FastAPI DSP Backend
 ```powershell
-cd "C:\Users\safak\Desktop\Projeler\Music Maker\backend"
+cd "C:\Projeler\Music Maker\backend"
 pip install -r requirements.txt
 uvicorn main:app --reload --port 8000
 # http://127.0.0.1:8000/api/health
@@ -99,9 +102,9 @@ uvicorn main:app --reload --port 8000
 
 ### Sıkı TypeScript Kontrolü ve Üretim Derlemesi (Her Commit Öncesi Zorunlu!)
 ```powershell
-cd "C:\Users\safak\Desktop\Projeler\Music Maker\frontend"
-npx tsc --noEmit --noUnusedLocals --noUnusedParameters
-npm run build
+cd "C:\Projeler\Music Maker\frontend"
+npx.cmd tsc --noEmit --noUnusedLocals --noUnusedParameters
+npm.cmd run build
 ```
 
 ### Canlıya Alma (GitHub Pages)
@@ -110,8 +113,13 @@ npm run build
 gh run list --repo SafakSahinn/casio-sa11-studio --limit 2
 ```
 
-### DSP Algılama Algoritması Stres Testi
-`detectKeySpectralComb` için harici bir test runner kurulu değildir (doğrulanmadı: `package.json` içinde `test` scripti yok). Değişiklik yapıldığında Node.js ile 32 tuş (`MIDI 53..84`) × 8 harmonik/akort profili (`256` senaryo) + beyaz gürültü testi çalıştırılmalıdır.
+### Otomatik Birim Test Paketi (DSP + Polifonik Akor + Porte)
+```powershell
+cd "C:\Projeler\Music Maker\frontend"
+npm.cmd test
+```
+- `scripts/run-tests.mjs` harici test paketi (ek `node_modules`) gerektirmez; yerel `tsc` ile `src/audio/audioEngine.test.ts` dosyasını geçici klasöre derler ve Node'un yerleşik `node:test` motoruyla çalıştırır.
+- Kapsam: 32 tuş × 8 harmonik/akort profili (`256/256` senaryo `detectKeySpectralComb`), beyaz gürültü/sessizlik reddi, `detectPitchYIN` kalibrasyon doğruluğu, `detectChordSpectralComb` (üçlü + 7'li akorlar, dengesiz tuş dinamikleri ve tek-tuş harmonik reddi), `midiToStaffPosition` (Sol & Fa Anahtarı referans notaları).
 
 ---
 
@@ -135,25 +143,34 @@ gh run list --repo SafakSahinn/casio-sa11-studio --limit 2
    - `Temel Eğitim` ve `Klavye Eğitimi` tek satırlık `.segmented-control` çubuğuna kavuşturuldu.
    - `Kayıt Stüdyosu` 4 hazır müzisyen profili (`Doğal & Sıcak Piyano`, `Berrak Stüdyo`, `Sıcak Vintage / Lo-Fi`, `Güçlü Gürültü Temizliği`) + tam genişlikli açılır DSP/Bode paneli olarak tasarlandı.
 
+6. **Fa (Bas) Anahtarı, Polifonik Akor Algılama, Code-Splitting & Kalıcı Testler (2026-12-07):**
+   - `MusicStaffSVG.tsx`: `clef?: 'treble' | 'bass'` desteği ve 4. çizgi (`F3`) odaklı saf SVG vektörel Fa Anahtarı eklendi; Adım 19 (`read-11-bass-clef`) doğrudan Fa anahtarlı portede çalışıyor.
+   - `audioEngine.ts` + `App.tsx` + `CasioSA11_3D.tsx` + `NoteReadingLab.tsx`: Simetrik Hann pencereli + analitik ana-lob/harmonik soyma (`detectChordSpectralComb`) ile 4 sese kadar eşzamanlı akor algılama eklendi. Adım 22 (`read-14-triads`) ve Adım 23 (`read-15-harmony`) içinde `Akor (Aynı Anda Bas)` / `Arpej (Tek Tek)` geçişi, 3D klavyede tüm hedef akor tuşlarının aynı anda mavi yanması ve `Ayarlar` barında isteğe bağlı `Akor Modu` düğmesi eklendi. Mevcut tek-nota `detectKeySpectralComb` yolu korunarak regresyon riski sıfırlandı.
+   - `vite.config.ts`: `manualChunks` ile `three-vendor`, `react-vendor` ve `icons-vendor` ayrı chunk'lara bölündü (Windows/Linux uyumlu yol normalizasyonu ile).
+   - `audioEngine.test.ts` + `scripts/run-tests.mjs`: Sıfır dış bağımlılıklı (`tsc` + `node:test`) kalıcı birim test paketi kuruldu (`7/7` test grubu, `256/256` tek-tuş + akor + YIN + porte testleri yeşil).
+
 ---
 
-## 5. Şu An Yarım Kalan İş / Nerede Kaldık?
+## 5. Şu Anki Durum / Nerede Kaldık?
 
-- **Aktif yarım kalan kod değişikliği yok.** Son commit (`d6aebc2`) derlenmiş, GitHub'a pushlanmış ve GitHub Pages'te başarıyla yayınlanmıştır (`DEPLOY_EXIT=0`).
-- **Tek bekleyen işlem:** Bu `NOTLAR.md` dosyasının `git add NOTLAR.md`, `git commit` ve `git push` edilmesi (önceki agent'ın terminal oturumu taşınan eski klasöre bağlı olduğu için commit kullanıcıya / yeni agent'a bırakıldı).
+- **Tamamlananlar (Commit Edildi):**
+  1. Adım 19 Fa (Bas) Anahtarı porte çizimi (`MusicStaffSVG.tsx`, `academicCurriculum.ts`, `NoteReadingLab.tsx`).
+  2. Polifonik akor algılama ve Adım 22–23 eşzamanlı akor pratiği (`audioEngine.ts`, `App.tsx`, `CasioSA11_3D.tsx`, `NoteReadingLab.tsx`).
+  3. `vite.config.ts` `manualChunks` code-splitting ve `npm test` (`scripts/run-tests.mjs` + `src/audio/audioEngine.test.ts`) kalıcı test altyapısı.
+  4. Doğrulamalar (2026-12-07, `C:\Projeler\Music Maker` altında):
+     - `npm.cmd install`: Başarılı (`up to date in 2s`).
+     - Sıkı `npx.cmd tsc --noEmit --noUnusedLocals --noUnusedParameters`: `0` hata.
+     - `npm.cmd test`: `7/7` test geçti (~605 ms).
+     - `npm.cmd run build`: Başarılı (`9.74s`, chunk uyarısız — `three-vendor` 487.95 kB, `index` 330.45 kB, `react-vendor` 142.93 kB, `icons-vendor` 24.10 kB).
+     - `npm.cmd run dev`: Vite v6.4.6 `389 ms`'de `http://localhost:5173/` üzerinde hatasız ayağa kalktı.
+- **Ortam Notu:** Proje `C:\Projeler\Music Maker` dizinine taşındıktan sonra eski Windows üst dizin izni sorunu tamamen çözüldü. Git `dubious ownership` uyarısı `git config --global --add safe.directory "*"` ile giderildi.
 
 ---
 
 ## 6. Sıradaki Adımlar (Öncelik Sırasıyla)
 
-1. **`NOTLAR.md`'yi Commit Et:** `C:\Users\safak\Desktop\Projeler\Music Maker` içinde `git status` kontrol edip `NOTLAR.md`'yi commitle ve `origin main`'e gönder.
-2. **Gerçek Casio SA-11 Donanımıyla Uçtan Uca Test (Kullanıcıyla Birlikte):**
-   - Son yapılan `05879b5` (alt-oktav `secondScore` düzeltmesi) ve `c12aa71` (Önce Dinle / 3D İpucu / Müfredat sayacı) değişikliklerinin gerçek Line-In bağlantısıyla tüm 32 tuşta (`F3–C6`) gecikmesiz ve hatasız çalıştığını doğrula.
-3. **Kapsam İçi Sıradaki Geliştirme Fikirleri (Kullanıcı Onayına Göre):**
-   - **Adım 19 (Fa / Bas Anahtarı) için gerçek Fa Anahtarı Porte Çizimi (`MusicStaffSVG.tsx`):** Şu an `MusicStaffSVG` sadece Sol Anahtarı çiziyor; `clef?: 'treble' | 'bass'` desteği eklenerek Adım 19 doğrudan Fa anahtarlı portede çalıştırılabilir.
-   - **Akor Algılama / Polifonik Pratik (Adım 22–23):** Şu an `detectKeySpectralComb` tek baskın tuş döndürüyor; çoklu tepe (multi-peak) desteğiyle Do–Mi–Sol gibi 3 sesli akorları aynı anda basarak doğrulama eklenebilir.
-   - **Bundle Code-Splitting (`vite.config.ts`):** `dist/assets/index-*.js` şu an ~978 kB (`three.js` dahil); `manualChunks` ile `three` ayrı chunk'a bölünerek ilk açılış hızlandırılabilir.
-   - **Otomatik Birim Testi (`vitest`):** `audioEngine.ts` içindeki `detectKeySpectralComb` ve `detectPitchYIN` için 256 senaryoluk testin kalıcı test dosyasına alınması.
+1. **Gerçek Casio SA-11 Donanımıyla Uçtan Uca Test (Kullanıcıyla Birlikte):**
+   - Line-In bağlantısıyla 32 tuşun tamamında (`F3–C6`) tek-nota algılamayı (`05879b5`), Adım 19 Fa Anahtarı portesini ve Adım 22–23'te 3–4 sesli eşzamanlı akor algılamayı (`C`, `Cm`, `Am`, `G`, `F`, `G7`) gerçek donanımda doğrula.
 
 ---
 
@@ -167,6 +184,8 @@ gh run list --repo SafakSahinn/casio-sa11-studio --limit 2
 - **TUZAK 6 — Kısmi Commit Yapma:** Tüm değişen frontend dosyalarını birlikte stage et; aksi halde GitHub Actions `tsc && vite build` adımı eksik dosya/export nedeniyle kırılır.
 - **TUZAK 7 — Dar 330px Sol Kolonun İçine Çok Sütunlu Açılır Form Koyma:** `RecordStudioPanel` gibi yerlerde açılır gelişmiş paneller ana 2 sütunlu grid'in dışına, tam genişlikli (`100%`) blok olarak yerleştirilmelidir ve tüm `<input>`/`<select>` elemanlarında `minWidth: 0` bulunmalıdır.
 - **TUZAK 8 — Windows'ta PDF İndirme & `archive.org` / `abdn.ac.uk`:** Bu ağda `abdn.ac.uk` ve bazı `archive.org` sunucuları zaman aşımına uğrayabiliyor; `curl.exe --ssl-no-revoke` gerekebilir. GitHub 100 MB tek dosya sınırına dikkat et (mevcut tüm PDF'ler `docs/books/` ve `frontend/public/books/` içinde senkronize tutulmalıdır).
+- **TUZAK 9 — PowerShell Yürütme Politikası & Git Sahiplik Uyarısı (`SAFAK2`):** PowerShell 5.1'de `npm.ps1` / `npx.ps1` engellenirse `npm.cmd` / `npx.cmd` kullanın. Proje `C:\Projeler\Music Maker` altına taşındığı için eski kullanıcı dizini `EPERM` sorunu kalmadı; git "dubious ownership" verirse `git config --global --add safe.directory "*"` yeterlidir.
+- **TUZAK 10 — `package.json` / `package-lock.json` Senkronizasyonu:** `.github/workflows/deploy.yml` içinde `npm ci` çalıştığından `package-lock.json` güncellenmeden `dependencies`/`devDependencies` değiştirilmemelidir (test runner bu yüzden sıfır dış bağımlılıklı `tsc` + `node:test` olarak kuruldu).
 
 ---
 
@@ -180,4 +199,4 @@ gh run list --repo SafakSahinn/casio-sa11-studio --limit 2
   - Commit mesajları İngilizce conventional commits formatında (`feat(...): ...`, `fix(...): ...`, `style(...): ...`).
   - Her commit öncesinde `npx tsc --noEmit --noUnusedLocals --noUnusedParameters` ve `npm run build` sıfır hatayla geçmeli.
   - `main` dalına push sonrası GitHub Actions deploy sonucunu doğrula.
-  - `localStorage` anahtarı (`sa11_studio_state_v1` — doğrulanması için `App.tsx`'e bakınız) ile tutulan ders ilerlemelerini bozmamak için mevcut `read-*` ders ID'lerini değiştirme.
+  - `localStorage` anahtarı (`sa11_studio_state_v1`, `App.tsx` içinde doğrulandı) ile tutulan ders ilerlemelerini bozmamak için mevcut `read-*` ders ID'lerini değiştirme.

@@ -1,4 +1,4 @@
-// Graduate-Engineer-Grade 18-Step Academic Music Theory, Acoustics & Sight-Reading Curriculum
+// Graduate-Engineer-Grade 24-Step Academic Music Theory, Acoustics & Sight-Reading Curriculum
 // Grounded in: Andre Mount (Fundamentals, Function, and Form — SUNY Open Textbooks),
 // Thomas M. Fiore (Music and Mathematics — Univ. of Michigan), Ferdinand Beyer (Op. 101),
 // Charles-Louis Hanon (Virtuoso Pianist, Part I), Kodály Method & Conservatory Theory.
@@ -89,6 +89,13 @@ export interface FormulaBox {
   explanation: string;
 }
 
+export interface ChordDrillItem {
+  symbol: string;
+  name: string;
+  midis: number[];
+  hint: string;
+}
+
 export interface ReadingLesson {
   id: string;
   phase:
@@ -109,6 +116,8 @@ export interface ReadingLesson {
   drillTitle: string;
   midis: number[];
   durations?: Array<4 | 2 | 1 | 0.5>;
+  clef?: 'treble' | 'bass';
+  chordDrills?: ChordDrillItem[];
   kind: 'basics' | 'guided' | 'durations' | 'measure' | 'quiz';
   visualCards?: VisualDemoCard[];
 }
@@ -637,9 +646,10 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
       'Orta Do (C4), sağ el (Sol anahtarı) ile sol elin (Fa anahtarı) buluştuğu tam orta noktadır.',
       'Casio SA-11’in en solundaki F3–B3 tuşları sol el eşlikleri için mükemmeldir.',
     ],
-    drillTitle: 'Casio SA-11’in sol el bölgesini (F3 → G3 → A3 → B3 → C4) sol elinizle çalın:',
+    drillTitle: 'Fa (Bas) Anahtarlı portede Casio SA-11 sol el bölgesini (F3 → G3 → A3 → B3 → C4) okuyup çalın:',
     midis: [53, 55, 57, 59, 60, 59, 57, 55, 53],
-    kind: 'basics',
+    clef: 'bass',
+    kind: 'guided',
     visualCards: [
       { big: '𝄢', title: 'Fa3 (F3)', sub: 'Fa Anahtarı 4. çizgi (174.6 Hz)', midi: 53 },
       { big: 'Sol3', title: 'G3', sub: 'Fa Anahtarı 4. boşluk', midi: 55 },
@@ -743,8 +753,14 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
       'Minör Akor = Kök + 3 yarım ses + 4 yarım ses (hüzünlü/sıcak).',
       'Akorun notalarını sırayla tek tek çalmaya "Arpej" (kırık akor) denir.',
     ],
-    drillTitle: 'Do Majör (C: Do–Mi–Sol), Do Minör (Cm: Do–Mi♭–Sol) ve La Minör (Am: La–Do–Mi) arpejlerini çalın:',
+    drillTitle: 'Do Majör (C), Do Minör (Cm) ve La Minör (Am) üçlü akorlarını arpejle veya aynı anda 3 tuşa basarak çalışın:',
     midis: [60, 64, 67, 60, 63, 67, 69, 72, 76],
+    chordDrills: [
+      { symbol: 'C', name: 'Do Majör', midis: [60, 64, 67], hint: 'Do4 + Mi4 + Sol4 (PC: A + D + G)' },
+      { symbol: 'Cm', name: 'Do Minör', midis: [60, 63, 67], hint: 'Do4 + Mi♭4 + Sol4 (PC: A + E + G)' },
+      { symbol: 'Am', name: 'La Minör', midis: [57, 60, 64], hint: 'La3 + Do4 + Mi4 (PC: C + A + D)' },
+      { symbol: 'G', name: 'Sol Majör', midis: [67, 71, 74], hint: 'Sol4 + Si4 + Re5 (PC: G + J + L)' },
+    ],
     kind: 'guided',
     visualCards: [
       { big: 'C', title: 'Do Majör [0,4,7]', sub: 'Do – Mi – Sol (Parlak)', midi: 60 },
@@ -779,8 +795,15 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
       'V → I geçişi (Sol → Do) müziğin en güçlü bitiş cümlesidir (Tam Kadans).',
       'Üçlü akorun üstüne bir 3’lü daha eklersen Yedili Akor (ör. Cmaj7, G7, Dm7) elde edersin.',
     ],
-    drillTitle: 'Müziğin en temel kadansını (I: C → IV: F → V: G → I: C) kök+üçlü+beşli arpejlerle çalın:',
+    drillTitle: 'Temel fonksiyonel kadansı (I: C → IV: F → V: G → V7: G7 → I: C) arpejle veya akorları aynı anda basarak çalın:',
     midis: [60, 64, 67, 65, 69, 72, 67, 71, 74, 72],
+    chordDrills: [
+      { symbol: 'I · C', name: 'Tonik (Ev)', midis: [60, 64, 67], hint: 'Do4 + Mi4 + Sol4 (PC: A + D + G)' },
+      { symbol: 'IV · F', name: 'Subdominant (Hareket)', midis: [65, 69, 72], hint: 'Fa4 + La4 + Do5 (PC: F + H + K)' },
+      { symbol: 'V · G', name: 'Dominant (Gerilim)', midis: [67, 71, 74], hint: 'Sol4 + Si4 + Re5 (PC: G + J + L)' },
+      { symbol: 'V7 · G7', name: 'Dominant 7 (Güçlü Çekim)', midis: [55, 59, 62, 65], hint: 'Sol3 + Si3 + Re4 + Fa4 (PC: X + V + S + F)' },
+      { symbol: 'I · C', name: 'Tam Kadans Çözülümü', midis: [60, 64, 67], hint: 'Do4 + Mi4 + Sol4 — Eve dönüş!' },
+    ],
     kind: 'guided',
     visualCards: [
       { big: 'I (C)', title: 'Tonik · Ev', sub: 'Do – Mi – Sol (Huzur)', midi: 60 },
