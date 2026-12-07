@@ -12,6 +12,37 @@ import {
 import { BEGINNER_STUDY_GUIDES } from '../data/beginnerStudyGuides';
 import { audioEngine } from '../audio/audioEngine';
 import { MusicStaffSVG } from './MusicStaffSVG';
+import { CuriosityVisualLab, CuriosityVisualType } from './CuriosityVisualLab';
+
+function getVisualTypeForLesson(id: string): CuriosityVisualType {
+  if (id === 'read-0-0-sound-silence') return 'wave_vs_noise';
+  if (id === 'read-0-0b-four-properties') return 'harmonics_adsr';
+  if (id === 'read-0-0c-pulse-kodaly' || id === 'read-8-durations') return 'rhythm_tree';
+  if (
+    id === 'read-0-0d-sol-mi' ||
+    id === 'read-7-intervals' ||
+    id === 'read-14-triads' ||
+    id === 'read-15-harmony'
+  ) {
+    return 'consonance_waves';
+  }
+  if (
+    id === 'read-0-1-low-high' ||
+    id === 'read-0-2-black-groups' ||
+    id === 'read-0-3-seven-notes' ||
+    id === 'read-6-accidentals'
+  ) {
+    return 'log_freq_curve';
+  }
+  if (
+    id === 'read-4-scale-step' ||
+    id === 'read-12-minor-scales' ||
+    id === 'read-13-circle-fifths'
+  ) {
+    return 'circle_of_fifths';
+  }
+  return 'staff_spectrogram';
+}
 import {
   AlertTriangle,
   BookOpen,
@@ -422,7 +453,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
             className={`btn btn-sm ${viewMode === 'course' ? 'btn-primary' : ''}`}
             onClick={() => setViewMode('course')}
           >
-            <GraduationCap size={14} /> 18 Adımlı Müfredat
+            <GraduationCap size={14} /> {ACADEMIC_CURRICULUM.length} Adımlı Müfredat
           </button>
           <button
             className={`btn btn-sm ${viewMode === 'library' ? 'btn-primary' : ''}`}
@@ -685,7 +716,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
                 className={`btn btn-sm ${showRoadmap ? 'btn-primary' : ''}`}
                 onClick={() => setShowRoadmap((v) => !v)}
               >
-                <ListChecks size={14} /> {showRoadmap ? 'Müfredat Haritasını Gizle' : '18 Adım Haritasını Aç'}
+                <ListChecks size={14} /> {showRoadmap ? 'Müfredat Haritasını Gizle' : `${ACADEMIC_CURRICULUM.length} Adım Haritasını Aç`}
               </button>
             </div>
           </div>
@@ -695,7 +726,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
             <div className="card" style={{ padding: 16 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
                 <span style={{ fontWeight: 800, fontSize: 14.5, color: 'var(--text-h)' }}>
-                  18 Adımlı 4 Aşamalı Akademik Yol Haritası
+                  {ACADEMIC_CURRICULUM.length} Adımlı 5 Aşamalı Eksiksiz Müzik Yol Haritası
                 </span>
                 <span className="chip ok mono">İlerleme: {completedSteps} / {ACADEMIC_CURRICULUM.length}</span>
               </div>
@@ -881,69 +912,109 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
                       </ul>
                     </div>
 
-                    {/* Light, Non-Intimidating Engineering / Math Side Note */}
-                    {(beginnerGuide?.lightMathNote || currentLesson.formulaBox) && (
-                      <div
-                        style={{
-                          background: '#f7f8ff',
-                          border: '1px solid rgba(61, 90, 254, 0.2)',
-                          borderRadius: 12,
-                          padding: '15px 17px',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          gap: 9,
-                        }}
-                      >
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                          <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 800, color: 'var(--accent)' }}>
-                            <Sigma size={15} /> Meraklısına: Fizik & Matematik Notu
-                          </span>
-                          {currentLesson.formulaBox && (
-                            <button
-                              className="btn btn-sm"
-                              style={{ padding: '3px 8px', fontSize: 11.5 }}
-                              onClick={() => setShowTechFormula((v) => !v)}
-                            >
-                              {showTechFormula ? 'Formülü Gizle' : 'Formülü Gör'}
-                            </button>
-                          )}
-                        </div>
-
-                        {beginnerGuide?.lightMathNote && (
-                          <p style={{ fontSize: 13.5, color: 'var(--text)', lineHeight: 1.65 }}>
-                            {beginnerGuide.lightMathNote}
-                          </p>
-                        )}
-
-                        {showTechFormula && currentLesson.formulaBox && (
-                          <div style={{ marginTop: 4, display: 'flex', flexDirection: 'column', gap: 6 }}>
-                            <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-h)' }}>
-                              {currentLesson.formulaBox.title}
-                            </div>
-                            <div
-                              className="mono"
-                              style={{
-                                fontSize: 13.5,
-                                fontWeight: 700,
-                                color: 'var(--text-h)',
-                                background: '#ffffff',
-                                padding: '9px 12px',
-                                borderRadius: 8,
-                                border: '1px solid rgba(61, 90, 254, 0.16)',
-                                overflowX: 'auto',
-                              }}
-                            >
-                              {currentLesson.formulaBox.equation}
-                            </div>
-                            <div style={{ fontSize: 12.6, color: 'var(--muted)', lineHeight: 1.55 }}>
-                              {currentLesson.formulaBox.explanation}
-                            </div>
-                          </div>
-                        )}
+                    {/* Light, Non-Intimidating Engineering / Math Side Note with Expand Trigger */}
+                    <div
+                      style={{
+                        background: '#f7f8ff',
+                        border: '1px solid rgba(61, 90, 254, 0.22)',
+                        borderRadius: 12,
+                        padding: '15px 17px',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 10,
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                        <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13.2, fontWeight: 800, color: 'var(--accent)' }}>
+                          <Sigma size={15} /> Meraklısına: Fizik, Dalga & Matematik
+                        </span>
+                        <button
+                          className={`btn btn-sm ${showTechFormula ? 'btn-primary' : ''}`}
+                          style={{ padding: '4px 10px', fontSize: 11.8 }}
+                          onClick={() => setShowTechFormula((v) => !v)}
+                        >
+                          {showTechFormula ? 'Labı Daralt ▲' : '📊 Dalga Grafiği & Derin Analiz ▼'}
+                        </button>
                       </div>
-                    )}
+
+                      {beginnerGuide?.lightMathNote && (
+                        <p style={{ fontSize: 13.5, color: 'var(--text)', lineHeight: 1.65 }}>
+                          {beginnerGuide.lightMathNote}
+                        </p>
+                      )}
+                    </div>
                   </div>
                 </div>
+
+                {/* FULL-WIDTH EXPANDABLE "MERAKLISINA" VISUAL WAVE & MATH LAB */}
+                {showTechFormula && (
+                  <div
+                    style={{
+                      background: 'linear-gradient(180deg, #f5f7ff 0%, #fafbff 100%)',
+                      border: '1.5px solid rgba(61, 90, 254, 0.28)',
+                      borderRadius: 12,
+                      padding: '18px 20px',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 16,
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+                      <div style={{ fontWeight: 800, fontSize: 15, color: 'var(--accent)', display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <Sigma size={17} /> Meraklısına Laboratuvarı — İnteraktif Grafik, Akustik & Matematiksel Analiz
+                      </div>
+                      <button className="btn btn-sm" onClick={() => setShowTechFormula(false)}>
+                        <X size={13} /> Kapat
+                      </button>
+                    </div>
+
+                    {/* Interactive SVG Wave / Harmonic / Circle of Fifths Graph */}
+                    <CuriosityVisualLab visualType={getVisualTypeForLesson(currentLesson.id)} />
+
+                    {/* Deep Physics / Music-Math Analysis + Formula Box */}
+                    <div className={currentLesson.formulaBox ? 'grid-2' : ''} style={{ gap: 14, alignItems: 'start' }}>
+                      <div style={{ background: '#ffffff', borderRadius: 10, padding: '14px 16px', border: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: 8 }}>
+                        <div style={{ fontWeight: 750, fontSize: 13.5, color: 'var(--text-h)' }}>
+                          🔬 Derin Akademik & Akustik Analiz
+                        </div>
+                        {currentLesson.deepTheory.map((para, i) => (
+                          <p key={i} style={{ fontSize: 13.5, color: 'var(--text)', lineHeight: 1.68, whiteSpace: 'pre-line' }}>
+                            {para}
+                          </p>
+                        ))}
+                      </div>
+
+                      {currentLesson.formulaBox && (
+                        <div style={{ background: '#ffffff', borderRadius: 10, padding: '14px 16px', border: '1px solid rgba(61, 90, 254, 0.22)', display: 'flex', flexDirection: 'column', gap: 8 }}>
+                          <div style={{ fontWeight: 750, fontSize: 13.5, color: 'var(--accent)' }}>
+                            📐 {currentLesson.formulaBox.title}
+                          </div>
+                          <div
+                            className="mono"
+                            style={{
+                              fontSize: 13.8,
+                              fontWeight: 700,
+                              color: 'var(--text-h)',
+                              background: '#f4f6ff',
+                              padding: '10px 12px',
+                              borderRadius: 8,
+                              border: '1px solid rgba(61, 90, 254, 0.16)',
+                              overflowX: 'auto',
+                            }}
+                          >
+                            {currentLesson.formulaBox.equation}
+                          </div>
+                          <div style={{ fontSize: 13.2, color: 'var(--text)', lineHeight: 1.6 }}>
+                            {currentLesson.formulaBox.explanation}
+                          </div>
+                          <div style={{ fontSize: 11.8, color: 'var(--muted)', marginTop: 4 }}>
+                            Kaynak: <strong>{currentLesson.bookRef}</strong>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 

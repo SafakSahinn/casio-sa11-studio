@@ -304,8 +304,8 @@ export function App() {
 
   const tabMeta: Record<ActiveTab, { title: string; sub: string }> = {
     basics: {
-      title: 'Temel Müzik Eğitimi — Sesin Doğasından Nota Okumaya (18 Adım)',
-      sub: 'Kodály, Orff, ABRSM & Konservatuvar başlangıç müfredatı: ses fiziği, ritim, klavye, porte ve kulak eğitimi',
+      title: 'Temel Müzik Eğitimi — Sıfırdan Eksiksiz Müzik Teorisi (24 Adım)',
+      sub: 'Ses, ritim, klavye, Sol & Fa anahtarları, majör-minör gamlar, Beşliler Çemberi, akorlar, armoni ve form',
     },
     education: {
       title: 'Klavye Eğitimi (Casio SA-11) — Dersler, 20 Eser & 100 Ton',

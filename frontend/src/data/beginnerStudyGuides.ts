@@ -890,4 +890,292 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
       },
     ],
   },
+
+  'read-11-bass-clef': {
+    analogy:
+      'Büyük Porte iki katlı bir ev gibidir: Üst katta (Sol Anahtarı) sağ elin ince melodiyi çalar, alt katta (Fa Anahtarı) sol elin kalın eşliği çalar. İki katı birbirine bağlayan merdiven sahanlığı ise tam ortadaki "Orta Do (C4)" tuşudur!',
+    lessonSections: [
+      {
+        heading: '1. Fa (Bas) Anahtarı Neden Var?',
+        body: 'Piyanoda iki elimizle çalarız. Kalın (bas) sesleri Sol anahtarında yazmaya kalksaydık aşağıya doğru 6–7 tane ek çizgi çekmemiz gerekirdi ve okunmaz hale gelirdi. Bu yüzden sol elin çaldığı kalın bölge için "Fa Anahtarı (𝄢)" kullanılır. İki noktasının tam ortasından geçen 4. çizgi, Orta Do’nun hemen altındaki Fa3 (F3) notasını gösterir.',
+      },
+      {
+        heading: '2. Orta Do Köprüsü (Büyük Porte)',
+        body: 'Piyano notalarında üstteki Sol anahtarı ile alttaki Fa anahtarı soldan bir süslü parantezle birleştirilir; buna "Büyük Porte" (Grand Staff) denir. Sol anahtarının hemen altındaki ek çizgi ile Fa anahtarının hemen üstündeki ek çizgi aynı tuştur: Orta Do (C4). Yani iki porte birbirinin devamıdır!',
+      },
+      {
+        heading: '3. Sol El Bölgesini Tanımak',
+        body: 'Casio SA-11’in en solundaki beyaz tuş tam olarak Fa3 (F3)’tür. Fa3 – Sol3 – La3 – Si3 – Do4 tuşlarını sol elinle çalmak, iki elle piyano çalmanın ilk ve en keyifli adımıdır.',
+      },
+    ],
+    lightMathNote:
+      'Orta Do (C4 = 261.6 Hz) Büyük Portenin tam simetri merkezidir: 7 yarım ses yukarısında Sol Anahtarının referansı G4 (392 Hz), 7 yarım ses aşağısında ise Fa Anahtarının referansı F3 (174.6 Hz) bulunur.',
+    howToStudy: [
+      'Sol elini klavyenin en solundaki F3–C4 bölgesine yerleştir (5=Fa3, 4=Sol3, 3=La3, 2=Si3, 1=Do4).',
+      'Önce sadece sol elinle F3→G3→A3→B3→C4 çıkıp inerek kalın seslerin tok tınısını hisset.',
+      'Kütüphanedeki Beyer Op. 101 kitabını açıp iki porteli sayfalarda üst (sağ el) ve alt (sol el) satırları gözünle incele.',
+    ],
+    commonMistake:
+      'Fa anahtarındaki notaları Sol anahtarı gibi okumak! Fa anahtarında her çizgi/boşluk Sol anahtarına göre 2 nota farklıdır; her zaman 4. çizginin Fa3 olduğunu hatırla.',
+    sa11Tip:
+      'Sol elinle F3–C4 aralığında tek tek bas notalar tutarken sağ elinle C4–C5 aralığında basit melodiler çalarak SA-11’de iki el pratiği yapabilirsin!',
+    recommendedBookId: 'mount-fundamentals',
+    bookChapterHint: 'Chapter 5 · Bass Clef & Grand Staff (s. 58–62)',
+    conceptCheck: [
+      {
+        q: 'Fa (Bas) Anahtarı (𝄢) portede hangi çizgiyi Fa3 (F3) olarak sabitler?',
+        options: ['Alttan 2. çizgiyi', 'Alttan 4. çizgiyi (iki noktanın arası)', 'En alttaki 1. çizgiyi'],
+        correctIdx: 1,
+        explanation: 'Fa anahtarının iki noktası alttan 4. çizgiyi çevreler ve o çizgiyi F3 (Fa3) olarak tanımlar.',
+      },
+      {
+        q: 'Büyük Portede Sol Anahtarı ile Fa Anahtarını birbirine bağlayan köprü nota hangisidir?',
+        options: ['Orta Do (C4)', 'İnce Sol (G5)', 'Kalın Fa (F3)'],
+        correctIdx: 0,
+        explanation: 'Orta Do (C4), Sol anahtarının alt 1. ek çizgisi ve Fa anahtarının üst 1. ek çizgisidir.',
+      },
+    ],
+  },
+
+  'read-12-minor-scales': {
+    analogy:
+      'Majör gam güneşli bir sabah yürüyüşü gibiyse, Minör gam yağmurlu bir akşamüstü pencereden dışarı izlemek gibidir. İkisi de aynı beyaz tuşları kullanabilir ama sadece başlangıç (merkez) notasını Do’dan La’ya kaydırdığında tüm duygusu değişir!',
+    lessonSections: [
+      {
+        heading: '1. Doğal Minör Gam: Hiç Siyah Tuşa Basmadan Hüzünlü Tını',
+        body: 'Do’dan başlayıp tüm beyaz tuşları çaldığında neşeli Do Majör çıkıyordu. Şimdi hiçbir şeyi değiştirmeden sadece La’dan başlayıp bir sonraki La’ya kadar beyaz tuşlarla çık (La–Si–Do–Re–Mi–Fa–Sol–La). Duyduğun o derin, hüzünlü ve sinematik ses "Doğal La Minör" gamıdır! Do Majör ile aynı notaları paylaştığı için La Minör’e Do Majör’ün "İlgili Minörü" denir.',
+      },
+      {
+        heading: '2. Armonik Minör: Klasik ve Doğu Müziğinin Dramatik Rengi',
+        body: 'Doğal La Minör’de 7. nota olan Sol yerine hemen sağındaki siyah tuş Sol♯ (G♯)’e basarsan, ses bir anda inanılmaz dramatik, gizemli ve klasik/oryantal bir renge bürünür! Buna "Armonik Minör" denir; çünkü Sol♯ sesi kulağı mıknatıs gibi tekrar La’ya (evine) çeker.',
+      },
+      {
+        heading: '3. Melodik Minör: Pürüzsüz Melodiler İçin',
+        body: 'Bazen Armonik Minör’deki Fa → Sol♯ atlaması şarkı söylerken biraz sert gelir. Besteciler bunu yumuşatmak için çıkarken hem 6. (Fa♯) hem 7. (Sol♯) notayı yarım ses yükseltir, inerken ise tekrar doğal minöre (Sol–Fa) dönerler. Buna "Melodik Minör" denir.',
+      },
+    ],
+    lightMathNote:
+      'Doğal Minör [2, 1, 2, 2, 1, 2, 2], Majör gamın [2, 2, 1, 2, 2, 2, 1] 6. dereceden döngüsel kaydırılmış halidir. Armonik Minördeki 3 yarım seslik (Fa–Sol♯) adım karakteristik gerilimi yaratır.',
+    howToStudy: [
+      'Önce Do4→Do5 (Majör), hemen ardından La4→La5 (Doğal Minör) çalıp duygusal farkı kulağınla kıyasla.',
+      'Şimdi La Minör çıkarken Sol yerine Sol♯ (siyah tuş) basarak Armonik Minör’ün etkileyici rengini duy.',
+      'Aşağıdaki uygulamada Doğal La Minör ve Armonik bitişi (Sol♯ → La) sırayla çal.',
+    ],
+    commonMistake:
+      'Minör gamı sadece "siyah tuşlu gam" sanmak! La Minör tamamen beyaz tuşlardan oluşur; bir gamı minör yapan şey siyah tuş sayısı değil, başlangıç notasına göre yarım seslerin yeridir (2–3 ve 5–6 arası yarım ses!).',
+    sa11Tip:
+      'SA-11’de 23 (Flute) veya 49 (Strings) tonunu seçip Armonik La Minör çalarsan film müziği gibi çok etkileyici bir tını alırsın!',
+    recommendedBookId: 'mount-fundamentals',
+    bookChapterHint: 'Chapter 7 & 16 · Minor Scales & Variants (s. 79, 196)',
+    conceptCheck: [
+      {
+        q: 'Hiç siyah tuşa basmadan sadece beyaz tuşlarla çalınan Doğal Minör gam hangisidir?',
+        options: ['Do Minör', 'La Minör', 'Sol Minör'],
+        correctIdx: 1,
+        explanation: 'La–Si–Do–Re–Mi–Fa–Sol–La dizisi hiç siyah tuş olmadan Doğal La Minör gamını verir.',
+      },
+      {
+        q: 'Doğal La Minör’ü "Armonik La Minör" yapmak için hangi nota yarım ses tizleştirilir?',
+        options: ['7. derece olan Sol → Sol♯', '2. derece olan Si → Do', '4. derece olan Re → Re♯'],
+        correctIdx: 0,
+        explanation: 'Armonik minörde 7. derece yarım ses tizleştirilerek güçlü bir yeden ses (Sol♯ → La) oluşturulur.',
+      },
+    ],
+  },
+
+  'read-13-circle-fifths': {
+    analogy:
+      'Beşliler Çemberi, müziğin 12 saatlik duvar saatidir! Saat 12’de hiç işaretsiz Do Majör durur. Saat yönünde her 1 saat ilerlediğinde 1 diyez eklenir (Sol, Re, La...), saat yönünün tersine her 1 saat gittiğinde 1 bemol eklenir (Fa, Si♭, Mi♭...).',
+    lessonSections: [
+      {
+        heading: '1. Ton Donanımı (Key Signature) Neden Var?',
+        body: 'Örneğin Sol Majör tonunda bir şarkıda neredeyse bütün Fa notaları Fa♯ çalınır. Her Fa’nın önüne yüzlerce kez ♯ yazmak yerine, besteci en başa (Sol anahtarının hemen yanına) tek bir Fa♯ koyar. Bu bize "Şarkı boyunca tüm Fa’ları Fa♯ çal, tonumuz Sol Majör!" der.',
+      },
+      {
+        heading: '2. Diyez ve Bemollerin Değişmeyen Sırası',
+        body: 'Donanıma gelen diyezler ve bemoller asla rastgele gelmez, hep sabit bir sırayı izler:\n• Diyez sırası: Fa – Do – Sol – Re – La – Mi – Si\n• Bemol sırası (tam tersi!): Si – Mi – La – Re – Sol – Do – Fa.\nPratik kural: Donanımdaki EN SON diyezin bir nota yukarısı sana o şarkının majör tonunu anında söyler! (Ör. tek diyez Fa♯ → bir üstü Sol Majör!)',
+      },
+      {
+        heading: '3. Beşliler Çemberi Bestecilerin Pusulasıdır',
+        body: 'Çemberde yan yana duran tonlar (ör. C’nin sol komşusu F ve sağ komşusu G) birbirine en yakın akrabalardır. Bir şarkıda hangi akorların birbiriyle harika uyuşacağını bu çemberden tek bakışta görebilirsin!',
+      },
+    ],
+    lightMathNote:
+      '7 ile 12 aralarında asal olduğu için 12 notalık sistemde (ℤ₁₂) sürekli +7 yarım ses (Tam Beşli) ekleyerek 12 adımda tüm 12 tonu hiç tekrar etmeden dolaşıp başa dönersin.',
+    howToStudy: [
+      'Aşağıdaki "Meraklısına" panelini aç ve interaktif Beşliler Çemberi saatinde C, G, D ve F tonlarına tıklayıp komşularını incele.',
+      'Önce Do Majör (0 işaret), sonra Sol Majör (Fa yerine Fa♯!) çalıp iki tonun aynı parlak majör yapıyı koruduğunu duy.',
+      'Diyez sırasını (Fa–Do–Sol–Re–La–Mi–Si) birkaç kez yüksek sesle tekrarla.',
+    ],
+    commonMistake:
+      'Donanımdaki ♯ işaretini sadece o çizgideki tek bir Fa için geçerli sanmak! Donanım, klavyedeki tüm oktavlardaki Fa notalarını etkiler.',
+    sa11Tip:
+      'Başlangıçta en çok karşılaşacağın 4 ton: C (işaretsiz), G (1♯: Fa♯), F (1♭: Si♭) ve D (2♯: Fa♯, Do♯). Bunları tanıdığında şarkıların %80’ini çözersin!',
+    recommendedBookId: 'mount-fundamentals',
+    bookChapterHint: 'Chapter 8–10 · Key Signatures & Circle of Fifths (s. 81–104)',
+    conceptCheck: [
+      {
+        q: 'Bir notanın başında sadece 1 adet Diyez (Fa♯) varsa şarkının majör tonu hangisidir?',
+        options: ['Do Majör', 'Sol Majör', 'Fa Majör'],
+        correctIdx: 1,
+        explanation: 'Son diyezin (Fa♯) yarım ses üstü Sol’dür → 1 diyez = Sol Majör (ve ilgili minörü Mi Minör).',
+      },
+      {
+        q: 'Beşliler Çemberinde saat yönünde her adım kaç yarım ses (hangi aralık) ilerler?',
+        options: ['Tam Beşli (+7 yarım ses)', '2’li (+2 yarım ses)', 'Oktav (+12 yarım ses)'],
+        correctIdx: 0,
+        explanation: 'Saat yönünde her adım Tam Beşli (C → G → D → A → E...) ilerler ve 1 diyez ekler.',
+      },
+    ],
+  },
+
+  'read-14-triads': {
+    analogy:
+      'Melodi bir resmin kalem çizgisiyse, akorlar o resmi boyayan renklerdir! Klavyede tek bir tuş yerine uyumlu 3 tuşa birden bastığında bir anda tek kişilik orkestra gibi zengin bir ses elde edersin.',
+    lessonSections: [
+      {
+        heading: '1. Üçlü Akor (Triad) Nasıl Kurulur?',
+        body: 'En temel akor türü 3 notadan oluşur ve klavyede "bir bas, bir atla, bir bas, bir atla, bir bas" mantığıyla kurulur! Örneğin Do’dan başla: Do (bas) – Re (atla) – Mi (bas) – Fa (atla) – Sol (bas). İşte elinde dünyanın en ünlü akoru: Do Majör (C)!',
+      },
+      {
+        heading: '2. Majör ve Minör Akor Arasındaki Tek Tuşluk Sihir',
+        body: 'Do Majör akoruna (Do – Mi – Sol) bas ve neşeli, parlak rengini dinle. Şimdi sadece ortadaki Mi parmağını 1 yarım ses sola, siyah tuşa (Mi♭) kaydır: Do – Mi♭ – Sol! Tek bir parmağın 1 tuş sola kaymasıyla o neşeli akor bir anda hüzünlü ve duygusal "Do Minör (Cm)" akoruna dönüşür!',
+      },
+      {
+        heading: '3. Akor Çevrimleri ve Arpej (Kırık Akor)',
+        body: 'Bir akorun 3 notasını aynı anda basabileceğin gibi sırayla tek tek de çalabilirsin — buna "Arpej" denir ve çok zarif duyulur. Ayrıca Do–Mi–Sol yerine Mi–Sol–Do (1. çevrim) basarak elini klavyede zıplatmadan akorlar arasında pürüzsüzce gezebilirsin.',
+      },
+    ],
+    lightMathNote:
+      'Kök notayı 0 kabul edersek 4 temel üçlü akor: Majör [0, 4, 7], Minör [0, 3, 7], Eksik (dim) [0, 3, 6] ve Artık (aug) [0, 4, 8] yarım ses kalıplarına sahiptir.',
+    howToStudy: [
+      'Sağ elinde 1(Do) – 3(Mi) – 5(Sol) parmaklarıyla Do Majör akorunu önce tek tek (arpej), sonra aynı anda bas.',
+      'Ortadaki 3. parmağı Mi♭ (siyah tuş) yaparak Do Minör’ü duy; C ve Cm arasındaki duygu değişimini hisset.',
+      'Aynı 1-3-5 şeklini La (La–Do–Mi = Am) ve Sol (Sol–Si–Re = G) üzerine kaydırıp arpejle.',
+    ],
+    commonMistake:
+      'Akor basarken 1-2-3 gibi yan yana sıkışık parmaklar kullanmak. Üçlü akorların doğal ve rahat parmak düzeni her zaman 1 – 3 – 5’tir.',
+    sa11Tip:
+      'Casio SA-11 4 ses polifonilidir (aynı anda 4 tuşa kadar basabilirsin); yani hem 3 sesli üçlü akorları hem 4 sesli yedili akorları rahatlıkla aynı anda tınlatabilirsin!',
+    recommendedBookId: 'mount-fundamentals',
+    bookChapterHint: 'Chapter 13 · Triads & Inversions (s. 134–148)',
+    conceptCheck: [
+      {
+        q: 'Do Majör akorunu (Do – Mi – Sol) "Do Minör" akoruna dönüştürmek için ne yaparsın?',
+        options: [
+          'Ortadaki Mi notasını yarım ses sola (Mi♭) kaydırırsın',
+          'En üstteki Sol notasını La yaparsın',
+          'En alttaki Do notasını Re yaparsın',
+        ],
+        correctIdx: 0,
+        explanation: 'Majör [0,4,7] ile Minör [0,3,7] arasındaki tek fark ortadaki 3’lünün yarım ses pesleşmesidir.',
+      },
+      {
+        q: 'Bir akorun notalarını aynı anda değil de sırayla tek tek çalmaya ne ad verilir?',
+        options: ['Staccato', 'Arpej (Kırık Akor)', 'Tempo'],
+        correctIdx: 1,
+        explanation: 'Akor seslerinin ardışık (kırık) olarak çalınmasına Arpej denir.',
+      },
+    ],
+  },
+
+  'read-15-harmony': {
+    analogy:
+      'Bir şarkıdaki akorlar bir yolculuk hikayesi gibidir: Tonik (I) = Evde huzurla oturmak, Subdominant (IV) = Evden çıkıp maceraya atılmak, Dominant (V / V7) = Eve dönme özlemi ve gerilimi, ve tekrar Tonik (I) = Kapıyı açıp eve kavuşmak!',
+    lessonSections: [
+      {
+        heading: '1. Akorlar Neden Belirli Bir Sırayla Gider? (3 Temel Görev)',
+        body: 'Do Majör tonunda her akorun duygusal bir görevi vardır:\n• I (Do Majör — Tonik): Şarkının evidir, burada durduğunda "bitti" hissi alırsın.\n• IV (Fa Majör — Subdominant): Evden uzaklaşır, müziğe genişlik ve hareket katar.\n• V (Sol Majör veya G7 — Dominant): En güçlü gerilimdir! Sol7 çalıp durursan kulağın rahatsız olur ve "lütfen Do’ya dön!" diye bekler.',
+      },
+      {
+        heading: '2. Kadans: Müziğin Nokta ve Virgülleri',
+        body: 'Cümle sonundaki akor kapanışlarına "Kadans" denir. V → I (Sol → Do) geçişi kesin bir nokta (Tam Kadans), IV → I (Fa → Do) geçişi yumuşak bir kapanış ("Amin" / Plagal Kadans), V üzerinde beklemek ise soru işareti gibidir (Yarım Kadans).',
+      },
+      {
+        heading: '3. Yüzlerce Hit Şarkının Sırrı: I – V – vi – IV',
+        body: 'Do Majör’de sırasıyla C (Do) → G (Sol) → Am (La Minör) → F (Fa) akorlarını çaldığında tanıdık bir sihir duyacaksın! Dünyadaki yüzlerce ünlü pop, rock ve film müziği tam olarak bu 4 akorluk döngünün üzerine kurulmuştur.',
+      },
+    ],
+    lightMathNote:
+      'Dominant 7 (G7: G–B–D–F) akorundaki Si ile Fa arasındaki 6 yarım seslik "Triton" aralığı yüksek akustik gerilim üretir ve en kısa yarım ses yollarıyla (Si→Do, Fa→Mi) Do Majör’e çözülür.',
+    howToStudy: [
+      'Aşağıdaki uygulamada C (Ev) → F (Yolculuk) → G (Gerilim) → C5 (Eve Dönüş) dizisini çal ve her akordaki duygu değişimini dinle.',
+      'Sol Majör (G–B–D) veya G7 (G–B–D–F) çaldıktan sonra 2 saniye bekle: kulağının Do Majör’ü nasıl aradığını fark et!',
+      'Kendi başına C – G – Am – F (4 akor döngüsü) çalıp üzerine basit bir melodi mırıldanmayı dene.',
+    ],
+    commonMistake:
+      'Akorları sadece ezberlenecek harfler gibi görmek. Her akoru "Ev (I) – Hareket (IV) – Gerilim (V)" hissiyle dinlediğinde kendi bestelerini bile yapabilirsin!',
+    sa11Tip:
+      'SA-11’in Music Maker sekmesinde bu 4 akorun (C – G – Am – F) notalarını sırayla dizip üstüne ritim açarak kendi ilk şarkını üretebilirsin!',
+    recommendedBookId: 'mount-fundamentals',
+    bookChapterHint: 'Chapter 18–22 · Seventh Chords, Cadences & Function (s. 210–279)',
+    conceptCheck: [
+      {
+        q: 'Fonksiyonel armonide kulağa en yüksek gerilimi verip "eve (I) dönmek isteyen" akor hangisidir?',
+        options: ['Tonik (I)', 'Dominant (V / V7)', 'Oktav'],
+        correctIdx: 1,
+        explanation: 'Dominant (V veya V7) en güçlü gerilim akorudur ve kulağı doğrudan Tonik (I) akoruna çeker.',
+      },
+      {
+        q: 'V → I (Do Majör’de Sol → Do) akor geçişi müzikte ne olarak adlandırılır?',
+        options: ['Tam Kadans (kesin kapanış)', 'Bona', 'Arpej'],
+        correctIdx: 0,
+        explanation: 'Dominant’tan Toniğe (V → I) çözülüm müziğin en güçlü bitişi olan Tam Kadanstır.',
+      },
+    ],
+  },
+
+  'read-16-expression-form': {
+    analogy:
+      'Doğru notalara basmak bir şiiri dümdüz, tek sesle okumak gibidir. İfade (dinamikler ve artikülasyon) ise o şiiri vurgulayarak, yer yer fısıldayıp yer yer coşarak ruhla okumaktır! Form ise şiirin kıta ve nakarat düzenidir.',
+    lessonSections: [
+      {
+        heading: '1. Legato ve Staccato: Notalara Dokunma Biçimin',
+        body: 'Aynı 4 notayı iki tamamen farklı karakterde çalabilirsin:\n• Legato (Bağlı): Bir notayı bırakırken diğerine geçersin; sesler birbirine su gibi akar (hüzünlü, duygusal parçalar).\n• Staccato (Kesik): Nota başının üstünde küçük bir nokta görürsün; tuşa hızlıca dokunup çekersin, ses neşeli ve zıplak çıkar (oynak, enerjik parçalar).',
+      },
+      {
+        heading: '2. Dinamikler (p → f) ve Crescendo',
+        body: 'Müzikte ses yüksekliği sürekli nefes alır: "p" (piano) yumuşak ve sakin, "mf" (mezzo-forte) orta güçte, "f" (forte) güçlü ve coşkulu demektir. Notaların altındaki "<" işareti (Crescendo) yavaşça güçlenmeni, ">" işareti (Decrescendo) ise yavaşça sönümlenip yumuşamanı ister.',
+      },
+      {
+        heading: '3. Müzikal Form: Şarkılar Nasıl İnşa Edilir?',
+        body: 'İyi bir şarkı ne tamamen tekrardan (sıkıcı) ne de tamamen yenilikten (dağınık) oluşur. En klasik mimari A – B – A (Üçlü Form) yapısıdır: önce ana tema (A) duyulur, sonra kontrast bir orta bölüm (B) gelir, ardından eve dönüş hissiyle tekrar (A) çalınır. Pop şarkılarda ise bunu Kıta (Verse) – Nakarat (Chorus) – Köprü (Bridge) olarak duyarız.',
+      },
+    ],
+    lightMathNote:
+      'Müzikal form simetri ve kontrast dengesidir: A–B–A palindromik simetriye, Rondo (A–B–A–C–A) ise periyodik geri dönüş yapısına sahiptir.',
+    howToStudy: [
+      'Aşağıdaki A–B–A melodisini önce baştan sona "Legato" (birbirine bağlı ve yumuşak) çal.',
+      'Aynı melodiyi bir kez de "Staccato" (kısa, kesik ve neşeli) çalıp karakterinin nasıl tamamen değiştiğini duy!',
+      'Bugün sevdiğin bir şarkıyı dinlerken bölümlerini kafanda etiketle: Giriş – Kıta (A) – Nakarat (B) – Köprü (C).',
+    ],
+    commonMistake:
+      'Sadece doğru tuşa basmaya odaklanıp notaları birbirine nasıl bağladığını unutmak. Aynı basit melodi bile legato ve dinamikle profesyonel duyulur!',
+    sa11Tip:
+      'Artık 24 adımlı eksiksiz müzik temelini tamamladın! Şimdi Klavye Eğitimi’ndeki 20 eseri ve kütüphanedeki Beyer Op. 101 & Hanon kitaplarını tam bilinçle çalışabilirsin.',
+    recommendedBookId: 'mount-fundamentals',
+    bookChapterHint: 'Chapter 22 & Part IV · Phrases, Cadences & Musical Form',
+    conceptCheck: [
+      {
+        q: 'Bir notanın üstünde veya altında küçük bir nokta varsa (Staccato) o nota nasıl çalınır?',
+        options: [
+          'Çok uzun basılı tutularak',
+          'Kısa, kesik ve canlı bir dokunuşla',
+          'Hiç çalınmadan atlanarak',
+        ],
+        correctIdx: 1,
+        explanation: 'Staccato (nota başının üstündeki/altındaki nokta) notayı kısa ve kesik çalmak demektir. (Dikkat: notanın SAĞINDAKİ nokta süreyi uzatır!)',
+      },
+      {
+        q: 'A – B – A (Üçlü Form) yapısındaki bir müzik parçası nasıl ilerler?',
+        options: [
+          'Ana tema (A) → Kontrast bölüm (B) → Ana temaya dönüş (A)',
+          'Üç kez tamamen aynı şeyin tekrarı',
+          'Sadece tek bir akorun çalınması',
+        ],
+        correctIdx: 0,
+        explanation: 'Üçlü (Ternary) formda A teması sunulur, B bölümü kontrast yaratır ve tekrar A ile dengeye dönülür.',
+      },
+    ],
+  },
 };
