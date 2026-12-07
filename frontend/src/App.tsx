@@ -303,8 +303,8 @@ export function App() {
 
   const tabMeta: Record<ActiveTab, { title: string; sub: string }> = {
     basics: {
-      title: 'Temel Müzik Eğitimi — Sıfırdan Notalar & Porte',
-      sub: 'Hiç müzik bilmeyenler için 14 adımlı temel kurs: klavye, 7 nota, parmaklar, porte okuma ve kulak eğitimi',
+      title: 'Temel Müzik Eğitimi — Sesin Doğasından Nota Okumaya (18 Adım)',
+      sub: 'Kodály, Orff, ABRSM & Konservatuvar başlangıç müfredatı: ses fiziği, ritim, klavye, porte ve kulak eğitimi',
     },
     education: {
       title: 'Klavye Eğitimi (Casio SA-11) — Dersler, 20 Eser & 100 Ton',

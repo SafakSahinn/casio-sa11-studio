@@ -28,58 +28,172 @@ interface NoteReadingLabProps {
   onSetSightTarget: (midi: number | null) => void;
 }
 
+interface VisualDemoCard {
+  big: string;
+  title: string;
+  sub: string;
+  midi?: number;
+  demoAction?: 'musical_tone' | 'noise' | 'silence' | 'pitch_hl' | 'dur_sl' | 'dyn_pf' | 'timbre_cmp';
+}
+
 interface ReadingLesson {
   id: string;
+  phase:
+    | 'Aşama 1 · Sesin Doğası & Ritim'
+    | 'Aşama 2 · Klavyeyi Tanıma'
+    | 'Aşama 3 · Porte & Nota Okuma'
+    | 'Aşama 4 · Deşifre & Kulak';
   stepNo: number;
   title: string;
   subtitle: string;
   badge: string;
+  sourceNote?: string;
   intro: string;
   rules: string[];
   drillTitle: string;
   midis: number[];
   durations?: Array<4 | 2 | 1 | 0.5>;
   kind: 'basics' | 'guided' | 'durations' | 'measure' | 'quiz';
-  visualCards?: Array<{ big: string; title: string; sub: string; midi?: number }>;
+  visualCards?: VisualDemoCard[];
 }
 
 const READING_COURSE: ReadingLesson[] = [
-  // === BÖLÜM 0: HİÇ MÜZİK BİLGİSİ OLMAYANLAR İÇİN TEMEL GİRİŞ (ADIM 1–4) ===
+  // === AŞAMA 1: SESİN DOĞASI & RİTİM (KONVERSATUVAR + KODÁLY + ORFF + ABRSM) ===
+  {
+    id: 'read-0-0-sound-silence',
+    phase: 'Aşama 1 · Sesin Doğası & Ritim',
+    stepNo: 1,
+    title: '1. Müzik Nedir? Ses, Gürültü & Sessizlik',
+    subtitle: 'Müziğin hammaddesi: düzenli titreşim ve bilinçli sessizlik',
+    badge: 'Akademik Giriş',
+    sourceNote: 'Kaynak: Paynter "Sound & Silence" · Konservatuvar Temel Müzik Teorisi',
+    intro:
+      'Müzik, "düzenli titreşen sesler" ile "bilinçli sessizliklerin (es)" zaman içinde örgütlenmesidir. Masaya vurduğunuzda düzensiz titreşim (gürültü), bir piyano tuşuna bastığınızda ise saniyede sabit kez titreşen düzenli bir müzikal ses (frekans / Hz) oluşur.',
+    rules: [
+      'Müzikal Ses: Düzenli periyodik titreşimdir; kulağımız bunun kalınlığını/inceliğini (notasını) algılar.',
+      'Gürültü: Düzensiz titreşimdir; belirli bir notası yoktur (rüzgar, alkış, tıslama gibi).',
+      'Sessizlik (Es): Müzikte boşluk değil, cümlelere nefes aldıran en önemli anlatım aracıdır.',
+    ],
+    drillTitle: 'Önce yukarıdaki 3 deneyi dinleyin, ardından Orta Do tuşuna 3 kez basıp aralarında 1 saniye sessizlik bırakın:',
+    midis: [60, 60, 60],
+    kind: 'basics',
+    visualCards: [
+      { big: '🎵', title: 'Müzikal Ses (440 Hz)', sub: 'Düzenli titreşim — tıkla & dinle', demoAction: 'musical_tone' },
+      { big: '🌫️', title: 'Gürültü (Beyaz Gürültü)', sub: 'Düzensiz titreşim — tıkla & dinle', demoAction: 'noise' },
+      { big: '🤫', title: 'Sessizlik (Es)', sub: 'Notalar arasındaki nefes', demoAction: 'silence' },
+    ],
+  },
+  {
+    id: 'read-0-0b-four-properties',
+    phase: 'Aşama 1 · Sesin Doğası & Ritim',
+    stepNo: 2,
+    title: '2. Sesin 4 Temel Özelliği (Konservatuvar 1. Ders)',
+    subtitle: 'Yükseklik, Süre, Gürlük ve Tını kavramlarını kulakla deneyle',
+    badge: '4 Temel Özellik',
+    sourceNote: 'Kaynak: Konservatuvar Müzik Teorisi & ABRSM İşitme Temelleri',
+    intro:
+      'Dünyadaki her müzikal sesin 4 temel fiziksel özelliği vardır. Tüm müzik teorisi aslında bu 4 özelliğin isimlendirilmesi ve kağıda yazılmasıdır. Aşağıdaki 4 karta tıklayarak her birini kulağınızla canlı olarak ayırt edin!',
+    rules: [
+      '1) Yükseklik (Pitch / Hz): Sesin kalın (pes) ya da ince (tiz) olması — notalar bunu gösterir.',
+      '2) Süre (Duration): Sesin kısa ya da uzun sürmesi — ritim ve tartım bundan doğar.',
+      '3) Gürlük (Dynamics): Sesin hafif (piano, p) ya da kuvvetli (forte, f) çalınması.',
+      '4) Tını (Timbre): Aynı notanın Piyano, Flüt, Org veya Keman’da farklı duyulmasını sağlayan ses rengi.',
+    ],
+    drillTitle: 'Kalın (F3), Orta (C4) ve İnce (C5) notalarına basarak yükseklik farkını klavyede hissedin:',
+    midis: [53, 60, 72, 60],
+    kind: 'basics',
+    visualCards: [
+      { big: '↕️', title: '1. Yükseklik (Pitch)', sub: 'Kalın → İnce karşılaştır', demoAction: 'pitch_hl' },
+      { big: '⏱️', title: '2. Süre (Duration)', sub: 'Kısa → Uzun karşılaştır', demoAction: 'dur_sl' },
+      { big: '🔊', title: '3. Gürlük (p / f)', sub: 'Hafif → Kuvvetli dinle', demoAction: 'dyn_pf' },
+      { big: '🎨', title: '4. Tını (Timbre)', sub: 'Aynı Do: Piyano vs Flüt vs Org', demoAction: 'timbre_cmp' },
+    ],
+  },
+  {
+    id: 'read-0-0c-pulse-kodaly',
+    phase: 'Aşama 1 · Sesin Doğası & Ritim',
+    stepNo: 3,
+    title: '3. Nabız (Pulse), Tempo & Kodály Ritim (Ta / Ti-Ti)',
+    subtitle: 'Notadan önce ritim duygusu: Bona ve sabit kalp atışı',
+    badge: 'Kodály & Bona',
+    sourceNote: 'Kaynak: Zoltán Kodály Metodu & Orff Schulwerk',
+    intro:
+      'Akademik müzik eğitiminde notalardan önce "Nabız (sabit vuruş)" öğretilir. Tıpkı kalp atışı veya saat tik-tak’ı gibi hiç hızlanmayan düzenli vuruşa Nabız denir. Kodály metodunda 1 vuruşluk notaya "Ta", iki hızlı yarım vuruşa "Ti-Ti" denir.',
+    rules: [
+      'Nabız (Beat): Şarkının arka planındaki sabit ayak/el vuruşudur.',
+      'Bona: Notaların sadece ritmini ve adını konuşarak okuma çalışmasıdır ("Ta – Ta – Ti-Ti – Ta").',
+      'Üstteki Metronom’u 70 BPM açın ve her tıkta tek bir tuşa (C4) düzenli basarak nabzı yakalayın!',
+    ],
+    drillTitle: 'Tek tuş (Orta Do) üzerinde 4 sabit vuruş (Ta – Ta – Ta – Ta) çalın:',
+    midis: [60, 60, 60, 60],
+    durations: [1, 1, 1, 1],
+    kind: 'basics',
+    visualCards: [
+      { big: 'Ta', title: '1 Vuruş (♩)', sub: 'Tek sabit adım', midi: 60 },
+      { big: 'Ti-Ti', title: '½ + ½ Vuruş (♫)', sub: 'İki hızlı adım', midi: 60 },
+      { big: 'Ta-a', title: '2 Vuruş (𝅗𝅥)', sub: 'Uzun tutulan ses', midi: 60 },
+      { big: 'Şş', title: 'Sus (𝄽)', sub: '1 vuruş sessizlik', demoAction: 'silence' },
+    ],
+  },
+  {
+    id: 'read-0-0d-sol-mi',
+    phase: 'Aşama 1 · Sesin Doğası & Ritim',
+    stepNo: 4,
+    title: '4. İlk Melodik Aralık: Sol – Mi (Guguk Kuşu)',
+    subtitle: 'Kodály metodunun evrensel ilk 2 notası',
+    badge: 'İlk Melodi',
+    sourceNote: 'Kaynak: Kodály Göreceli Solfej (Relative Solfège)',
+    intro:
+      'Tüm dünyada müzik pedagojisinin ilk öğrettiği melodi aralığı 7 nota değil, sadece 2 notadır: SOL – Mİ! Çocuk oyunlarındaki tekerlemeler ve guguk kuşunun "Gu-guk!" sesi tam olarak Sol–Mi aralığıdır.',
+    rules: [
+      'Sol (G4) daha ince, Mi (E4) ondan 1 beyaz tuş aşağıda daha kalındır.',
+      'Önce "Dinle" butonuna basıp kulağınızla Sol–Mi melodisini tanıyın, sonra klavyede tekrarlayın!',
+    ],
+    drillTitle: 'Kodály Sol–Mi guguk kuşu melodisini çalın (Sol–Mi–Sol–Mi–Sol–Sol–Mi):',
+    midis: [67, 64, 67, 64, 67, 67, 64],
+    kind: 'basics',
+    visualCards: [
+      { big: 'Sol', title: 'Üst Ses (G4)', sub: 'Guguk kuşunun ilk sesi', midi: 67 },
+      { big: 'Mi', title: 'Alt Ses (E4)', sub: 'Guguk kuşunun ikinci sesi', midi: 64 },
+    ],
+  },
+
+  // === AŞAMA 2: KLAVYEYİ TANIMA (ADIM 5–8) ===
   {
     id: 'read-0-1-low-high',
-    stepNo: 1,
-    title: '1. Klavyeyi Tanıyalım: Kalın ve İnce Sesler',
-    subtitle: 'Hiç müzik bilmeden ilk adım — sol kalın, sağ ince',
-    badge: 'Sıfırdan Başla',
+    phase: 'Aşama 2 · Klavyeyi Tanıma',
+    stepNo: 5,
+    title: '5. Klavyeyi Tanıyalım: Kalın (Sol) ve İnce (Sağ)',
+    subtitle: '32 tuşluk Casio SA-11 üzerinde yön duygusu',
+    badge: 'Klavye Haritası',
     intro:
-      'Müzik aslında sadece seslerin kalınlıktan inceliğe doğru sıralanmasıdır. Klavyenize baktığınızda sol tarafa gittikçe sesler kalınlaşır (kalın erkek sesi gibi), sağ tarafa gittikçe incelir (kuş sesi gibi).',
+      'Klavyede sola gittikçe sesler kalınlaşır (bas), sağa gittikçe incelir (tiz). Beyaz tuşlar ana seslerdir, siyah tuşlar ise onların arasındaki yarım seslerdir.',
     rules: [
-      'Beyaz tuşlar müziğin 7 ana sesidir; siyah tuşlar ise onların arasındaki ara seslerdir.',
       'Casio SA-11 üzerinde toplam 32 tuş (19 beyaz + 13 siyah) bulunur.',
-      'Şimdi hiç acele etmeden soldan sağa doğru 4 tuşa basıp seslerin nasıl inceldiğini kulaklarınızla duyun!',
+      'En sol tuş Fa3 (174 Hz), en sağ tuş Do6 (1046 Hz) notasıdır.',
     ],
     drillTitle: 'En soldaki kalın sesten en sağdaki ince sese doğru 4 tuşa basın:',
     midis: [53, 60, 72, 84],
     kind: 'basics',
     visualCards: [
-      { big: '⬅️', title: 'Sol Taraf = Kalın (Bas)', sub: 'En sol tuş: Fa3 (174 Hz)', midi: 53 },
-      { big: '🎯', title: 'Orta Bölge = Konuşma Sesi', sub: 'Orta Do: C4 (261 Hz)', midi: 60 },
-      { big: '✨', title: 'Orta-Üst = Melodi Bölgesi', sub: 'İnce Do: C5 (523 Hz)', midi: 72 },
-      { big: '➡️', title: 'Sağ Taraf = İnce (Tiz)', sub: 'En sağ tuş: Do6 (1046 Hz)', midi: 84 },
+      { big: '⬅️', title: 'Sol = Kalın (Bas)', sub: 'En sol tuş: Fa3 (174 Hz)', midi: 53 },
+      { big: '🎯', title: 'Orta Bölge', sub: 'Orta Do: C4 (261 Hz)', midi: 60 },
+      { big: '✨', title: 'Melodi Bölgesi', sub: 'İnce Do: C5 (523 Hz)', midi: 72 },
+      { big: '➡️', title: 'Sağ = İnce (Tiz)', sub: 'En sağ tuş: Do6 (1046 Hz)', midi: 84 },
     ],
   },
   {
     id: 'read-0-2-black-groups',
-    stepNo: 2,
-    title: '2. Siyah Tuşların Sırrı: Do ve Fa’yı Gözün Kapalı Bul!',
+    phase: 'Aşama 2 · Klavyeyi Tanıma',
+    stepNo: 6,
+    title: '6. Siyah Tuşların Sırrı: Do ve Fa’yı Gözün Kapalı Bul!',
     subtitle: '2’li ve 3’lü siyah tuş gruplarıyla klavyede kaybolmama',
     badge: 'Altın Kural',
     intro:
-      'Klavyedeki tüm beyaz tuşlar birbirinin aynısı görünür ama yerlerini bulmak çok kolaydır! Yukarıdaki siyah tuşlara bakın: hep "2 siyah – boşluk – 3 siyah" şeklinde gruplanmıştır.',
+      'Klavyedeki tüm beyaz tuşlar birbirinin aynısı görünür ama yerlerini bulmak çok kolaydır! Siyah tuşlar hep "2 siyah – boşluk – 3 siyah" şeklinde gruplanmıştır.',
     rules: [
       'ALTIN KURAL 1: 2’li siyah tuş grubunun hemen SOLUNDAKİ beyaz tuş her zaman DO (C) notasıdır.',
       'ALTIN KURAL 2: 3’lü siyah tuş grubunun hemen SOLUNDAKİ beyaz tuş her zaman FA (F) notasıdır.',
-      'Bu iki kuralı bildiğinizde hangi piyanoya oturursanız oturun saniyesinde tüm notaları bulursunuz!',
     ],
     drillTitle: 'Klavyenizdeki 3 tane DO (2’li siyahın solu) ve 3 tane FA (3’lü siyahın solu) tuşunu bulun:',
     midis: [60, 72, 84, 53, 65, 77],
@@ -91,16 +205,16 @@ const READING_COURSE: ReadingLesson[] = [
   },
   {
     id: 'read-0-3-seven-notes',
-    stepNo: 3,
-    title: '3. Müziğin 7 Notalık Alfabesi (Do–Re–Mi = C–D–E)',
+    phase: 'Aşama 2 · Klavyeyi Tanıma',
+    stepNo: 7,
+    title: '7. Müziğin 7 Notalık Alfabesi (Do–Re–Mi = C–D–E)',
     subtitle: 'Sadece 7 isim var — sonra hep başa döner!',
     badge: '7 Nota',
     intro:
-      'Müzikte sonsuz tane nota adı yoktur; yalnızca 7 tane temel isim vardır: Do – Re – Mi – Fa – Sol – La – Si. Si’den sonra tekrar Do’ya döner. Uluslararası gösterimde bu 7 nota harflerle de yazılır (Do=C, Re=D, Mi=E...).',
+      'Müzikte yalnızca 7 temel isim vardır: Do – Re – Mi – Fa – Sol – La – Si. Si’den sonra tekrar Do’ya döner. Uluslararası harf karşılıkları: Do=C, Re=D, Mi=E, Fa=F, Sol=G, La=A, Si=B.',
     rules: [
       'Sırayı ezberleyin: Do (C) → Re (D) → Mi (E) → Fa (F) → Sol (G) → La (A) → Si (B).',
-      'Aşağıdaki kartlara tıklayarak her notanın sesini duyun ve 3D klavyedeki yerini izleyin.',
-      'Ardından "Klavyede Uygula" diyerek 7 notayı sırayla çalın!',
+      'Kartlara tıklayarak her notanın sesini duyun ve 3D klavyedeki yerini izleyin.',
     ],
     drillTitle: 'Orta Do’dan başlayarak 7 temel notayı sırayla çalın (Do → Si → İnce Do):',
     midis: [60, 62, 64, 65, 67, 69, 71, 72],
@@ -117,16 +231,16 @@ const READING_COURSE: ReadingLesson[] = [
   },
   {
     id: 'read-0-4-fingers',
-    stepNo: 4,
-    title: '4. El Duruşu & Parmak Numaraları (1–2–3–4–5)',
+    phase: 'Aşama 2 · Klavyeyi Tanıma',
+    stepNo: 8,
+    title: '8. El Duruşu & Parmak Numaraları (1–2–3–4–5)',
     subtitle: 'Sağ elinizi klavyeye nasıl yerleştirirsiniz?',
     badge: 'El Tekniği',
     intro:
       'Piyano çalarken tek parmakla basmak yerine 5 parmağımızı birden kullanırız. Parmaklarınız avucunuzda küçük bir top tutuyormuş gibi hafif kıvrık ve rahat olmalıdır.',
     rules: [
       '1 = Başparmak (Do) · 2 = İşaret (Re) · 3 = Orta (Mi) · 4 = Yüzük (Fa) · 5 = Serçe (Sol).',
-      'Sağ elinizi Do–Re–Mi–Fa–Sol tuşlarının üzerine koyun; bileğiniz düz ve rahat olsun.',
-      'Şimdi elinizi hiç kaydırmadan 1’den 5’e çıkıp geri inin — ilk piyano egzersiziniz!',
+      'Elinizi kaydırmadan 1’den 5’e çıkıp geri inin!',
     ],
     drillTitle: '5 parmak yürüyüşü (1–2–3–4–5–4–3–2–1):',
     midis: [60, 62, 64, 65, 67, 65, 64, 62, 60],
@@ -140,19 +254,20 @@ const READING_COURSE: ReadingLesson[] = [
     ],
   },
 
-  // === BÖLÜM 1: PORTE (DİZEK) & NOTA OKUMAYA GİRİŞ (ADIM 5–14) ===
+  // === AŞAMA 3: PORTE (DİZEK) & NOTA OKUMA (ADIM 9–16) ===
   {
     id: 'read-1-staff-clef',
-    stepNo: 5,
-    title: '5. Porte (Dizek) & Sol Anahtarı',
+    phase: 'Aşama 3 · Porte & Nota Okuma',
+    stepNo: 9,
+    title: '9. Porte (Dizek) & Sol Anahtarı',
     subtitle: '5 çizgi, 4 aralık ve Sol (G4) referans çizgisi',
     badge: 'Porteye Giriş',
     intro:
-      'Artık klavyeyi ve 7 notayı tanıyorsunuz! Şimdi bu notaların kağıda (dizeğe) nasıl yazıldığını öğrenelim. Müzik notaları 5 yatay çizgi ve 4 aralıktan oluşan "Porte (Dizek)" üzerine yazılır. En soldaki Sol Anahtarı (𝄞) kıvrımına alttan 2. çizgiden başlar ve o çizgiye adını verir: SOL (G4).',
+      'Artık sesi, ritmi ve klavyeyi tanıyorsunuz! Şimdi bu notaların kağıda nasıl yazıldığını öğrenelim. Notalar 5 yatay çizgi ve 4 aralıktan oluşan "Porte (Dizek)" üzerine yazılır. Sol Anahtarı (𝄞) alttan 2. çizgiye adını verir: SOL (G4).',
     rules: [
-      'Çizgiler ve aralıklar her zaman AŞAĞIDAN YUKARIYA doğru sayılır (1. çizgi en alttaki çizgidir).',
-      'Nota yukarı çıktıkça ses incelir (klavyede sağa), aşağı indikçe kalınlaşır (klavyede sola).',
-      '2. çizgi üzerindeki nota her zaman SOL (G4) notasıdır — diğer tüm notaları buradan sayarak bulabilirsiniz.',
+      'Çizgiler ve aralıklar her zaman AŞAĞIDAN YUKARIYA sayılır.',
+      'Nota yukarı çıktıkça ses incelir (sağa), aşağı indikçe kalınlaşır (sola).',
+      '2. çizgi üzerindeki nota her zaman SOL (G4) notasıdır.',
     ],
     drillTitle: '2. çizgideki Sol (G4) ve komşuları Fa–Sol–La notalarını klavyede basın:',
     midis: [67, 67, 65, 67, 69, 67],
@@ -160,16 +275,16 @@ const READING_COURSE: ReadingLesson[] = [
   },
   {
     id: 'read-2-lines',
-    stepNo: 6,
-    title: '6. Çizgideki Notalar (Mi – Sol – Si – Re – Fa)',
+    phase: 'Aşama 3 · Porte & Nota Okuma',
+    stepNo: 10,
+    title: '10. Çizgideki Notalar (Mi – Sol – Si – Re – Fa)',
     subtitle: '5 yatay çizginin tam üzerine oturan notaları tanıma',
     badge: '5 Çizgi',
     intro:
       'Çizginin tam ortasından geçtiği notalara "çizgi notaları" denir. Sol anahtarında alttan üste sırasıyla: Mi – Sol – Si – Re – Fa.',
     rules: [
-      '1. Çizgi: Mi4 (E4) · 2. Çizgi: Sol4 (G4) · 3. Çizgi: Si4 (B4).',
-      '4. Çizgi: Re5 (D5) · 5. Çizgi: Fa5 (F5).',
-      'Önce "Adlar Açık" iken bir tur çalın, ardından "Adlar Gizli" yapıp sadece çizgilere bakarak çalın!',
+      '1. Çizgi: Mi4 · 2. Çizgi: Sol4 · 3. Çizgi: Si4 · 4. Çizgi: Re5 · 5. Çizgi: Fa5.',
+      'Önce "Adlar Açık", ardından "Adlar Gizli" yaparak sadece çizgilere bakıp çalın!',
     ],
     drillTitle: 'Alttan üste 5 çizgi notasını çıkıp tekrar inin:',
     midis: [64, 67, 71, 74, 77, 74, 71, 67, 64],
@@ -177,12 +292,13 @@ const READING_COURSE: ReadingLesson[] = [
   },
   {
     id: 'read-3-spaces',
-    stepNo: 7,
-    title: '7. Aralıktaki Notalar (Fa – La – Do – Mi)',
+    phase: 'Aşama 3 · Porte & Nota Okuma',
+    stepNo: 11,
+    title: '11. Aralıktaki Notalar (Fa – La – Do – Mi)',
     subtitle: 'Çizgiler arasındaki 4 boşluk (F–A–C–E kuralı)',
     badge: '4 Aralık',
     intro:
-      'İki çizginin tam arasındaki boşluğa oturan notalara "aralık notaları" denir. İngilizce harf karşılıkları alttan üste F–A–C–E (Face / Yüz) kelimesini oluşturur — ezberlemesi çok kolaydır!',
+      'İki çizginin arasındaki boşluğa oturan notalara "aralık notaları" denir. İngilizce harf karşılıkları alttan üste F–A–C–E (Face / Yüz) kelimesini oluşturur!',
     rules: [
       '1. Aralık: Fa4 (F) · 2. Aralık: La4 (A) · 3. Aralık: Do5 (C) · 4. Aralık: Mi5 (E).',
       'Çizgi ve aralık notaları merdiven gibi bir çizgi–bir aralık sırasıyla ilerler.',
@@ -193,8 +309,9 @@ const READING_COURSE: ReadingLesson[] = [
   },
   {
     id: 'read-4-scale-step',
-    stepNo: 8,
-    title: '8. Çizgi + Aralık Merdiveni (Do4 → Do5)',
+    phase: 'Aşama 3 · Porte & Nota Okuma',
+    stepNo: 12,
+    title: '12. Çizgi + Aralık Merdiveni (Do4 → Do5)',
     subtitle: 'Tüm doğal notaları kesintisiz dizekte takip etme',
     badge: 'Merdiven',
     intro:
@@ -209,16 +326,16 @@ const READING_COURSE: ReadingLesson[] = [
   },
   {
     id: 'read-5-ledgers',
-    stepNo: 9,
-    title: '9. Ek Çizgiler & Orta Do (C4)',
+    phase: 'Aşama 3 · Porte & Nota Okuma',
+    stepNo: 13,
+    title: '13. Ek Çizgiler & Orta Do (C4)',
     subtitle: 'Dizeğin altına ve üstüne taşan notaları okuma',
     badge: 'Ek Çizgiler',
     intro:
-      'Dizekteki 5 çizgiye sığmayan daha kalın veya daha ince notalar için kısa yatay çizgiler (ek çizgi) eklenir. En ünlü ek çizgili nota, 1. çizginin altında kendi çizgisiyle duran Orta Do (C4) notasıdır.',
+      '5 çizgiye sığmayan kalın veya ince notalar için kısa ek çizgiler kullanılır. En ünlü ek çizgili nota, 1. çizginin altında kendi çizgisiyle duran Orta Do (C4) notasıdır.',
     rules: [
       'Orta Do (C4): 1. çizginin altında 1 kısa ek çizgi üzerinde oturur.',
-      'Kalın La3 (A3): 2 alt ek çizgide · Kalın Fa3 (F3): SA-11’in en sol tuşu (3 alt ek çizgi).',
-      'Üst ek çizgide La5 (A5) ve iki üst ek çizgide İnce Do6 (C6) bulunur.',
+      'Kalın La3 (A3): 2 alt ek çizgide · Kalın Fa3 (F3): 3 alt ek çizgide · Üst ek çizgide La5 ve Do6.',
     ],
     drillTitle: 'Orta Do, Re4, kalın La3–Fa3 ve üst ek çizgi notalarını okuyup basın:',
     midis: [60, 62, 60, 57, 53, 60, 81, 84],
@@ -226,8 +343,9 @@ const READING_COURSE: ReadingLesson[] = [
   },
   {
     id: 'read-6-accidentals',
-    stepNo: 10,
-    title: '10. Diyez (♯) & Siyah Tuş Okuma',
+    phase: 'Aşama 3 · Porte & Nota Okuma',
+    stepNo: 14,
+    title: '14. Diyez (♯) & Siyah Tuş Okuma',
     subtitle: 'Portede ♯ işareti görünce sağdaki siyah tuşa basma',
     badge: 'Siyah Tuşlar',
     intro:
@@ -242,15 +360,15 @@ const READING_COURSE: ReadingLesson[] = [
   },
   {
     id: 'read-7-intervals',
-    stepNo: 11,
-    title: '11. Aralık (Interval) Okuma — Adım mı, Sıçrama mı?',
+    phase: 'Aşama 3 · Porte & Nota Okuma',
+    stepNo: 15,
+    title: '15. Aralık (Interval) Okuma — Adım mı, Sıçrama mı?',
     subtitle: 'Profesyoneller gibi şekil ve mesafe görerek hızlı okuma',
     badge: 'Hızlı Okuma',
     intro:
       'Hızlı nota okuyan müzisyenler her notanın adını tek tek hecelemez; bir önceki notaya göre mesafeyi (aralığı) görür: çizgiden komşu çizgiye geçmek her zaman 1 tuş atlamak (3’lü) demektir!',
     rules: [
-      '2’li (Adım): Çizgi → komşu aralık (klavyede yan tuş, örn. Do → Re).',
-      '3’lü (Sıçrama): Çizgi → sonraki çizgi (klavyede 1 beyaz tuş atla, örn. Do → Mi).',
+      '2’li (Adım): Çizgi → komşu aralık (yan tuş) · 3’lü (Sıçrama): Çizgi → sonraki çizgi (1 tuş atla).',
       '5’li (Tam Beşli): Do → Sol (arada 3 beyaz tuş) · 8’li (Oktav): Do4 → Do5.',
     ],
     drillTitle: 'Do4’ten 2’li, 3’lü, 4’lü, 5’li ve Oktav sıçramalarını porteden okuyun:',
@@ -259,12 +377,13 @@ const READING_COURSE: ReadingLesson[] = [
   },
   {
     id: 'read-8-durations',
-    stepNo: 12,
-    title: '12. Nota Süreleri, Vuruş & Canlı Metronom',
+    phase: 'Aşama 3 · Porte & Nota Okuma',
+    stepNo: 16,
+    title: '16. Nota Süreleri, Vuruş & Canlı Metronom',
     subtitle: 'İçi boş/dolu nota başları, saplar, çengeller ve tempo',
     badge: 'Ritim & Süre',
     intro:
-      'Portedeki yükseklik hangi tuşa basacağınızı, notanın şekli ise ne kadar süre tutacağınızı söyler. Aşağıdaki portede gerçek Birlik (içi boş), İkilik (içi boş saplı), Dörtlük (dolu) ve Sekizlik (çengelli) şekillerini görebilirsiniz!',
+      'Portedeki yükseklik hangi tuşa basacağınızı, notanın şekli ise ne kadar süre tutacağınızı söyler. Portede gerçek Birlik (içi boş), İkilik (içi boş saplı), Dörtlük (dolu) ve Sekizlik (çengelli) şekillerini görün!',
     rules: [
       'Birlik (𝅝) = 4 vuruş · İkilik (𝅗𝅥) = 2 vuruş · Dörtlük (♩) = 1 vuruş · Sekizlik (♪) = ½ vuruş.',
       'Üstteki Canlı Metronom’u 70–80 BPM açarak vuruşlarla uyumlu çalma alışkanlığı kazanın.',
@@ -274,17 +393,20 @@ const READING_COURSE: ReadingLesson[] = [
     durations: [4, 2, 2, 1, 1, 0.5, 0.5, 4],
     kind: 'durations',
   },
+
+  // === AŞAMA 4: DEŞİFRE & KULAK SINAVI (ADIM 17–18) ===
   {
     id: 'read-9-measure',
-    stepNo: 13,
-    title: '13. 4-Notalık Ölçü Deşifresi (Gerçek Eser Pratiği)',
+    phase: 'Aşama 4 · Deşifre & Kulak',
+    stepNo: 17,
+    title: '17. 4-Notalık Ölçü Deşifresi (Gerçek Eser Pratiği)',
     subtitle: 'Her seferinde yeni 4 notalık müzik ölçüsü üretir — sonsuz pratik!',
     badge: 'Ölçü Deşifresi',
     intro:
       'Tek tek nota okumaktan gerçek parça okumaya geçiş adımı! Sistem size her seferinde 4 notalık yeni bir ölçü üretir; 4 notayı da doğru çaldığınızda otomatik olarak bir sonraki ölçü gelir.',
     rules: [
       'Gözünüz 1. notayı çalarken 2. notaya baksın (ileri okuma / look-ahead tekniği).',
-      'İpucu kapalıyken arka arkaya 3 ölçü tamamladığınızda bu adım tamamlanmış sayılır!',
+      'Arka arkaya 3 ölçü tamamladığınızda bu adım tamamlanmış sayılır!',
     ],
     drillTitle: '4 notalık canlı ölçüyü soldan sağa kesintisiz çalın:',
     midis: [60, 62, 64, 67],
@@ -292,8 +414,9 @@ const READING_COURSE: ReadingLesson[] = [
   },
   {
     id: 'read-10-quiz',
-    stepNo: 14,
-    title: '14. Deşifre & Kulak Eğitimi Sınavı',
+    phase: 'Aşama 4 · Deşifre & Kulak',
+    stepNo: 18,
+    title: '18. Deşifre & Kulak Eğitimi Sınavı',
     subtitle: 'Gözle hızlı nota okuma + kulaktan duyarak nota bulma',
     badge: 'Final Sınavı',
     intro:
@@ -560,6 +683,49 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
     window.setTimeout(() => onPreviewNote(null), durationMs);
   };
 
+  // Interactive Acoustic Lab Demos for Phase 1 (Sound vs Noise, Pitch, Duration, Dynamics, Timbre)
+  const runDemoAction = (action: NonNullable<VisualDemoCard['demoAction']>) => {
+    const ctx = audioEngine.ensureContext();
+    const now = ctx.currentTime;
+    if (action === 'musical_tone') {
+      playNoteWithVisual(69, 750); // Pure A4 = 440 Hz
+    } else if (action === 'noise') {
+      const len = Math.floor(ctx.sampleRate * 0.55);
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * 0.25;
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.45, now);
+      g.gain.exponentialRampToValueAtTime(0.01, now + 0.55);
+      src.connect(g);
+      g.connect(ctx.destination);
+      src.start(now);
+    } else if (action === 'pitch_hl') {
+      playNoteWithVisual(53, 450);
+      window.setTimeout(() => playNoteWithVisual(77, 450), 550);
+    } else if (action === 'dur_sl') {
+      playNoteWithVisual(60, 140);
+      window.setTimeout(() => playNoteWithVisual(60, 1100), 340);
+    } else if (action === 'dyn_pf') {
+      audioEngine.noteOn(60, selectedTone, 0.14);
+      window.setTimeout(() => audioEngine.noteOff(60), 420);
+      window.setTimeout(() => {
+        audioEngine.noteOn(60, selectedTone, 0.85);
+        window.setTimeout(() => audioEngine.noteOff(60), 480);
+      }, 550);
+    } else if (action === 'timbre_cmp') {
+      // Exact same C4 note on Piano (00), Flute (23), Pipe Organ (06)
+      const piano = SA11_TONES[0];
+      const flute = SA11_TONES[23];
+      const organ = SA11_TONES[6];
+      audioEngine.playShortNote(60, piano, 420);
+      window.setTimeout(() => audioEngine.playShortNote(60, flute, 420), 520);
+      window.setTimeout(() => audioEngine.playShortNote(60, organ, 480), 1040);
+    }
+  };
+
   const playLessonDemo = (midis: number[], durs?: Array<4 | 2 | 1 | 0.5>) => {
     let accMs = 0;
     const beatMs = Math.round((60 / metroBpm) * 1000);
@@ -665,41 +831,57 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 540, overflowY: 'auto', paddingRight: 2 }}>
-            {READING_COURSE.map((step) => {
+            {READING_COURSE.map((step, idx) => {
               const isSel = step.id === currentLesson.id;
               const p = progressMap[step.id] ?? 0;
               const isDone =
                 step.kind === 'quiz' || step.kind === 'measure' ? p >= 1 : p >= step.midis.length;
+              const showPhase = idx === 0 || READING_COURSE[idx - 1].phase !== step.phase;
               return (
-                <div
-                  key={step.id}
-                  onClick={() => {
-                    setSelectedStepId(step.id);
-                    setIsDrilling(false);
-                    setMeasureActive(false);
-                    setQuizActive(false);
-                    setQuizFeedback('idle');
-                  }}
-                  style={{
-                    padding: '9px 11px',
-                    borderRadius: 8,
-                    border: `1px solid ${isSel ? 'var(--accent)' : 'var(--border)'}`,
-                    background: isSel ? 'var(--active-bg)' : '#fff',
-                    cursor: 'pointer',
-                    transition: 'all 0.14s ease',
-                  }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 3 }}>
-                    <span className="chip" style={{ fontSize: 10.5 }}>{step.badge}</span>
-                    {isDone ? (
-                      <span className="chip ok mono">✓ Tamam</span>
-                    ) : p > 0 && step.kind !== 'quiz' && step.kind !== 'measure' ? (
-                      <span className="chip accent mono">{p}/{step.midis.length}</span>
-                    ) : null}
+                <React.Fragment key={step.id}>
+                  {showPhase && (
+                    <div
+                      style={{
+                        fontSize: 10.8,
+                        fontWeight: 800,
+                        textTransform: 'uppercase',
+                        letterSpacing: 0.45,
+                        color: 'var(--accent)',
+                        padding: idx === 0 ? '2px 4px' : '10px 4px 2px',
+                      }}
+                    >
+                      {step.phase}
+                    </div>
+                  )}
+                  <div
+                    onClick={() => {
+                      setSelectedStepId(step.id);
+                      setIsDrilling(false);
+                      setMeasureActive(false);
+                      setQuizActive(false);
+                      setQuizFeedback('idle');
+                    }}
+                    style={{
+                      padding: '9px 11px',
+                      borderRadius: 8,
+                      border: `1px solid ${isSel ? 'var(--accent)' : 'var(--border)'}`,
+                      background: isSel ? 'var(--active-bg)' : '#fff',
+                      cursor: 'pointer',
+                      transition: 'all 0.14s ease',
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 3 }}>
+                      <span className="chip" style={{ fontSize: 10.5 }}>{step.badge}</span>
+                      {isDone ? (
+                        <span className="chip ok mono">✓ Tamam</span>
+                      ) : p > 0 && step.kind !== 'quiz' && step.kind !== 'measure' ? (
+                        <span className="chip accent mono">{p}/{step.midis.length}</span>
+                      ) : null}
+                    </div>
+                    <div style={{ fontWeight: 700, fontSize: 13, color: 'var(--text-h)' }}>{step.title}</div>
+                    <div style={{ fontSize: 11.6, color: 'var(--muted)' }}>{step.subtitle}</div>
                   </div>
-                  <div style={{ fontWeight: 700, fontSize: 13, color: 'var(--text-h)' }}>{step.title}</div>
-                  <div style={{ fontSize: 11.6, color: 'var(--muted)' }}>{step.subtitle}</div>
-                </div>
+                </React.Fragment>
               );
             })}
           </div>
@@ -710,10 +892,16 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 5 }}>
               <span className="chip accent">Adım {currentLesson.stepNo} / {READING_COURSE.length}</span>
+              <span className="chip ok">{currentLesson.phase}</span>
               <span className="chip">{currentLesson.badge}</span>
             </div>
             <h2 style={{ fontSize: 20, fontWeight: 800, color: 'var(--text-h)' }}>{currentLesson.title}</h2>
             <p style={{ color: 'var(--muted)', marginTop: 4 }}>{currentLesson.intro}</p>
+            {currentLesson.sourceNote && (
+              <div style={{ fontSize: 11.5, color: 'var(--accent)', marginTop: 5, fontWeight: 600 }}>
+                📚 {currentLesson.sourceNote}
+              </div>
+            )}
           </div>
 
           <div style={{ background: 'var(--side)', borderRadius: 10, padding: 14, border: '1px solid var(--border)' }}>
@@ -727,20 +915,23 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
             </ul>
           </div>
 
-          {/* Steps 1–4 Extra: Friendly Zero-Knowledge Visual Cheat-Sheet Cards */}
+          {/* Steps 1–8 Extra: Friendly Zero-Knowledge Interactive Visual & Acoustic Cards */}
           {currentLesson.visualCards && currentLesson.visualCards.length > 0 && (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(132px, 1fr))', gap: 8 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 8 }}>
               {currentLesson.visualCards.map((vc, i) => (
                 <button
                   key={i}
-                  onClick={() => vc.midi && playNoteWithVisual(vc.midi, 480)}
+                  onClick={() => {
+                    if (vc.demoAction) runDemoAction(vc.demoAction);
+                    else if (vc.midi) playNoteWithVisual(vc.midi, 480);
+                  }}
                   style={{
                     textAlign: 'center',
-                    padding: '10px 8px',
+                    padding: '11px 9px',
                     borderRadius: 10,
                     border: '1px solid var(--border)',
                     background: 'var(--panel)',
-                    cursor: vc.midi ? 'pointer' : 'default',
+                    cursor: vc.demoAction || vc.midi ? 'pointer' : 'default',
                     transition: 'all 0.14s ease',
                   }}
                 >
