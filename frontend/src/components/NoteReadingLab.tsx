@@ -201,6 +201,9 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
   const [quizFeedback, setQuizFeedback] = useState<'idle' | 'ok' | 'wrong'>('idle');
 
   const prevPlayedSetRef = useRef<Set<number>>(new Set());
+  const demoTimersRef = useRef<number[]>([]);
+  const previewTimerRef = useRef<number | null>(null);
+  const [isDemoPlaying, setIsDemoPlaying] = useState<boolean>(false);
   const selectedTone = useMemo(
     () => SA11_TONES.find((t) => t.code === selectedToneCode) ?? SA11_TONES[0],
     [selectedToneCode]
@@ -240,22 +243,29 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
       ? currentLesson.midis[drillStep]
       : null;
 
-  // Sync blue 3D keyboard hint target
+  // Sync blue 3D keyboard hint target (always visible when 3D İpucu is ON so user sees target key immediately!)
+  const previewTargetMidi =
+    isStepDrillKind && drillStep < currentLesson.midis.length
+      ? currentLesson.midis[drillStep]
+      : isStepDrillKind && currentLesson.midis.length > 0
+      ? currentLesson.midis[0]
+      : null;
+
   useEffect(() => {
-    if (viewMode !== 'course') {
+    if (viewMode !== 'course' || !show3DHint) {
       onSetSightTarget(null);
       return;
     }
     if (currentLesson.kind === 'quiz') {
-      onSetSightTarget(quizActive && show3DHint && examMode === 'sight' ? quizTargetMidi : null);
+      onSetSightTarget(quizActive && examMode === 'sight' ? quizTargetMidi : null);
     } else if (currentLesson.kind === 'measure') {
-      const mTarget = measureActive && measureIdx < measureNotes.length ? measureNotes[measureIdx] : null;
-      onSetSightTarget(mTarget !== null && show3DHint ? mTarget : null);
+      const mTarget = measureIdx < measureNotes.length ? measureNotes[measureIdx] : measureNotes[0] ?? null;
+      onSetSightTarget(mTarget);
     } else {
-      onSetSightTarget(currentDrillTarget !== null && show3DHint ? currentDrillTarget : null);
+      onSetSightTarget(currentDrillTarget ?? previewTargetMidi);
     }
     return () => onSetSightTarget(null);
-  }, [viewMode, currentLesson.kind, quizActive, show3DHint, examMode, quizTargetMidi, measureActive, measureIdx, measureNotes, currentDrillTarget]);
+  }, [viewMode, currentLesson.kind, quizActive, show3DHint, examMode, quizTargetMidi, measureIdx, measureNotes, currentDrillTarget, previewTargetMidi]);
 
   // Auto-play sound on new Ear Training target
   useEffect(() => {
@@ -349,10 +359,38 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
     [progressMap]
   );
 
+  const stopLessonDemo = () => {
+    for (const id of demoTimersRef.current) {
+      window.clearTimeout(id);
+    }
+    demoTimersRef.current = [];
+    if (previewTimerRef.current !== null) {
+      window.clearTimeout(previewTimerRef.current);
+      previewTimerRef.current = null;
+    }
+    onPreviewNote(null);
+    setIsDemoPlaying(false);
+  };
+
+  // Cleanup any running demo timers on unmount
+  useEffect(() => {
+    return () => {
+      for (const id of demoTimersRef.current) window.clearTimeout(id);
+      if (previewTimerRef.current !== null) window.clearTimeout(previewTimerRef.current);
+    };
+  }, []);
+
   const playNoteWithVisual = (midi: number, durationMs = 420) => {
+    if (previewTimerRef.current !== null) {
+      window.clearTimeout(previewTimerRef.current);
+      previewTimerRef.current = null;
+    }
     audioEngine.playShortNote(midi, selectedTone, durationMs);
     onPreviewNote(midi);
-    window.setTimeout(() => onPreviewNote(null), durationMs);
+    previewTimerRef.current = window.setTimeout(() => {
+      previewTimerRef.current = null;
+      onPreviewNote(null);
+    }, durationMs);
   };
 
   const runDemoAction = (action: NonNullable<VisualDemoCard['demoAction']>) => {
@@ -394,17 +432,33 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
   };
 
   const playLessonDemo = (midis: number[], durs?: Array<4 | 2 | 1 | 0.5>) => {
+    // If already playing, clicking again cleanly stops instead of stacking overlapping notes!
+    if (isDemoPlaying) {
+      stopLessonDemo();
+      return;
+    }
+    stopLessonDemo();
+    if (midis.length === 0) return;
+
+    setIsDemoPlaying(true);
     let accMs = 0;
     const beatMs = Math.round((60 / metroBpm) * 1000);
     midis.forEach((m, i) => {
       const noteDur = Math.round((durs?.[i] ?? 1) * beatMs * 0.85);
       const startAt = accMs;
-      window.setTimeout(() => playNoteWithVisual(m, Math.max(150, noteDur)), startAt);
+      const tid = window.setTimeout(() => playNoteWithVisual(m, Math.max(150, noteDur)), startAt);
+      demoTimersRef.current.push(tid);
       accMs += Math.round((durs?.[i] ?? 1) * beatMs);
     });
+    const endTid = window.setTimeout(() => {
+      demoTimersRef.current = [];
+      setIsDemoPlaying(false);
+    }, accMs + 80);
+    demoTimersRef.current.push(endTid);
   };
 
   const selectLesson = (stepId: string) => {
+    stopLessonDemo();
     setSelectedStepId(stepId);
     setIsDrilling(false);
     setMeasureActive(false);
@@ -454,7 +508,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
               className={`seg-btn ${viewMode === 'course' ? 'active' : ''}`}
               onClick={() => setViewMode('course')}
             >
-              <GraduationCap size={14} /> Müfredat ({completedSteps}/{ACADEMIC_CURRICULUM.length})
+              <GraduationCap size={14} /> Müfredat ({currentLesson.stepNo}/{ACADEMIC_CURRICULUM.length})
             </button>
             <button
               className={`seg-btn ${viewMode === 'library' ? 'active' : ''}`}
@@ -511,8 +565,9 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
             <button
               className={`btn btn-sm ${showRoadmap ? 'btn-primary' : ''}`}
               onClick={() => setShowRoadmap((v) => !v)}
+              title={`Tamamlanan ders sayısı: ${completedSteps} / ${ACADEMIC_CURRICULUM.length}`}
             >
-              <ListChecks size={13} /> Harita
+              <ListChecks size={13} /> Harita ({completedSteps}/{ACADEMIC_CURRICULUM.length})
             </button>
           )}
 
@@ -1116,15 +1171,27 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
                             {showNames ? 'Adlar Açık' : 'Adlar Gizli'}
                           </button>
                         )}
-                        <button className="btn btn-sm" onClick={() => setShow3DHint((v) => !v)}>
+                        <button
+                          className={`btn btn-sm ${show3DHint ? 'btn-ok' : ''}`}
+                          onClick={() => {
+                            const next = !show3DHint;
+                            setShow3DHint(next);
+                            if (next && onEnsureKeyboardVisible) onEnsureKeyboardVisible();
+                          }}
+                        >
+                          {show3DHint ? <Eye size={13} /> : <EyeOff size={13} />}
                           {show3DHint ? '3D İpucu Açık' : '3D İpucu Kapalı'}
                         </button>
-                        <button className="btn btn-sm" onClick={() => playLessonDemo(currentLesson.midis, currentLesson.durations)}>
-                          <Play size={13} /> Önce Dinle
+                        <button
+                          className={`btn btn-sm ${isDemoPlaying ? 'btn-danger' : ''}`}
+                          onClick={() => playLessonDemo(currentLesson.midis, currentLesson.durations)}
+                        >
+                          {isDemoPlaying ? <><Square size={12} /> Dinlemeyi Durdur</> : <><Play size={13} /> Önce Dinle</>}
                         </button>
                         <button
                           className={`btn btn-sm ${isDrilling ? 'btn-danger' : 'btn-primary'}`}
                           onClick={() => {
+                            stopLessonDemo();
                             if (!isDrilling && onEnsureKeyboardVisible) onEnsureKeyboardVisible();
                             if (drillFinished) onUpdateStepProgress(currentLesson.id, 0);
                             setIsDrilling((v) => !v);
@@ -1265,8 +1332,11 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
                         >
                           <RefreshCw size={13} /> Yeni Ölçü
                         </button>
-                        <button className="btn btn-sm" onClick={() => playLessonDemo(measureNotes)}>
-                          <Play size={13} /> Dinle
+                        <button
+                          className={`btn btn-sm ${isDemoPlaying ? 'btn-danger' : ''}`}
+                          onClick={() => playLessonDemo(measureNotes)}
+                        >
+                          {isDemoPlaying ? <><Square size={12} /> Durdur</> : <><Play size={13} /> Dinle</>}
                         </button>
                       </div>
                       <span className="chip ok mono">Tamamlanan Ölçü: {measuresDone}</span>
