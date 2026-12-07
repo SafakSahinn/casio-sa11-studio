@@ -165,32 +165,42 @@ export const EducationPanel: React.FC<EducationPanelProps> = ({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      {/* Sub-navigation bar */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+      {/* Clean Unified Sub-Navigation Bar (matches Temel Eğitim segmented aesthetic) */}
+      <div
+        className="card"
+        style={{
+          padding: '10px 14px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: 10,
+        }}
+      >
+        <div className="segmented-control" style={{ flexWrap: 'wrap' }}>
           <button
-            className={`btn ${subTab === 'theory' ? 'btn-primary' : ''}`}
+            className={`seg-btn ${subTab === 'theory' ? 'active' : ''}`}
             onClick={() => switchSubTab('theory')}
           >
-            <BookOpen size={15} /> Aşamalı Klavye Dersleri ({MUSIC_LESSONS.length} Ders)
+            <BookOpen size={14} /> Dersler ({MUSIC_LESSONS.length})
           </button>
           <button
-            className={`btn ${subTab === 'songs' ? 'btn-primary' : ''}`}
+            className={`seg-btn ${subTab === 'songs' ? 'active' : ''}`}
             onClick={() => switchSubTab('songs')}
           >
-            <Award size={15} /> Meşhur Eserler ({FAMOUS_SONGS.length} Şarkı)
+            <Award size={14} /> Eserler ({FAMOUS_SONGS.length})
           </button>
           <button
-            className={`btn ${subTab === 'coach' ? 'btn-primary' : ''}`}
+            className={`seg-btn ${subTab === 'coach' ? 'active' : ''}`}
             onClick={() => switchSubTab('coach')}
           >
-            <Flame size={15} /> Günlük Çalışma & Akor/Gam
+            <Flame size={14} /> Günlük Çalışma
           </button>
           <button
-            className={`btn ${subTab === 'tones' ? 'btn-primary' : ''}`}
+            className={`seg-btn ${subTab === 'tones' ? 'active' : ''}`}
             onClick={() => switchSubTab('tones')}
           >
-            <Music size={15} /> 100 Ton (00–99)
+            <Music size={14} /> 100 Ton
           </button>
         </div>
 

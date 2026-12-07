@@ -644,7 +644,7 @@ export function App() {
           {activeTab === 'maker' && (
             <MusicMakerPanel
               selectedToneCode={selectedToneCode}
-              lastDetectedMidi={detectedMidi}
+              userPlayedMidis={userPlayedMidis}
               takes={takes}
               onSequencerStepNote={setSeqMidiNote}
             />

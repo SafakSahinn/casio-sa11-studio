@@ -6,7 +6,7 @@ import { Disc3, Download, Play, Plus, Square, Trash2 } from 'lucide-react';
 
 interface MusicMakerPanelProps {
   selectedToneCode: string;
-  lastDetectedMidi: number | null;
+  userPlayedMidis: number[];
   takes: RecordedTake[];
   onSequencerStepNote: (midi: number | null) => void;
 }
@@ -33,7 +33,7 @@ const DEFAULT_MELODY: Array<number | null> = [
 
 export const MusicMakerPanel: React.FC<MusicMakerPanelProps> = ({
   selectedToneCode,
-  lastDetectedMidi,
+  userPlayedMidis,
   takes,
   onSequencerStepNote,
 }) => {
@@ -46,6 +46,7 @@ export const MusicMakerPanel: React.FC<MusicMakerPanelProps> = ({
   const [exporting, setExporting] = useState(false);
 
   const stepRef = useRef(0);
+  const prevCapturedRef = useRef<Set<number>>(new Set());
   const drumsRef = useRef(drums);
   const melodyRef = useRef(melody);
   const toneRef = useRef(selectedToneCode);
@@ -54,17 +55,22 @@ export const MusicMakerPanel: React.FC<MusicMakerPanelProps> = ({
   melodyRef.current = melody;
   toneRef.current = selectedToneCode;
 
-  // When liveCaptureStep is armed and user hits a key on Casio SA-11, record it into that step!
+  // Record any newly pressed key (real Casio SA-11 Line-In OR 3D virtual/PC keyboard!) into the armed step
   useEffect(() => {
-    if (liveCaptureStep !== null && lastDetectedMidi !== null) {
+    const prevSet = prevCapturedRef.current;
+    const newlyPressed = userPlayedMidis.filter((m) => !prevSet.has(m));
+    prevCapturedRef.current = new Set(userPlayedMidis);
+
+    if (liveCaptureStep !== null && newlyPressed.length > 0) {
+      const noteToStore = newlyPressed[0];
       setMelody((prev) => {
         const next = [...prev];
-        next[liveCaptureStep] = lastDetectedMidi;
+        next[liveCaptureStep] = noteToStore;
         return next;
       });
       setLiveCaptureStep((prev) => (prev !== null ? (prev + 1) % 16 : null));
     }
-  }, [lastDetectedMidi]);
+  }, [userPlayedMidis, liveCaptureStep]);
 
   useEffect(() => {
     if (!isPlaying) {
@@ -324,14 +330,34 @@ export const MusicMakerPanel: React.FC<MusicMakerPanelProps> = ({
 
       {/* 16-Step Melody Track */}
       <div className="card">
-        <div className="card-header">
+        <div className="card-header" style={{ flexWrap: 'wrap' }}>
           <span className="card-title">Melodi Kanalı (Aktif SA-11 Tonu: #{selectedToneCode})</span>
-          <button
-            className="btn btn-sm"
-            onClick={() => setMelody(Array(16).fill(null))}
-          >
-            <Trash2 size={13} /> Melodiyi Temizle
-          </button>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+            <button
+              className="btn btn-sm"
+              onClick={() => setMelody([60, null, 64, null, 67, null, 72, null, 71, null, 67, null, 64, null, 62, null])}
+            >
+              Do Majör Arpej
+            </button>
+            <button
+              className="btn btn-sm"
+              onClick={() => setMelody([60, null, 64, 67, 67, null, 71, 74, 69, null, 72, 76, 65, null, 69, 72])}
+            >
+              Pop 4-Akor (C–G–Am–F)
+            </button>
+            <button
+              className="btn btn-sm"
+              onClick={() => setMelody([69, null, 72, null, 76, null, 74, 72, 71, null, 68, null, 69, null, null, null])}
+            >
+              La Minör Sinematik
+            </button>
+            <button
+              className="btn btn-sm"
+              onClick={() => setMelody(Array(16).fill(null))}
+            >
+              <Trash2 size={13} /> Temizle
+            </button>
+          </div>
         </div>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(16, minmax(42px, 1fr))', gap: 5, overflowX: 'auto' }}>
