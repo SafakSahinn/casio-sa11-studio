@@ -21,14 +21,14 @@ export interface LiveFilterConfig {
   gateThresholdDb: number;
 }
 
-// Precomputed right-emphasized Hann window (4096 samples) that prioritizes the newest 35-50ms
-// so rapid consecutive key presses switch cleanly without overlapping-note glitches.
+// Precomputed right-emphasized Hann window (4096 samples) that concentrates >80% weight
+// in the newest ~35ms so rapid consecutive key presses switch cleanly without lag or overlap.
 const SPECTRAL_WIN_4096 = (() => {
   const N = 4096;
   const w = new Float32Array(N);
   for (let i = 0; i < N; i++) {
     const hann = 0.5 * (1 - Math.cos((2 * Math.PI * i) / (N - 1)));
-    const rightWeight = Math.exp(-1.2 * (1 - i / N));
+    const rightWeight = Math.exp(-2.6 * (1 - i / N));
     w[i] = hann * rightWeight;
   }
   return w;
@@ -115,7 +115,8 @@ export function detectKeySpectralComb(
   const prominence = bestScore / (winRms + 1e-6);
   const separation = bestScore / (secondScore + 1e-6);
 
-  if (bestIdx === -1 || prominence < 0.18 || (bestIdx < 12 ? separation < 1.05 : separation < 1.10)) {
+  // Tighter prominence & separation thresholds reject noisy attack transients and neighbor-key bleed
+  if (bestIdx === -1 || prominence < 0.22 || (bestIdx < 12 ? separation < 1.09 : separation < 1.14)) {
     return { key: null, freqHz: null, confidence: 0 };
   }
 

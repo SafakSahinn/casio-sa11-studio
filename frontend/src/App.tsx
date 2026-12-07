@@ -157,13 +157,19 @@ export function App() {
     void refreshDevices();
   }, []);
 
-  // Real-time Pitch Detection loop (~30 FPS) when Line-In is connected
+  // Real-time Pitch Detection loop (50 Hz) with 2-frame onset/release hysteresis
+  // Eliminates 1-frame attack-transient wrong-key glitches while keeping ~40ms snappy response!
   useEffect(() => {
     if (!isLineInConnected) {
       setDetectedMidi(null);
       setRmsLevelPct(0);
       return;
     }
+    let pendingMidi: number | null = null;
+    let pendingCount = 0;
+    let silentCount = 0;
+    let stableMidi: number | null = null;
+
     const timer = window.setInterval(() => {
       const reading = audioEngine.analyzeLivePitch(octaveShift, tuningCents, isCalibrating);
       const pct = Math.max(0, Math.min(100, ((reading.rmsDb + 60) / 60) * 100));
@@ -205,14 +211,40 @@ export function App() {
       }
 
       if (reading.key && reading.freqHz) {
-        setDetectedMidi(reading.key.midi);
-        setDetectedNoteLabel(`${reading.key.note} (${reading.key.solfege.replace(/\d/, '')})`);
-        setDetectedFreqHz(reading.freqHz);
-        setDetectedCents(reading.cents);
+        silentCount = 0;
+        const m = reading.key.midi;
+        if (m === stableMidi) {
+          pendingMidi = null;
+          pendingCount = 0;
+          setDetectedFreqHz(reading.freqHz);
+          setDetectedCents(reading.cents);
+        } else if (m === pendingMidi) {
+          pendingCount += 1;
+          // Confirm new key after 2 consecutive agreeing frames (~40ms)
+          if (pendingCount >= 2) {
+            stableMidi = m;
+            pendingMidi = null;
+            pendingCount = 0;
+            setDetectedMidi(m);
+            setDetectedNoteLabel(`${reading.key.note} (${reading.key.solfege.replace(/\d/, '')})`);
+            setDetectedFreqHz(reading.freqHz);
+            setDetectedCents(reading.cents);
+          }
+        } else {
+          pendingMidi = m;
+          pendingCount = 1;
+        }
       } else {
-        setDetectedMidi(null);
+        pendingMidi = null;
+        pendingCount = 0;
+        silentCount += 1;
+        // Require 2 consecutive silent frames (~40ms) before releasing to prevent micro-dropout re-triggers
+        if (silentCount >= 2 && stableMidi !== null) {
+          stableMidi = null;
+          setDetectedMidi(null);
+        }
       }
-    }, 25);
+    }, 20);
 
     return () => window.clearInterval(timer);
   }, [isLineInConnected, octaveShift, tuningCents, isCalibrating]);

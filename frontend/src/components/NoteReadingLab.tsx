@@ -200,7 +200,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
   const [wrongCount, setWrongCount] = useState(0);
   const [quizFeedback, setQuizFeedback] = useState<'idle' | 'ok' | 'wrong'>('idle');
 
-  const lastCheckedRef = useRef<number | null>(null);
+  const prevPlayedSetRef = useRef<Set<number>>(new Set());
   const selectedTone = useMemo(
     () => SA11_TONES.find((t) => t.code === selectedToneCode) ?? SA11_TONES[0],
     [selectedToneCode]
@@ -264,19 +264,19 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
     }
   }, [viewMode, quizTargetMidi, quizActive, examMode, currentLesson.kind]);
 
-  // Evaluate user key presses
+  // Evaluate user key presses using exact new key-on edge detection (handles overlapping keys & repeated notes!)
   useEffect(() => {
-    if (viewMode !== 'course' || userPlayedMidis.length === 0) {
-      lastCheckedRef.current = null;
+    const prevSet = prevPlayedSetRef.current;
+    const newlyPressed = userPlayedMidis.filter((m) => !prevSet.has(m));
+    prevPlayedSetRef.current = new Set(userPlayedMidis);
+
+    if (viewMode !== 'course' || newlyPressed.length === 0) {
       return;
     }
-    const played = userPlayedMidis[0];
-    if (lastCheckedRef.current === played) return;
 
     if (isStepDrillKind) {
       if (!isDrilling || currentDrillTarget === null) return;
-      if (played === currentDrillTarget) {
-        lastCheckedRef.current = played;
+      if (newlyPressed.includes(currentDrillTarget)) {
         onUpdateStepProgress(currentLesson.id, drillStep + 1);
       }
       return;
@@ -284,8 +284,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
 
     if (currentLesson.kind === 'measure') {
       if (!measureActive || measureIdx >= measureNotes.length) return;
-      if (played === measureNotes[measureIdx]) {
-        lastCheckedRef.current = played;
+      if (newlyPressed.includes(measureNotes[measureIdx])) {
         const nextIdx = measureIdx + 1;
         setMeasureIdx(nextIdx);
         if (nextIdx >= measureNotes.length) {
@@ -301,9 +300,8 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
       return;
     }
 
-    if (!quizActive) return;
-    lastCheckedRef.current = played;
-    if (played === quizTargetMidi) {
+    if (!quizActive || quizFeedback === 'ok') return;
+    if (newlyPressed.includes(quizTargetMidi)) {
       setQuizFeedback('ok');
       setCorrectCount((c) => c + 1);
       setStreak((s) => {
@@ -336,6 +334,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
     measureLevel,
     measuresDone,
     quizActive,
+    quizFeedback,
     quizTargetMidi,
     level,
   ]);

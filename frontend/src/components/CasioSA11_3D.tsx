@@ -568,8 +568,14 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = ({
       }
 
       if (typeof hit.userData.midi === 'number') {
+        ev.stopPropagation();
         const midi = hit.userData.midi as number;
         controls.enabled = false;
+        // Release any previously held mouse key before pressing the new one
+        if (pressedMouseMidiRef.current !== null && pressedMouseMidiRef.current !== midi) {
+          const prev = SA11_KEYS.find((x) => x.midi === pressedMouseMidiRef.current);
+          if (prev) callbacksRef.current.onVirtualKeyRelease(prev);
+        }
         pressedMouseMidiRef.current = midi;
         const found = SA11_KEYS.find((x) => x.midi === midi);
         if (found) callbacksRef.current.onVirtualKeyPress(found);
@@ -587,6 +593,8 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = ({
 
     renderer.domElement.addEventListener('pointerdown', onPointerDown);
     window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', onPointerUp);
+    window.addEventListener('blur', onPointerUp);
 
     // Resize observer
     const ro = new ResizeObserver(() => {
@@ -650,6 +658,8 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = ({
       ro.disconnect();
       renderer.domElement.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerUp);
+      window.removeEventListener('blur', onPointerUp);
       controls.dispose();
       renderer.dispose();
       if (renderer.domElement.parentNode === el) {
