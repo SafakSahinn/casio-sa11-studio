@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { SA11_KEYS, SA11_TONES, SA11Key } from '../data/sa11Data';
-import { ChevronDown, ChevronUp, Crosshair, Eye, Maximize2, Minimize2, Pin, PinOff, RotateCcw, Tag, Volume2 } from 'lucide-react';
+import { ChevronDown, ChevronUp, Crosshair, Eye, Maximize2, Minimize2, Pin, PinOff, RotateCcw, SlidersHorizontal, Tag, Volume2 } from 'lucide-react';
 
 interface CasioSA11_3DProps {
   activeMidiNotes: number[];       // Notes currently pressed (real keyboard audio OR virtual click) -> RED!
@@ -189,7 +189,8 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = ({
   const [camPreset, setCamPreset] = useState<CameraPreset>('iso');
   const [isPinned, setIsPinned] = useState<boolean>(true);
   const [isHidden, setIsHidden] = useState<boolean>(false);
-  const [stageHeight, setStageHeight] = useState<number>(230);
+  const [showStageSettings, setShowStageSettings] = useState<boolean>(false);
+  const [stageHeight, setStageHeight] = useState<number>(215);
   const [isResizing, setIsResizing] = useState<boolean>(false);
 
   const handleResizeStart = (ev: React.PointerEvent<HTMLDivElement>) => {
@@ -683,127 +684,123 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = ({
       }
     >
       <div className="stage-toolbar">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <span style={{ fontWeight: 700, fontSize: 13.5, color: 'var(--text-h)' }}>
-            Casio SA-11 — 3D
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <span style={{ fontWeight: 750, fontSize: 13.5, color: 'var(--text-h)', letterSpacing: '-0.2px' }}>
+            Casio SA-11
           </span>
-          <button
-            className={`btn btn-sm ${isPinned ? 'btn-primary' : ''}`}
-            onClick={() => setIsPinned((p) => !p)}
-            title={isPinned ? 'Klavyeyi üstten çöz (sayfayla birlikte kaydır)' : 'Klavyeyi üstte sabit tut (aşağı inerken hep görünsün)'}
-          >
-            {isPinned ? <Pin size={13} /> : <PinOff size={13} />}
-            {isPinned ? 'Sabit' : 'Sabitle'}
-          </button>
-          <button
-            className="btn btn-sm"
-            onClick={() => {
-              if (isHidden) {
-                setIsHidden(false);
-              } else {
-                setStageHeight((h) => (h < 300 ? 360 : 230));
-              }
-            }}
-            title="Klavye boyutunu değiştir (veya alt kenardan sürükleyerek ayarlayın)"
-          >
-            {isHidden ? (
-              <><ChevronDown size={13} /> Göster</>
-            ) : stageHeight < 300 ? (
-              <><Maximize2 size={12} /> Büyüt</>
-            ) : (
-              <><Minimize2 size={12} /> Küçült</>
-            )}
-          </button>
-          {!isHidden && (
-            <button
-              className="btn btn-sm"
-              onClick={() => setIsHidden(true)}
-              title="3D klavyeyi geçici olarak gizle"
-            >
-              <ChevronUp size={13} /> Gizle
-            </button>
-          )}
-          <select
-            className="select mono"
-            style={{ width: 'auto', padding: '4px 8px', fontSize: 11.5 }}
-            title="Klavyenizin oktav aralığına göre seçin"
-            value={octaveShift}
-            onChange={(e) => onOctaveShiftChange(Number(e.target.value))}
-          >
-            <option value={-1}>Oktav: -1 (F2–C5)</option>
-            <option value={0}>Oktav: Normal (F3–C6)</option>
-            <option value={1}>Oktav: +1 (F4–C7)</option>
-          </select>
-          <button
-            className={`btn btn-sm ${isCalibrating ? 'btn-danger' : ''}`}
-            disabled={!isLineInConnected}
-            title={
-              isLineInConnected
-                ? 'Klavyenizdeki en sol beyaz tuşa (Fa) 1 saniye basılı tutarak oktav ve akordu kararlı şekilde eşleştirin'
-                : 'Önce Line-In bağlantısını başlatın'
-            }
-            onClick={onStartCalibration}
-          >
-            <Crosshair size={13} />
-            {isCalibrating
-              ? `En Sol Tuşa (Fa) Basılı Tutun (${calibrationProgress}/10)`
-              : 'Otomatik Kalibre Et'}
-          </button>
-          {tuningCents !== 0 && (
-            <button
-              className="btn btn-sm"
-              title="Kalibrasyonu sıfırla"
-              onClick={() => onOctaveShiftChange(0)}
-            >
-              Akort: {tuningCents > 0 ? `+${tuningCents}` : tuningCents}c ✕
-            </button>
-          )}
-          <span className={`chip ${isLineInConnected ? 'ok' : ''}`}>
-            {isLineInConnected ? 'Line-In Aktif' : 'Sanal Mod'}
+          <span className={`chip ${isLineInConnected ? 'ok' : ''}`} style={{ fontSize: 11 }}>
+            <span className={`dot ${isLineInConnected ? 'ok' : ''}`} style={{ width: 6, height: 6 }} />
+            {isLineInConnected ? 'Line-In Bağlı' : 'Sanal Klavye'}
           </span>
+          {isCalibrating && (
+            <span className="chip danger mono" style={{ fontSize: 11 }}>
+              En Sol Tuşa (Fa) Basılı Tut ({calibrationProgress}/10)
+            </span>
+          )}
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
           <button
             className={`btn btn-sm ${showKeyLabels ? 'btn-primary' : ''}`}
             onClick={onToggleKeyLabels}
-            title="3D tuşların üstündeki Do-Re-Mi / C-D-E nota etiketlerini aç/kapa"
+            title="Tuşların üstündeki Do-Re-Mi etiketlerini aç/kapa"
           >
-            <Tag size={13} /> Nota İsimleri
+            <Tag size={13} /> Nota Adları
           </button>
           <button
-            className={`btn btn-sm ${camPreset === 'iso' ? 'btn-primary' : ''}`}
-            onClick={() => applyCameraPreset('iso')}
+            className={`btn btn-sm ${isPinned ? 'btn-primary' : ''}`}
+            onClick={() => setIsPinned((p) => !p)}
+            title={isPinned ? 'Klavyeyi üstten çöz' : 'Klavyeyi üstte sabit tut'}
           >
-            <Eye size={13} /> Perspektif
-          </button>
-          <button
-            className={`btn btn-sm ${camPreset === 'front' ? 'btn-primary' : ''}`}
-            onClick={() => applyCameraPreset('front')}
-          >
-            Ön
-          </button>
-          <button
-            className={`btn btn-sm ${camPreset === 'top' ? 'btn-primary' : ''}`}
-            onClick={() => applyCameraPreset('top')}
-          >
-            Üstten
-          </button>
-          <button
-            className={`btn btn-sm ${camPreset === 'back' ? 'btn-primary' : ''}`}
-            onClick={() => applyCameraPreset('back')}
-          >
-            Arka (Output)
+            {isPinned ? <Pin size={13} /> : <PinOff size={13} />}
+            {isPinned ? 'Sabit' : 'Sabitle'}
           </button>
           <button
             className="btn btn-sm"
-            onClick={() => applyCameraPreset('iso')}
-            title="Kamerayı Sıfırla"
+            onClick={() => setIsHidden((h) => !h)}
+            title={isHidden ? '3D klavyeyi göster' : '3D klavyeyi gizle'}
           >
-            <RotateCcw size={13} />
+            {isHidden ? <><ChevronDown size={13} /> Göster</> : <><ChevronUp size={13} /> Gizle</>}
+          </button>
+          <button
+            className={`btn btn-sm ${showStageSettings ? 'btn-primary' : ''}`}
+            onClick={() => setShowStageSettings((v) => !v)}
+            title="Kamera açıları, oktav ve kalibrasyon ayarları"
+          >
+            <SlidersHorizontal size={13} /> Ayarlar
           </button>
         </div>
       </div>
+
+      {/* Clean Collapsible Secondary Hardware & Camera Bar */}
+      {showStageSettings && (
+        <div
+          style={{
+            padding: '8px 16px',
+            borderBottom: '1px solid var(--border)',
+            background: 'var(--side)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: 8,
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+            <button
+              className="btn btn-sm"
+              onClick={() => {
+                setIsHidden(false);
+                setStageHeight((h) => (h < 300 ? 350 : 215));
+              }}
+            >
+              {stageHeight < 300 ? <><Maximize2 size={12} /> Büyüt</> : <><Minimize2 size={12} /> Küçült</>}
+            </button>
+            <select
+              className="select mono"
+              style={{ width: 'auto', padding: '4px 8px', fontSize: 11.5 }}
+              value={octaveShift}
+              onChange={(e) => onOctaveShiftChange(Number(e.target.value))}
+            >
+              <option value={-1}>Oktav: -1 (F2–C5)</option>
+              <option value={0}>Oktav: Normal (F3–C6)</option>
+              <option value={1}>Oktav: +1 (F4–C7)</option>
+            </select>
+            <button
+              className={`btn btn-sm ${isCalibrating ? 'btn-danger' : ''}`}
+              disabled={!isLineInConnected}
+              onClick={onStartCalibration}
+              title={isLineInConnected ? 'En sol beyaz tuşa (Fa) 1 sn basılı tutup kalibre edin' : 'Önce Line-In bağlayın'}
+            >
+              <Crosshair size={13} /> {isCalibrating ? `Kalibre (${calibrationProgress}/10)` : 'Otomatik Kalibre'}
+            </button>
+            {tuningCents !== 0 && (
+              <button className="btn btn-sm" onClick={() => onOctaveShiftChange(0)}>
+                Akort: {tuningCents > 0 ? `+${tuningCents}` : tuningCents}c ✕
+              </button>
+            )}
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
+            <span style={{ fontSize: 11.5, color: 'var(--muted)', marginRight: 2 }}>Kamera:</span>
+            <button className={`btn btn-sm ${camPreset === 'iso' ? 'btn-primary' : ''}`} onClick={() => applyCameraPreset('iso')}>
+              <Eye size={12} /> Perspektif
+            </button>
+            <button className={`btn btn-sm ${camPreset === 'front' ? 'btn-primary' : ''}`} onClick={() => applyCameraPreset('front')}>
+              Ön
+            </button>
+            <button className={`btn btn-sm ${camPreset === 'top' ? 'btn-primary' : ''}`} onClick={() => applyCameraPreset('top')}>
+              Üstten
+            </button>
+            <button className={`btn btn-sm ${camPreset === 'back' ? 'btn-primary' : ''}`} onClick={() => applyCameraPreset('back')}>
+              Arka
+            </button>
+            <button className="btn btn-sm" onClick={() => applyCameraPreset('iso')} title="Kamerayı Sıfırla">
+              <RotateCcw size={12} />
+            </button>
+          </div>
+        </div>
+      )}
 
       <div
         className="stage-canvas-wrap"

@@ -435,11 +435,11 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-      {/* TOP BAR: Course vs Library + Focus Study Mode + Live Metronome */}
+      {/* UNIFIED SLEEK STUDY BAR (Replaces 2 stacked bars with 1 calm, spacious bar!) */}
       <div
         className="card"
         style={{
-          padding: '10px 16px',
+          padding: '10px 14px',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
@@ -447,73 +447,128 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
           gap: 10,
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', flex: 1, minWidth: 260 }}>
+          {/* Clean Segmented Switch */}
+          <div className="segmented-control">
+            <button
+              className={`seg-btn ${viewMode === 'course' ? 'active' : ''}`}
+              onClick={() => setViewMode('course')}
+            >
+              <GraduationCap size={14} /> Müfredat ({completedSteps}/{ACADEMIC_CURRICULUM.length})
+            </button>
+            <button
+              className={`seg-btn ${viewMode === 'library' ? 'active' : ''}`}
+              onClick={() => setViewMode('library')}
+            >
+              <BookOpen size={14} /> Kütüphane ({ACADEMIC_BOOKS.length})
+            </button>
+          </div>
+
+          {viewMode === 'course' && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flex: 1, minWidth: 220, maxWidth: 460 }}>
+              <button
+                className="btn btn-sm"
+                style={{ padding: '5px 8px' }}
+                disabled={!prevLesson}
+                onClick={() => prevLesson && selectLesson(prevLesson.id)}
+                title="Önceki Adım"
+              >
+                <ChevronLeft size={14} />
+              </button>
+
+              <select
+                className="select"
+                style={{ flex: 1, minWidth: 0, padding: '5px 9px', fontSize: 12.6, fontWeight: 600 }}
+                value={currentLesson.id}
+                onChange={(e) => selectLesson(e.target.value)}
+              >
+                {ACADEMIC_CURRICULUM.map((step) => {
+                  const p = progressMap[step.id] ?? 0;
+                  const done = step.kind === 'quiz' || step.kind === 'measure' ? p >= 1 : p >= step.midis.length;
+                  return (
+                    <option key={step.id} value={step.id}>
+                      {done ? '✓ ' : ''}{step.title}
+                    </option>
+                  );
+                })}
+              </select>
+
+              <button
+                className="btn btn-sm btn-primary"
+                style={{ padding: '5px 8px' }}
+                disabled={!nextLesson}
+                onClick={() => nextLesson && selectLesson(nextLesson.id)}
+                title="Sonraki Adım"
+              >
+                <ChevronRight size={14} />
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap' }}>
+          {viewMode === 'course' && (
+            <button
+              className={`btn btn-sm ${showRoadmap ? 'btn-primary' : ''}`}
+              onClick={() => setShowRoadmap((v) => !v)}
+            >
+              <ListChecks size={13} /> Harita
+            </button>
+          )}
+
           <button
-            className={`btn btn-sm ${viewMode === 'course' ? 'btn-primary' : ''}`}
-            onClick={() => setViewMode('course')}
+            className={`btn btn-sm ${metroOn ? 'btn-danger' : ''}`}
+            onClick={() => setMetroOn((v) => !v)}
           >
-            <GraduationCap size={14} /> {ACADEMIC_CURRICULUM.length} Adımlı Müfredat
+            {metroOn ? <><Square size={11} /> {metroBpm} BPM</> : <><Gauge size={13} /> Metronom</>}
           </button>
-          <button
-            className={`btn btn-sm ${viewMode === 'library' ? 'btn-primary' : ''}`}
-            onClick={() => setViewMode('library')}
-          >
-            <BookOpen size={14} /> Kaynak Kütüphanesi ({ACADEMIC_BOOKS.length} PDF)
-          </button>
+
+          {metroOn && (
+            <>
+              <input
+                type="range"
+                min={50}
+                max={140}
+                step={2}
+                value={metroBpm}
+                onChange={(e) => setMetroBpm(Number(e.target.value))}
+                style={{ width: 76 }}
+              />
+              <div style={{ display: 'flex', gap: 3 }}>
+                {[1, 2, 3, 4].map((b) => (
+                  <span
+                    key={b}
+                    className="mono"
+                    style={{
+                      width: 20,
+                      height: 20,
+                      borderRadius: '50%',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      fontSize: 10.5,
+                      fontWeight: 700,
+                      border: '1px solid var(--border)',
+                      background: metroBeat === b ? (b === 1 ? 'var(--danger)' : 'var(--accent)') : 'var(--side)',
+                      color: metroBeat === b ? '#fff' : 'var(--muted)',
+                    }}
+                  >
+                    {b}
+                  </span>
+                ))}
+              </div>
+            </>
+          )}
+
           {onToggleFocusStudyMode && (
             <button
               className={`btn btn-sm ${focusStudyMode ? 'btn-ok' : ''}`}
               onClick={onToggleFocusStudyMode}
               title="Yan menüyü ve 3D klavyeyi gizleyerek tüm ekranı ders çalışmaya ayırır"
             >
-              {focusStudyMode ? <><Minimize2 size={13} /> Klavyeyi & Menüyü Göster</> : <><Maximize2 size={13} /> Tam Ekran Çalışma Modu</>}
+              {focusStudyMode ? <><Minimize2 size={13} /> Klavyeyi Göster</> : <><Maximize2 size={13} /> Tam Ekran</>}
             </button>
           )}
-        </div>
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: 9, flexWrap: 'wrap' }}>
-          <button
-            className={`btn btn-sm ${metroOn ? 'btn-danger' : ''}`}
-            onClick={() => setMetroOn((v) => !v)}
-          >
-            {metroOn ? <><Square size={12} /> Durdur</> : <><Gauge size={13} /> Metronom</>}
-          </button>
-          <input
-            type="range"
-            min={50}
-            max={140}
-            step={2}
-            value={metroBpm}
-            onChange={(e) => setMetroBpm(Number(e.target.value))}
-            style={{ width: 84 }}
-          />
-          <span className="chip mono">{metroBpm} BPM</span>
-          <div style={{ display: 'flex', gap: 4 }}>
-            {[1, 2, 3, 4].map((b) => (
-              <span
-                key={b}
-                className="mono"
-                style={{
-                  width: 21,
-                  height: 21,
-                  borderRadius: '50%',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontSize: 11,
-                  fontWeight: 700,
-                  border: '1px solid var(--border)',
-                  background: metroBeat === b ? (b === 1 ? 'var(--danger)' : 'var(--accent)') : 'var(--side)',
-                  color: metroBeat === b ? '#fff' : 'var(--muted)',
-                }}
-              >
-                {b}
-              </span>
-            ))}
-          </div>
-          <span className="chip ok mono">
-            {completedSteps}/{ACADEMIC_CURRICULUM.length} (%{Math.round((completedSteps / ACADEMIC_CURRICULUM.length) * 100)})
-          </span>
         </div>
       </div>
 
@@ -660,67 +715,10 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
         </div>
       ) : (
         /* ================================================================= */
-        /* VIEW 2: SPACIOUS FULL-WIDTH 18-STEP STUDY WORKSPACE               */
+        /* VIEW 2: SPACIOUS FULL-WIDTH 24-STEP STUDY WORKSPACE               */
         /* ================================================================= */
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          {/* Compact Top Step Navigator Bar (frees up 350px horizontally!) */}
-          <div
-            className="card"
-            style={{
-              padding: '12px 16px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              flexWrap: 'wrap',
-              gap: 10,
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', flex: 1, minWidth: 260 }}>
-              <button
-                className="btn btn-sm"
-                disabled={!prevLesson}
-                onClick={() => prevLesson && selectLesson(prevLesson.id)}
-              >
-                <ChevronLeft size={14} /> Önceki
-              </button>
-
-              <select
-                className="select"
-                style={{ flex: 1, minWidth: 240, maxWidth: 520, fontWeight: 600 }}
-                value={currentLesson.id}
-                onChange={(e) => selectLesson(e.target.value)}
-              >
-                {ACADEMIC_CURRICULUM.map((step) => {
-                  const p = progressMap[step.id] ?? 0;
-                  const done = step.kind === 'quiz' || step.kind === 'measure' ? p >= 1 : p >= step.midis.length;
-                  return (
-                    <option key={step.id} value={step.id}>
-                      {done ? '✓ ' : ''}{step.title} ({step.badge})
-                    </option>
-                  );
-                })}
-              </select>
-
-              <button
-                className="btn btn-sm btn-primary"
-                disabled={!nextLesson}
-                onClick={() => nextLesson && selectLesson(nextLesson.id)}
-              >
-                Sonraki <ChevronRight size={14} />
-              </button>
-            </div>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              <button
-                className={`btn btn-sm ${showRoadmap ? 'btn-primary' : ''}`}
-                onClick={() => setShowRoadmap((v) => !v)}
-              >
-                <ListChecks size={14} /> {showRoadmap ? 'Müfredat Haritasını Gizle' : `${ACADEMIC_CURRICULUM.length} Adım Haritasını Aç`}
-              </button>
-            </div>
-          </div>
-
-          {/* Optional Collapsible 18-Step Roadmap Drawer */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          {/* Optional Collapsible 24-Step Roadmap Drawer */}
           {showRoadmap && (
             <div className="card" style={{ padding: 16 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
