@@ -10,7 +10,11 @@ export interface AcademicBook {
   license: string;
   focus: string;
   description: string;
-  filename: string; // Served from ./books/<filename>
+  filename: string; // Full PDF served from ./books/<filename>
+  fullSizeLabel: string;
+  fastFilename?: string; // Fast-loading Part I excerpt served from ./books/<fastFilename>
+  fastSizeLabel?: string;
+  fastLabel?: string;
   badge: string;
 }
 
@@ -24,6 +28,10 @@ export const ACADEMIC_BOOKS: AcademicBook[] = [
     description:
       '820 sayfalık tam kapsamlı üniversite müzik teorisi ders kitabı: ritim, ölçü, porte, anahtarlar, majör-minör gamlar, beşliler çemberi, aralıklar, üçlü/yedili akorlar, fonksiyonel armoni, kadanslar ve sonat formuna kadar eksiksiz akademik kaynak.',
     filename: 'Andre_Mount_Fundamentals_Function_and_Form.pdf',
+    fullSizeLabel: '21.2 MB · 820s',
+    fastFilename: 'Andre_Mount_Part1_Fundamentals_Fast.pdf',
+    fastSizeLabel: '2.9 MB · İlk 148s',
+    fastLabel: 'Bölüm 1–13 (Temel Teori, Gamlar, Aralıklar & Akorlar)',
     badge: 'Üniversite Teori · 820s',
   },
   {
@@ -35,6 +43,7 @@ export const ACADEMIC_BOOKS: AcademicBook[] = [
     description:
       'Bir yüksek mühendis için harika bir matematiksel köprü: 12-TET perde sınıflarının Z₁₂ (mod 12) cebiri, transpozisyon/inversiyon grupları (Tₙ, Iₙ), aralık vektörleri ve Neo-Riemannian (PLR) akor dönüşümleri.',
     filename: 'Thomas_Fiore_Music_and_Mathematics.pdf',
+    fullSizeLabel: '0.24 MB · 36s',
     badge: 'Matematik & Z₁₂ · 36s',
   },
   {
@@ -46,6 +55,10 @@ export const ACADEMIC_BOOKS: AcademicBook[] = [
     description:
       'Türkiye ve dünyadaki konservatuvarlarda 170 yılı aşkın süredir kullanılan en temel başlangıç piyano metodu. Tek el egzersizlerinden başlayarak iki el koordinasyonu ve akıcı deşifre kazandıran 106 kademeli etüt.',
     filename: 'Ferdinand_Beyer_Op101_Piano_Method.pdf',
+    fullSizeLabel: '9.8 MB · 88s',
+    fastFilename: 'Ferdinand_Beyer_Op101_Part1_Fast.pdf',
+    fastSizeLabel: '2.9 MB · İlk 28s',
+    fastLabel: 'Başlangıç Etütleri (İlk 28 Sayfa)',
     badge: 'Konservatuvar Piyano · 88s',
   },
   {
@@ -57,6 +70,7 @@ export const ACADEMIC_BOOKS: AcademicBook[] = [
     description:
       'Piyanistlerin günlük ısınma klasiği: 4. ve 5. parmak dahil tüm parmakları eşitleyen, yüksek çözünürlüklü LilyPond vektörel notasyonla hazırlanmış ilk 20 temel çeviklik ve ritmik kararlılık etüdü.',
     filename: 'Hanon_Virtuoso_Pianist_Part1_Mutopia.pdf',
+    fullSizeLabel: '0.53 MB · 21s',
     badge: 'Teknik & Isınma · 21s',
   },
 ];

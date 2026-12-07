@@ -1,18 +1,24 @@
 // Sıfırdan Akademik Müzik & Nota Okuma Akademisi
-// 18 Aşamalı Yüksek Mühendis Düzeyi Anlatım + Formül Kutuları + Canlı Metronom + 4 PDF Akademik Kütüphane
+// Geniş Ekranlı Çalışma Arayüzü + Sıfırdan Başlayanlar İçin Adım Adım Rehber + Mini Kavram Testi + Hızlı Uygulama İçi PDF Okuyucu
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { SA11_KEYS, SA11_TONES } from '../data/sa11Data';
 import {
   ACADEMIC_BOOKS,
   ACADEMIC_CURRICULUM,
+  AcademicBook,
   VisualDemoCard,
 } from '../data/academicCurriculum';
+import { BEGINNER_STUDY_GUIDES } from '../data/beginnerStudyGuides';
 import { audioEngine } from '../audio/audioEngine';
 import { MusicStaffSVG } from './MusicStaffSVG';
 import {
+  AlertTriangle,
   BookOpen,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Download,
   Ear,
   ExternalLink,
   Eye,
@@ -21,6 +27,11 @@ import {
   Flame,
   Gauge,
   GraduationCap,
+  HelpCircle,
+  Lightbulb,
+  ListChecks,
+  Maximize2,
+  Minimize2,
   Play,
   RefreshCw,
   RotateCcw,
@@ -28,18 +39,23 @@ import {
   Sparkles,
   Square,
   Volume2,
+  X,
 } from 'lucide-react';
 
 interface NoteReadingLabProps {
   selectedToneCode: string;
   userPlayedMidis: number[];
   progressMap: Record<string, number>;
+  focusStudyMode?: boolean;
+  onToggleFocusStudyMode?: () => void;
+  onEnsureKeyboardVisible?: () => void;
   onUpdateStepProgress: (key: string, step: number) => void;
   onPreviewNote: (midi: number | null) => void;
   onSetSightTarget: (midi: number | null) => void;
 }
 
 type QuizLevel = 'level1' | 'level2' | 'level3' | 'level4';
+type StudySubTab = 'all' | 'theory' | 'practice' | 'check';
 
 const QUIZ_POOLS: Record<QuizLevel, { label: string; desc: string; midis: number[] }> = {
   level1: {
@@ -107,15 +123,27 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
   selectedToneCode,
   userPlayedMidis,
   progressMap,
+  focusStudyMode = false,
+  onToggleFocusStudyMode,
+  onEnsureKeyboardVisible,
   onUpdateStepProgress,
   onPreviewNote,
   onSetSightTarget,
 }) => {
   const [viewMode, setViewMode] = useState<'course' | 'library'>('course');
+  const [showRoadmap, setShowRoadmap] = useState<boolean>(false);
+  const [studyTab, setStudyTab] = useState<StudySubTab>('all');
   const [selectedStepId, setSelectedStepId] = useState<string>(ACADEMIC_CURRICULUM[0].id);
   const [showNames, setShowNames] = useState<boolean>(true);
   const [show3DHint, setShow3DHint] = useState<boolean>(true);
   const [isDrilling, setIsDrilling] = useState<boolean>(false);
+
+  // In-App Fast PDF Reader state
+  const [activePdfBook, setActivePdfBook] = useState<AcademicBook | null>(null);
+  const [activePdfUseFull, setActivePdfUseFull] = useState<boolean>(false);
+
+  // Mini Concept Check answers per lesson+question
+  const [conceptAnswers, setConceptAnswers] = useState<Record<string, number>>({});
 
   // Live Metronome
   const [metroOn, setMetroOn] = useState(false);
@@ -150,6 +178,8 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
     () => ACADEMIC_CURRICULUM.find((l) => l.id === selectedStepId) ?? ACADEMIC_CURRICULUM[0],
     [selectedStepId]
   );
+
+  const beginnerGuide = BEGINNER_STUDY_GUIDES[currentLesson.id];
 
   // Live Metronome loop
   useEffect(() => {
@@ -343,14 +373,37 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
     });
   };
 
+  const selectLesson = (stepId: string) => {
+    setSelectedStepId(stepId);
+    setIsDrilling(false);
+    setMeasureActive(false);
+    setQuizActive(false);
+    setQuizFeedback('idle');
+  };
+
+  const openBookInReader = (bookId: string, useFull = false) => {
+    const found = ACADEMIC_BOOKS.find((b) => b.id === bookId) ?? ACADEMIC_BOOKS[0];
+    setActivePdfBook(found);
+    setActivePdfUseFull(useFull || !found.fastFilename);
+    setViewMode('library');
+  };
+
   const curIdx = ACADEMIC_CURRICULUM.findIndex((l) => l.id === currentLesson.id);
+  const prevLesson = curIdx > 0 ? ACADEMIC_CURRICULUM[curIdx - 1] : null;
   const nextLesson = curIdx >= 0 && curIdx + 1 < ACADEMIC_CURRICULUM.length ? ACADEMIC_CURRICULUM[curIdx + 1] : null;
   const accuracy = correctCount + wrongCount > 0 ? Math.round((correctCount / (correctCount + wrongCount)) * 100) : 100;
   const quizTargetKey = SA11_KEYS.find((k) => k.midi === quizTargetMidi);
+  const activePdfUrl = activePdfBook
+    ? `./books/${activePdfUseFull || !activePdfBook.fastFilename ? activePdfBook.filename : activePdfBook.fastFilename}`
+    : '';
+
+  const showTheorySection = studyTab === 'all' || studyTab === 'theory';
+  const showPracticeSection = studyTab === 'all' || studyTab === 'practice';
+  const showCheckSection = studyTab === 'all' || studyTab === 'check';
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-      {/* Top Bar: Course vs Academic PDF Library + Live Metronome */}
+      {/* TOP BAR: Course vs Library + Focus Study Mode + Live Metronome */}
       <div
         className="card"
         style={{
@@ -359,7 +412,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
           alignItems: 'center',
           justifyContent: 'space-between',
           flexWrap: 'wrap',
-          gap: 12,
+          gap: 10,
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
@@ -367,22 +420,31 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
             className={`btn btn-sm ${viewMode === 'course' ? 'btn-primary' : ''}`}
             onClick={() => setViewMode('course')}
           >
-            <GraduationCap size={14} /> 18 Adımlı Akademik Müfredat
+            <GraduationCap size={14} /> 18 Adımlı Müfredat
           </button>
           <button
             className={`btn btn-sm ${viewMode === 'library' ? 'btn-primary' : ''}`}
             onClick={() => setViewMode('library')}
           >
-            <BookOpen size={14} /> Akademik Kaynak Kütüphanesi ({ACADEMIC_BOOKS.length} PDF Kitap)
+            <BookOpen size={14} /> Kaynak Kütüphanesi ({ACADEMIC_BOOKS.length} PDF)
           </button>
+          {onToggleFocusStudyMode && (
+            <button
+              className={`btn btn-sm ${focusStudyMode ? 'btn-ok' : ''}`}
+              onClick={onToggleFocusStudyMode}
+              title="Yan menüyü ve 3D klavyeyi gizleyerek tüm ekranı ders çalışmaya ayırır"
+            >
+              {focusStudyMode ? <><Minimize2 size={13} /> Klavyeyi & Menüyü Göster</> : <><Maximize2 size={13} /> Tam Ekran Çalışma Modu</>}
+            </button>
+          )}
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 9, flexWrap: 'wrap' }}>
           <button
             className={`btn btn-sm ${metroOn ? 'btn-danger' : ''}`}
             onClick={() => setMetroOn((v) => !v)}
           >
-            {metroOn ? <><Square size={12} /> Metronom Durdur</> : <><Gauge size={13} /> Metronom</>}
+            {metroOn ? <><Square size={12} /> Durdur</> : <><Gauge size={13} /> Metronom</>}
           </button>
           <input
             type="range"
@@ -391,7 +453,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
             step={2}
             value={metroBpm}
             onChange={(e) => setMetroBpm(Number(e.target.value))}
-            style={{ width: 92 }}
+            style={{ width: 84 }}
           />
           <span className="chip mono">{metroBpm} BPM</span>
           <div style={{ display: 'flex', gap: 4 }}>
@@ -423,430 +485,830 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
         </div>
       </div>
 
-      {/* VIEW 1: ACADEMIC PDF LIBRARY */}
+      {/* ================================================================= */}
+      {/* VIEW 1: ACADEMIC PDF LIBRARY + FAST IN-APP PDF READER             */}
+      {/* ================================================================= */}
       {viewMode === 'library' ? (
-        <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <div>
-            <h2 style={{ fontSize: 19, fontWeight: 800, color: 'var(--text-h)' }}>
-              Akademik Kaynak Kütüphanesi (Açık Lisanslı & Kamu Malı PDF Ders Kitapları)
-            </h2>
-            <p style={{ color: 'var(--muted)', marginTop: 4, fontSize: 13.2 }}>
-              Bu 4 temel başvuru kitabı proje klasörüne (<span className="mono">docs/books/</span>) ve canlı siteye entegre edilmiştir.
-              Özellikle <strong>Dave Benson — Music: A Mathematical Offering</strong> mühendislik ve akustik yaklaşımı için birincil kaynaktır.
-            </p>
-          </div>
-
-          <div className="grid-2">
-            {ACADEMIC_BOOKS.map((book) => (
-              <div
-                key={book.id}
-                style={{
-                  padding: 16,
-                  borderRadius: 12,
-                  border: '1px solid var(--border)',
-                  background: 'var(--panel)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-between',
-                  gap: 12,
-                }}
-              >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          {/* Embedded Fast PDF Reader when a book is selected */}
+          {activePdfBook && (
+            <div className="card" style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
                 <div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-                    <span className="chip accent">{book.badge}</span>
-                    <span className="chip ok" style={{ fontSize: 10.5 }}>PDF Hazır</span>
+                  <div style={{ fontWeight: 800, fontSize: 15.5, color: 'var(--text-h)' }}>
+                    📖 {activePdfBook.title}
                   </div>
-                  <h3 style={{ fontSize: 16, fontWeight: 800, color: 'var(--text-h)' }}>{book.title}</h3>
-                  <div style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--accent)', marginTop: 2 }}>{book.author}</div>
-                  <div style={{ fontSize: 11.5, color: 'var(--muted)', marginTop: 2 }}>{book.license}</div>
-                  <p style={{ fontSize: 13, color: 'var(--text)', marginTop: 8 }}>{book.description}</p>
+                  <div style={{ fontSize: 12, color: 'var(--muted)' }}>
+                    {activePdfBook.author} · Şu an açık:{' '}
+                    <strong>
+                      {activePdfUseFull || !activePdfBook.fastFilename
+                        ? `Tam Kitap (${activePdfBook.fullSizeLabel})`
+                        : `Hızlı Başlangıç Sürümü (${activePdfBook.fastSizeLabel})`}
+                    </strong>
+                  </div>
                 </div>
-
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, borderTop: '1px solid var(--border)', paddingTop: 10 }}>
-                  <span style={{ fontSize: 11.5, color: 'var(--muted)' }}>Odak: <strong>{book.focus}</strong></span>
-                  <a
-                    className="btn btn-sm btn-primary"
-                    href={`./books/${book.filename}`}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    <FileText size={13} /> PDF Aç / İndir <ExternalLink size={12} />
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+                  {activePdfBook.fastFilename && (
+                    <button
+                      className={`btn btn-sm ${!activePdfUseFull ? 'btn-primary' : ''}`}
+                      onClick={() => setActivePdfUseFull(false)}
+                    >
+                      ⚡ Hızlı Sürüm ({activePdfBook.fastSizeLabel})
+                    </button>
+                  )}
+                  {activePdfBook.fastFilename && (
+                    <button
+                      className={`btn btn-sm ${activePdfUseFull ? 'btn-primary' : ''}`}
+                      onClick={() => setActivePdfUseFull(true)}
+                    >
+                      📚 Tam Kitap ({activePdfBook.fullSizeLabel})
+                    </button>
+                  )}
+                  <a className="btn btn-sm" href={activePdfUrl} target="_blank" rel="noreferrer">
+                    <ExternalLink size={12} /> Yeni Sekme
                   </a>
+                  <a className="btn btn-sm btn-ok" href={`./books/${activePdfBook.filename}`} download>
+                    <Download size={12} /> İndir (Yerel)
+                  </a>
+                  <button className="btn btn-sm" onClick={() => setActivePdfBook(null)} title="Okuyucuyu Kapat">
+                    <X size={14} /> Kapat
+                  </button>
                 </div>
               </div>
-            ))}
-          </div>
-        </div>
-      ) : (
-        /* VIEW 2: 18-STEP DEEP ACADEMIC CURRICULUM */
-        <div className="grid-asymmetric">
-          {/* Left Column: 18-Step 4-Phase Roadmap */}
-          <div className="card" style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 10, height: 'fit-content' }}>
-            <div className="card-header" style={{ marginBottom: 0 }}>
-              <span className="card-title">Akademik Müfredat ({ACADEMIC_CURRICULUM.length} Adım)</span>
-              <span className="chip ok mono">{completedSteps}/{ACADEMIC_CURRICULUM.length}</span>
-            </div>
-
-            <div style={{ width: '100%', height: 7, borderRadius: 99, background: '#eae9e5', overflow: 'hidden' }}>
-              <div
+              <iframe
+                key={activePdfUrl}
+                src={activePdfUrl}
+                title={activePdfBook.title}
                 style={{
-                  width: `${Math.round((completedSteps / ACADEMIC_CURRICULUM.length) * 100)}%`,
-                  height: '100%',
-                  background: 'var(--ok)',
-                  transition: 'width 0.3s ease',
+                  width: '100%',
+                  height: '76vh',
+                  border: '1px solid var(--border)',
+                  borderRadius: 10,
+                  background: '#f3f2ee',
                 }}
               />
             </div>
+          )}
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 580, overflowY: 'auto', paddingRight: 2 }}>
-              {ACADEMIC_CURRICULUM.map((step, idx) => {
-                const isSel = step.id === currentLesson.id;
-                const p = progressMap[step.id] ?? 0;
-                const isDone =
-                  step.kind === 'quiz' || step.kind === 'measure' ? p >= 1 : p >= step.midis.length;
-                const showPhase = idx === 0 || ACADEMIC_CURRICULUM[idx - 1].phase !== step.phase;
-                return (
-                  <React.Fragment key={step.id}>
-                    {showPhase && (
-                      <div
-                        style={{
-                          fontSize: 10.8,
-                          fontWeight: 800,
-                          textTransform: 'uppercase',
-                          letterSpacing: 0.45,
-                          color: 'var(--accent)',
-                          padding: idx === 0 ? '2px 4px' : '10px 4px 2px',
-                        }}
-                      >
-                        {step.phase}
+          <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <div>
+              <h2 style={{ fontSize: 20, fontWeight: 800, color: 'var(--text-h)' }}>
+                Akademik Kaynak Kütüphanesi (Sistem İçi Yerel PDF Ders Kitapları)
+              </h2>
+              <p style={{ color: 'var(--text)', marginTop: 6, fontSize: 13.8, lineHeight: 1.65 }}>
+                Tüm PDF kitaplar dış bir siteden değil, <strong>doğrudan bu uygulamanın kendi dosyalarından</strong> (<span className="mono">docs/books/</span>) sunulur.
+                820 sayfalık <strong>Andre Mount</strong> (21.2 MB) ve 88 sayfalık <strong>Beyer Op. 101</strong> (9.8 MB) gibi büyük kitapların tarayıcıda saniyeler içinde açılması için
+                <strong> 2.9 MB’lık Hızlı Başlangıç (Part I)</strong> sürümleri eklendi. İsterseniz <em>İndir (Yerel)</em> ile bilgisayarınıza kaydedip anında da açabilirsiniz.
+              </p>
+            </div>
+
+            <div className="grid-2">
+              {ACADEMIC_BOOKS.map((book) => (
+                <div
+                  key={book.id}
+                  style={{
+                    padding: 18,
+                    borderRadius: 12,
+                    border: `1px solid ${activePdfBook?.id === book.id ? 'var(--accent)' : 'var(--border)'}`,
+                    background: 'var(--panel)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'space-between',
+                    gap: 14,
+                  }}
+                >
+                  <div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 8, flexWrap: 'wrap' }}>
+                      <span className="chip accent">{book.badge}</span>
+                      <span className="chip ok mono" style={{ fontSize: 11 }}>
+                        {book.fastSizeLabel ? `⚡ Hızlı: ${book.fastSizeLabel}` : `⚡ ${book.fullSizeLabel}`}
+                      </span>
+                    </div>
+                    <h3 style={{ fontSize: 16.5, fontWeight: 800, color: 'var(--text-h)' }}>{book.title}</h3>
+                    <div style={{ fontSize: 12.8, fontWeight: 600, color: 'var(--accent)', marginTop: 2 }}>{book.author}</div>
+                    <div style={{ fontSize: 11.5, color: 'var(--muted)', marginTop: 2 }}>{book.license}</div>
+                    <p style={{ fontSize: 13.5, color: 'var(--text)', marginTop: 9, lineHeight: 1.6 }}>{book.description}</p>
+                    {book.fastLabel && (
+                      <div style={{ fontSize: 12, color: 'var(--ok)', marginTop: 6, fontWeight: 600 }}>
+                        ⚡ Hızlı Sürüm İçeriği: {book.fastLabel}
                       </div>
                     )}
-                    <div
-                      onClick={() => {
-                        setSelectedStepId(step.id);
-                        setIsDrilling(false);
-                        setMeasureActive(false);
-                        setQuizActive(false);
-                        setQuizFeedback('idle');
-                      }}
-                      style={{
-                        padding: '9px 11px',
-                        borderRadius: 8,
-                        border: `1px solid ${isSel ? 'var(--accent)' : 'var(--border)'}`,
-                        background: isSel ? 'var(--active-bg)' : '#fff',
-                        cursor: 'pointer',
-                        transition: 'all 0.14s ease',
-                      }}
+                  </div>
+
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, borderTop: '1px solid var(--border)', paddingTop: 12 }}>
+                    <button
+                      className="btn btn-sm btn-primary"
+                      onClick={() => openBookInReader(book.id, false)}
                     >
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 3 }}>
-                        <span className="chip" style={{ fontSize: 10.5 }}>{step.badge}</span>
-                        {isDone ? (
-                          <span className="chip ok mono">✓ Tamam</span>
-                        ) : p > 0 && step.kind !== 'quiz' && step.kind !== 'measure' ? (
-                          <span className="chip accent mono">{p}/{step.midis.length}</span>
-                        ) : null}
-                      </div>
-                      <div style={{ fontWeight: 700, fontSize: 13, color: 'var(--text-h)' }}>{step.title}</div>
-                      <div style={{ fontSize: 11.6, color: 'var(--muted)' }}>{step.subtitle}</div>
+                      <FileText size={13} /> {book.fastFilename ? 'Hızlı Oku (Uygulama İçi)' : 'Uygulama İçi Oku'}
+                    </button>
+                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                      <a
+                        className="btn btn-sm"
+                        href={`./books/${book.fastFilename ?? book.filename}`}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        <ExternalLink size={12} /> Yeni Sekme
+                      </a>
+                      <a
+                        className="btn btn-sm"
+                        href={`./books/${book.filename}`}
+                        download
+                        title={`Tam kitabı indir (${book.fullSizeLabel})`}
+                      >
+                        <Download size={12} /> Tam İndir ({book.fullSizeLabel.split('·')[0].trim()})
+                      </a>
                     </div>
-                  </React.Fragment>
-                );
-              })}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      ) : (
+        /* ================================================================= */
+        /* VIEW 2: SPACIOUS FULL-WIDTH 18-STEP STUDY WORKSPACE               */
+        /* ================================================================= */
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          {/* Compact Top Step Navigator Bar (frees up 350px horizontally!) */}
+          <div
+            className="card"
+            style={{
+              padding: '12px 16px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: 10,
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', flex: 1, minWidth: 260 }}>
+              <button
+                className="btn btn-sm"
+                disabled={!prevLesson}
+                onClick={() => prevLesson && selectLesson(prevLesson.id)}
+              >
+                <ChevronLeft size={14} /> Önceki
+              </button>
+
+              <select
+                className="select"
+                style={{ flex: 1, minWidth: 240, maxWidth: 520, fontWeight: 600 }}
+                value={currentLesson.id}
+                onChange={(e) => selectLesson(e.target.value)}
+              >
+                {ACADEMIC_CURRICULUM.map((step) => {
+                  const p = progressMap[step.id] ?? 0;
+                  const done = step.kind === 'quiz' || step.kind === 'measure' ? p >= 1 : p >= step.midis.length;
+                  return (
+                    <option key={step.id} value={step.id}>
+                      {done ? '✓ ' : ''}{step.title} ({step.badge})
+                    </option>
+                  );
+                })}
+              </select>
+
+              <button
+                className="btn btn-sm btn-primary"
+                disabled={!nextLesson}
+                onClick={() => nextLesson && selectLesson(nextLesson.id)}
+              >
+                Sonraki <ChevronRight size={14} />
+              </button>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <button
+                className={`btn btn-sm ${showRoadmap ? 'btn-primary' : ''}`}
+                onClick={() => setShowRoadmap((v) => !v)}
+              >
+                <ListChecks size={14} /> {showRoadmap ? 'Müfredat Haritasını Gizle' : '18 Adım Haritasını Aç'}
+              </button>
             </div>
           </div>
 
-          {/* Right Column: Deep Engineering & Academic Lesson Content */}
-          <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-            <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 6 }}>
-                <span className="chip accent">Adım {currentLesson.stepNo} / {ACADEMIC_CURRICULUM.length}</span>
-                <span className="chip ok">{currentLesson.phase}</span>
-                <span className="chip">{currentLesson.badge}</span>
+          {/* Optional Collapsible 18-Step Roadmap Drawer */}
+          {showRoadmap && (
+            <div className="card" style={{ padding: 16 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                <span style={{ fontWeight: 800, fontSize: 14.5, color: 'var(--text-h)' }}>
+                  18 Adımlı 4 Aşamalı Akademik Yol Haritası
+                </span>
+                <span className="chip ok mono">İlerleme: {completedSteps} / {ACADEMIC_CURRICULUM.length}</span>
               </div>
-              <h2 style={{ fontSize: 21, fontWeight: 800, color: 'var(--text-h)', letterSpacing: '-0.3px' }}>
-                {currentLesson.title}
-              </h2>
-              <p style={{ color: 'var(--text)', marginTop: 6, fontSize: 14 }}>{currentLesson.intro}</p>
-              <div
-                style={{
-                  marginTop: 8,
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 6,
-                  fontSize: 11.8,
-                  color: 'var(--accent)',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                }}
-                onClick={() => setViewMode('library')}
-                title="Akademik PDF Kütüphanesini Aç"
-              >
-                <BookOpen size={13} /> Kaynak: {currentLesson.bookRef}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 8 }}>
+                {ACADEMIC_CURRICULUM.map((step) => {
+                  const isSel = step.id === currentLesson.id;
+                  const p = progressMap[step.id] ?? 0;
+                  const isDone = step.kind === 'quiz' || step.kind === 'measure' ? p >= 1 : p >= step.midis.length;
+                  return (
+                    <div
+                      key={step.id}
+                      onClick={() => {
+                        selectLesson(step.id);
+                        setShowRoadmap(false);
+                      }}
+                      style={{
+                        padding: '10px 12px',
+                        borderRadius: 9,
+                        border: `1.5px solid ${isSel ? 'var(--accent)' : 'var(--border)'}`,
+                        background: isSel ? 'var(--active-bg)' : '#fff',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+                        <span className="chip" style={{ fontSize: 10.5 }}>{step.badge}</span>
+                        {isDone && <span className="chip ok mono">✓ Tamam</span>}
+                      </div>
+                      <div style={{ fontWeight: 700, fontSize: 12.8, color: 'var(--text-h)' }}>{step.title}</div>
+                      <div style={{ fontSize: 11.4, color: 'var(--muted)', marginTop: 2 }}>{step.subtitle}</div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
+          )}
 
-            {/* Deep Theory Multi-Paragraph Section */}
-            <div style={{ background: 'var(--panel)', borderRadius: 10, padding: 16, border: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <div style={{ fontWeight: 750, fontSize: 13.5, color: 'var(--text-h)' }}>
-                Akademik & Mühendislik Derinliği
-              </div>
-              {currentLesson.deepTheory.map((para, i) => (
-                <p key={i} style={{ fontSize: 13.5, color: 'var(--text)', lineHeight: 1.68 }}>
-                  {para}
-                </p>
-              ))}
-            </div>
-
-            {/* Mathematical / Acoustic Formula Box */}
-            {currentLesson.formulaBox && (
-              <div
-                style={{
-                  background: '#f4f6ff',
-                  border: '1px solid rgba(61, 90, 254, 0.24)',
-                  borderRadius: 10,
-                  padding: '13px 16px',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 700, color: 'var(--accent)', marginBottom: 6 }}>
-                  <Sigma size={14} /> {currentLesson.formulaBox.title}
+          {/* MAIN SPACIOUS LESSON CARD (Full 100% Width!) */}
+          <div className="card" style={{ padding: '22px 26px', display: 'flex', flexDirection: 'column', gap: 20 }}>
+            {/* Lesson Header + Section Sub-tabs */}
+            <div style={{ borderBottom: '1px solid var(--border)', paddingBottom: 16 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 12 }}>
+                <div style={{ flex: 1, minWidth: 280 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
+                    <span className="chip accent" style={{ fontWeight: 700 }}>Adım {currentLesson.stepNo} / {ACADEMIC_CURRICULUM.length}</span>
+                    <span className="chip ok">{currentLesson.phase}</span>
+                    <span className="chip">{currentLesson.badge}</span>
+                  </div>
+                  <h2 style={{ fontSize: 24, fontWeight: 800, color: 'var(--text-h)', letterSpacing: '-0.4px', lineHeight: 1.25 }}>
+                    {currentLesson.title}
+                  </h2>
+                  <p style={{ color: 'var(--text)', marginTop: 8, fontSize: 15.2, lineHeight: 1.65 }}>
+                    {currentLesson.intro}
+                  </p>
                 </div>
-                <div
-                  className="mono"
-                  style={{
-                    fontSize: 14,
-                    fontWeight: 700,
-                    color: 'var(--text-h)',
-                    background: '#ffffff',
-                    padding: '8px 12px',
-                    borderRadius: 7,
-                    border: '1px solid rgba(61, 90, 254, 0.16)',
-                    overflowX: 'auto',
-                  }}
-                >
-                  {currentLesson.formulaBox.equation}
-                </div>
-                <div style={{ fontSize: 12.5, color: 'var(--text)', marginTop: 6 }}>
-                  {currentLesson.formulaBox.explanation}
-                </div>
-              </div>
-            )}
 
-            {/* Key Takeaways */}
-            <div style={{ background: 'var(--side)', borderRadius: 10, padding: 13, border: '1px solid var(--border)' }}>
-              <div style={{ fontWeight: 700, fontSize: 12.8, marginBottom: 6, color: 'var(--text-h)' }}>
-                Özet Kurallar
-              </div>
-              <ul style={{ paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13 }}>
-                {currentLesson.rules.map((r, i) => (
-                  <li key={i}>{r}</li>
-                ))}
-              </ul>
-            </div>
-
-            {/* Interactive Acoustic & Visual Demo Cards */}
-            {currentLesson.visualCards && currentLesson.visualCards.length > 0 && (
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 8 }}>
-                {currentLesson.visualCards.map((vc, i) => (
+                {beginnerGuide && (
                   <button
-                    key={i}
+                    className="btn btn-sm"
+                    style={{ alignSelf: 'flex-start' }}
+                    onClick={() => openBookInReader(beginnerGuide.recommendedBookId, false)}
+                    title="Bu dersin ilgili kitabını uygulama içi hızlı PDF okuyucuda aç"
+                  >
+                    <BookOpen size={14} color="var(--accent)" /> Kaynak Kitabı Aç ({beginnerGuide.bookChapterHint})
+                  </button>
+                )}
+              </div>
+
+              {/* Clean Study Section Tabs */}
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 14 }}>
+                {([
+                  { id: 'all', label: 'Geniş Görünüm (Tümü)' },
+                  { id: 'theory', label: '1. Sıfırdan Rehber & Teori' },
+                  { id: 'practice', label: '2. Klavye Uygulaması & Porte' },
+                  { id: 'check', label: '3. Mini Kavram Testi' },
+                ] as Array<{ id: StudySubTab; label: string }>).map((tab) => (
+                  <button
+                    key={tab.id}
+                    className={`btn btn-sm ${studyTab === tab.id ? 'btn-primary' : ''}`}
                     onClick={() => {
-                      if (vc.demoAction) runDemoAction(vc.demoAction);
-                      else if (vc.midi) playNoteWithVisual(vc.midi, 480);
-                    }}
-                    style={{
-                      textAlign: 'center',
-                      padding: '11px 9px',
-                      borderRadius: 10,
-                      border: '1px solid var(--border)',
-                      background: '#fff',
-                      cursor: vc.demoAction || vc.midi ? 'pointer' : 'default',
-                      transition: 'all 0.14s ease',
+                      setStudyTab(tab.id);
+                      if (tab.id === 'practice' && onEnsureKeyboardVisible) onEnsureKeyboardVisible();
                     }}
                   >
-                    <div style={{ fontSize: 22, fontWeight: 800, color: 'var(--accent)', lineHeight: 1.2 }}>{vc.big}</div>
-                    <div style={{ fontWeight: 700, fontSize: 12.5, color: 'var(--text-h)', marginTop: 4 }}>{vc.title}</div>
-                    <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 2 }}>{vc.sub}</div>
+                    {tab.label}
                   </button>
                 ))}
               </div>
-            )}
+            </div>
 
-            {/* Step 16 Note Durations Reference */}
-            {currentLesson.kind === 'durations' && (
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))', gap: 8 }}>
-                {NOTE_DURATIONS.map((item) => (
+            {/* =============================================================== */}
+            {/* SECTION 1: BEGINNER GUIDE + DEEP ENGINEERING THEORY + FORMULAS  */}
+            {/* =============================================================== */}
+            {showTheorySection && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                {/* Zero-Knowledge Beginner Blueprint */}
+                {beginnerGuide && (
                   <div
-                    key={item.name}
                     style={{
+                      background: 'linear-gradient(135deg, #f5f8ff 0%, #f9fbff 100%)',
+                      border: '1px solid rgba(61, 90, 254, 0.22)',
+                      borderRadius: 12,
+                      padding: '18px 20px',
                       display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: 8,
-                      padding: '9px 10px',
-                      borderRadius: 8,
-                      border: '1px solid var(--border)',
-                      background: 'var(--panel)',
+                      flexDirection: 'column',
+                      gap: 14,
                     }}
                   >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
-                      <div
-                        style={{
-                          width: 34,
-                          height: 34,
-                          borderRadius: 8,
-                          background: '#fff',
-                          border: '1px solid var(--border)',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          fontSize: 22,
-                          color: 'var(--accent)',
-                          flexShrink: 0,
-                        }}
-                      >
-                        {item.symbol}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 800, fontSize: 15, color: 'var(--accent)' }}>
+                      <Lightbulb size={18} /> Sıfırdan Başlayanlar İçin: Sezgisel Anlatım & Nasıl Çalışmalısın?
+                    </div>
+
+                    <p style={{ fontSize: 14.8, color: 'var(--text-h)', lineHeight: 1.7 }}>
+                      <strong>Günlük Hayat Analojisi:</strong> {beginnerGuide.analogy}
+                    </p>
+
+                    <div className="grid-2" style={{ gap: 14 }}>
+                      {/* 3-Step Practice Plan */}
+                      <div style={{ background: '#ffffff', borderRadius: 10, padding: '14px 16px', border: '1px solid var(--border)' }}>
+                        <div style={{ fontWeight: 750, fontSize: 13.5, color: 'var(--text-h)', marginBottom: 8 }}>
+                          🎯 Adım Adım Çalışma Planı (3 Mikro Adım)
+                        </div>
+                        <ol style={{ paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 13.8, color: 'var(--text)', lineHeight: 1.6 }}>
+                          {beginnerGuide.howToStudy.map((stepText, idx) => (
+                            <li key={idx}>{stepText}</li>
+                          ))}
+                        </ol>
                       </div>
-                      <div>
-                        <div style={{ fontWeight: 700, fontSize: 12.8, color: 'var(--text-h)' }}>{item.name}</div>
-                        <div className="mono" style={{ fontSize: 11, color: 'var(--accent)', fontWeight: 600 }}>{item.beats}</div>
-                        <div style={{ fontSize: 11.2, color: 'var(--muted)' }}>{item.desc}</div>
+
+                      {/* Common Mistake + SA-11 Practical Tip */}
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                        <div style={{ background: '#fffaf2', borderRadius: 10, padding: '12px 14px', border: '1px solid rgba(217, 119, 6, 0.28)' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 750, fontSize: 13, color: 'var(--warn)', marginBottom: 4 }}>
+                            <AlertTriangle size={14} /> Yeni Başlayanların Sık Yaptığı Hata
+                          </div>
+                          <div style={{ fontSize: 13.4, color: 'var(--text)', lineHeight: 1.55 }}>{beginnerGuide.commonMistake}</div>
+                        </div>
+                        <div style={{ background: '#f2fbf7', borderRadius: 10, padding: '12px 14px', border: '1px solid rgba(47, 158, 110, 0.28)' }}>
+                          <div style={{ fontWeight: 750, fontSize: 13, color: 'var(--ok)', marginBottom: 4 }}>
+                            🎹 Casio SA-11 Pratik İpucu
+                          </div>
+                          <div style={{ fontSize: 13.4, color: 'var(--text)', lineHeight: 1.55 }}>{beginnerGuide.sa11Tip}</div>
+                        </div>
                       </div>
                     </div>
-                    {item.durationMs > 0 && (
-                      <button className="btn btn-sm" onClick={() => playNoteWithVisual(60, item.durationMs)}>
-                        <Play size={12} />
-                      </button>
-                    )}
                   </div>
-                ))}
+                )}
+
+                {/* Deep Theory + Formula Box in Spacious 2-Column Layout */}
+                <div className={currentLesson.formulaBox ? 'grid-2' : ''} style={{ gap: 16, alignItems: 'start' }}>
+                  <div style={{ background: 'var(--panel)', borderRadius: 12, padding: '18px 20px', border: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: 12 }}>
+                    <div style={{ fontWeight: 800, fontSize: 14.8, color: 'var(--text-h)' }}>
+                      Akademik & Mühendislik Derinliği
+                    </div>
+                    {currentLesson.deepTheory.map((para, i) => (
+                      <p key={i} style={{ fontSize: 14.5, color: 'var(--text)', lineHeight: 1.75 }}>
+                        {para}
+                      </p>
+                    ))}
+                  </div>
+
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                    {currentLesson.formulaBox && (
+                      <div
+                        style={{
+                          background: '#f4f6ff',
+                          border: '1px solid rgba(61, 90, 254, 0.24)',
+                          borderRadius: 12,
+                          padding: '16px 18px',
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 800, color: 'var(--accent)', marginBottom: 8 }}>
+                          <Sigma size={15} /> {currentLesson.formulaBox.title}
+                        </div>
+                        <div
+                          className="mono"
+                          style={{
+                            fontSize: 14.5,
+                            fontWeight: 700,
+                            color: 'var(--text-h)',
+                            background: '#ffffff',
+                            padding: '10px 14px',
+                            borderRadius: 8,
+                            border: '1px solid rgba(61, 90, 254, 0.16)',
+                            overflowX: 'auto',
+                          }}
+                        >
+                          {currentLesson.formulaBox.equation}
+                        </div>
+                        <div style={{ fontSize: 13.5, color: 'var(--text)', marginTop: 8, lineHeight: 1.65 }}>
+                          {currentLesson.formulaBox.explanation}
+                        </div>
+                      </div>
+                    )}
+
+                    <div style={{ background: 'var(--side)', borderRadius: 12, padding: '16px 18px', border: '1px solid var(--border)' }}>
+                      <div style={{ fontWeight: 800, fontSize: 13.8, marginBottom: 8, color: 'var(--text-h)' }}>
+                        📌 Özet Kurallar & Referans
+                      </div>
+                      <ul style={{ paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 13.8, lineHeight: 1.6 }}>
+                        {currentLesson.rules.map((r, i) => (
+                          <li key={i}>{r}</li>
+                        ))}
+                      </ul>
+                      <div style={{ marginTop: 10, fontSize: 12, color: 'var(--muted)' }}>
+                        Akademik Referans: <strong>{currentLesson.bookRef}</strong>
+                      </div>
+                    </div>
+                  </div>
+                </div>
               </div>
             )}
 
-            {/* STEPS 1–16: Interactive Practice */}
-            {isStepDrillKind && (
-              <div style={{ border: '1px solid var(--border)', borderRadius: 10, padding: 16, background: '#fff' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 12 }}>
-                  <div>
-                    <div style={{ fontWeight: 700, fontSize: 14, color: 'var(--text-h)' }}>
-                      {currentLesson.kind === 'basics' ? 'Klavye Uygulaması' : 'Porte Üzerinde Uygulama'}
-                    </div>
-                    <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>{currentLesson.drillTitle}</div>
-                  </div>
-                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                    {currentLesson.kind !== 'basics' && (
-                      <button className="btn btn-sm" onClick={() => setShowNames((v) => !v)}>
-                        {showNames ? <Eye size={13} /> : <EyeOff size={13} />}
-                        {showNames ? 'Adlar Açık' : 'Adlar Gizli'}
-                      </button>
-                    )}
-                    <button className="btn btn-sm" onClick={() => setShow3DHint((v) => !v)}>
-                      {show3DHint ? '3D İpucu Açık' : '3D İpucu Kapalı'}
-                    </button>
-                    <button className="btn btn-sm" onClick={() => playLessonDemo(currentLesson.midis, currentLesson.durations)}>
-                      <Play size={13} /> Dinle
-                    </button>
-                    <button
-                      className={`btn btn-sm ${isDrilling ? 'btn-danger' : 'btn-primary'}`}
-                      onClick={() => {
-                        if (drillFinished) onUpdateStepProgress(currentLesson.id, 0);
-                        setIsDrilling((v) => !v);
-                      }}
-                    >
-                      <Sparkles size={13} />
-                      {isDrilling
-                        ? 'Durdur'
-                        : drillStep > 0 && !drillFinished
-                        ? `Devam Et (${drillStep}/${currentLesson.midis.length})`
-                        : 'Klavyede Uygula'}
-                    </button>
-                  </div>
-                </div>
-
-                {currentLesson.kind === 'basics' ? (
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                    {currentLesson.midis.map((midi, idx) => {
-                      const k = SA11_KEYS.find((x) => x.midi === midi);
-                      const isDone = idx < drillStep;
-                      const isCurrent = isDrilling && idx === drillStep;
-                      return (
-                        <div
-                          key={`${midi}-${idx}`}
-                          onClick={() => playNoteWithVisual(midi)}
-                          style={{
-                            minWidth: 74,
-                            padding: '10px 12px',
-                            borderRadius: 10,
-                            textAlign: 'center',
-                            cursor: 'pointer',
-                            border: `2px solid ${isDone ? 'var(--ok)' : isCurrent ? 'var(--accent)' : 'var(--border)'}`,
-                            background: isDone ? 'var(--ok-soft)' : isCurrent ? 'var(--accent-soft)' : 'var(--panel)',
-                          }}
-                        >
-                          <div style={{ fontWeight: 800, fontSize: 16, color: isCurrent ? 'var(--accent)' : isDone ? 'var(--ok)' : 'var(--text-h)' }}>
-                            {k?.solfege.replace(/\d/, '')}
-                          </div>
-                          <div className="mono" style={{ fontSize: 11.5, color: 'var(--muted)' }}>{k?.note}</div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <MusicStaffSVG
-                    midiSequence={currentLesson.midis}
-                    durations={currentLesson.durations}
-                    currentIndex={isDrilling && !drillFinished ? drillStep : -1}
-                    completedCount={drillStep}
-                    livePlayedMidi={userPlayedMidis[0] ?? null}
-                    showNoteNames={showNames}
-                    onNoteClick={(midi) => playNoteWithVisual(midi)}
-                  />
-                )}
-
-                {drillFinished && (
-                  <div
-                    style={{
-                      marginTop: 12,
-                      padding: '10px 14px',
-                      borderRadius: 8,
-                      background: 'var(--ok-soft)',
-                      color: 'var(--ok)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      flexWrap: 'wrap',
-                      gap: 8,
-                      fontWeight: 600,
-                    }}
-                  >
-                    <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <CheckCircle2 size={16} /> Tebrikler! Adım {currentLesson.stepNo} başarıyla tamamlandı.
-                    </span>
-                    <div style={{ display: 'flex', gap: 8 }}>
+            {/* =============================================================== */}
+            {/* SECTION 2: INTERACTIVE DEMOS + STAFF + KEYBOARD DRILLS          */}
+            {/* =============================================================== */}
+            {showPracticeSection && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                {/* Interactive Acoustic & Visual Demo Cards */}
+                {currentLesson.visualCards && currentLesson.visualCards.length > 0 && (
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: 10 }}>
+                    {currentLesson.visualCards.map((vc, i) => (
                       <button
-                        className="btn btn-sm"
+                        key={i}
                         onClick={() => {
-                          onUpdateStepProgress(currentLesson.id, 0);
-                          setIsDrilling(true);
+                          if (vc.demoAction) runDemoAction(vc.demoAction);
+                          else if (vc.midi) playNoteWithVisual(vc.midi, 480);
+                        }}
+                        style={{
+                          textAlign: 'center',
+                          padding: '14px 12px',
+                          borderRadius: 12,
+                          border: '1px solid var(--border)',
+                          background: '#fff',
+                          cursor: vc.demoAction || vc.midi ? 'pointer' : 'default',
+                          transition: 'all 0.14s ease',
                         }}
                       >
-                        <RotateCcw size={12} /> Tekrar Et
+                        <div style={{ fontSize: 24, fontWeight: 800, color: 'var(--accent)', lineHeight: 1.2 }}>{vc.big}</div>
+                        <div style={{ fontWeight: 700, fontSize: 13.5, color: 'var(--text-h)', marginTop: 6 }}>{vc.title}</div>
+                        <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 3 }}>{vc.sub}</div>
                       </button>
-                      {nextLesson && (
+                    ))}
+                  </div>
+                )}
+
+                {/* Step 16 Note Durations Reference */}
+                {currentLesson.kind === 'durations' && (
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 10 }}>
+                    {NOTE_DURATIONS.map((item) => (
+                      <div
+                        key={item.name}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: 10,
+                          padding: '11px 12px',
+                          borderRadius: 10,
+                          border: '1px solid var(--border)',
+                          background: 'var(--panel)',
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                          <div
+                            style={{
+                              width: 38,
+                              height: 38,
+                              borderRadius: 9,
+                              background: '#fff',
+                              border: '1px solid var(--border)',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              fontSize: 24,
+                              color: 'var(--accent)',
+                              flexShrink: 0,
+                            }}
+                          >
+                            {item.symbol}
+                          </div>
+                          <div>
+                            <div style={{ fontWeight: 700, fontSize: 13.5, color: 'var(--text-h)' }}>{item.name}</div>
+                            <div className="mono" style={{ fontSize: 11.5, color: 'var(--accent)', fontWeight: 700 }}>{item.beats}</div>
+                            <div style={{ fontSize: 11.8, color: 'var(--muted)' }}>{item.desc}</div>
+                          </div>
+                        </div>
+                        {item.durationMs > 0 && (
+                          <button className="btn btn-sm" onClick={() => playNoteWithVisual(60, item.durationMs)}>
+                            <Play size={12} />
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* STEPS 1–16: Interactive Practice */}
+                {isStepDrillKind && (
+                  <div style={{ border: '1px solid var(--border)', borderRadius: 12, padding: '18px 20px', background: '#fff' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 14 }}>
+                      <div>
+                        <div style={{ fontWeight: 800, fontSize: 15.5, color: 'var(--text-h)' }}>
+                          {currentLesson.kind === 'basics' ? '🎹 Klavye Uygulaması' : '🎼 Porte Üzerinde Canlı Uygulama'}
+                        </div>
+                        <div style={{ fontSize: 13.5, color: 'var(--muted)', marginTop: 2 }}>{currentLesson.drillTitle}</div>
+                      </div>
+                      <div style={{ display: 'flex', gap: 7, flexWrap: 'wrap' }}>
+                        {currentLesson.kind !== 'basics' && (
+                          <button className="btn btn-sm" onClick={() => setShowNames((v) => !v)}>
+                            {showNames ? <Eye size={13} /> : <EyeOff size={13} />}
+                            {showNames ? 'Adlar Açık' : 'Adlar Gizli'}
+                          </button>
+                        )}
+                        <button className="btn btn-sm" onClick={() => setShow3DHint((v) => !v)}>
+                          {show3DHint ? '3D İpucu Açık' : '3D İpucu Kapalı'}
+                        </button>
+                        <button className="btn btn-sm" onClick={() => playLessonDemo(currentLesson.midis, currentLesson.durations)}>
+                          <Play size={13} /> Önce Dinle
+                        </button>
                         <button
-                          className="btn btn-sm btn-primary"
+                          className={`btn btn-sm ${isDrilling ? 'btn-danger' : 'btn-primary'}`}
                           onClick={() => {
-                            setSelectedStepId(nextLesson.id);
-                            setIsDrilling(
-                              nextLesson.kind === 'basics' ||
-                                nextLesson.kind === 'guided' ||
-                                nextLesson.kind === 'durations'
-                            );
-                            setMeasureActive(nextLesson.kind === 'measure');
-                            setQuizActive(nextLesson.kind === 'quiz');
+                            if (!isDrilling && onEnsureKeyboardVisible) onEnsureKeyboardVisible();
+                            if (drillFinished) onUpdateStepProgress(currentLesson.id, 0);
+                            setIsDrilling((v) => !v);
                           }}
                         >
-                          Sonraki Adım: {nextLesson.stepNo}. Adım →
+                          <Sparkles size={13} />
+                          {isDrilling
+                            ? 'Durdur'
+                            : drillStep > 0 && !drillFinished
+                            ? `Devam Et (${drillStep}/${currentLesson.midis.length})`
+                            : 'Klavyede Uygula'}
                         </button>
+                      </div>
+                    </div>
+
+                    {currentLesson.kind === 'basics' ? (
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+                        {currentLesson.midis.map((midi, idx) => {
+                          const k = SA11_KEYS.find((x) => x.midi === midi);
+                          const isDone = idx < drillStep;
+                          const isCurrent = isDrilling && idx === drillStep;
+                          return (
+                            <div
+                              key={`${midi}-${idx}`}
+                              onClick={() => playNoteWithVisual(midi)}
+                              style={{
+                                minWidth: 84,
+                                padding: '12px 14px',
+                                borderRadius: 10,
+                                textAlign: 'center',
+                                cursor: 'pointer',
+                                border: `2px solid ${isDone ? 'var(--ok)' : isCurrent ? 'var(--accent)' : 'var(--border)'}`,
+                                background: isDone ? 'var(--ok-soft)' : isCurrent ? 'var(--accent-soft)' : 'var(--panel)',
+                              }}
+                            >
+                              <div style={{ fontWeight: 800, fontSize: 17, color: isCurrent ? 'var(--accent)' : isDone ? 'var(--ok)' : 'var(--text-h)' }}>
+                                {k?.solfege.replace(/\d/, '')}
+                              </div>
+                              <div className="mono" style={{ fontSize: 12, color: 'var(--muted)' }}>{k?.note}</div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <MusicStaffSVG
+                        midiSequence={currentLesson.midis}
+                        durations={currentLesson.durations}
+                        currentIndex={isDrilling && !drillFinished ? drillStep : -1}
+                        completedCount={drillStep}
+                        livePlayedMidi={userPlayedMidis[0] ?? null}
+                        showNoteNames={showNames}
+                        onNoteClick={(midi) => playNoteWithVisual(midi)}
+                      />
+                    )}
+
+                    {drillFinished && (
+                      <div
+                        style={{
+                          marginTop: 14,
+                          padding: '12px 16px',
+                          borderRadius: 10,
+                          background: 'var(--ok-soft)',
+                          color: 'var(--ok)',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          flexWrap: 'wrap',
+                          gap: 10,
+                          fontWeight: 700,
+                        }}
+                      >
+                        <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <CheckCircle2 size={18} /> Tebrikler! Adım {currentLesson.stepNo} başarıyla tamamlandı.
+                        </span>
+                        <div style={{ display: 'flex', gap: 8 }}>
+                          <button
+                            className="btn btn-sm"
+                            onClick={() => {
+                              onUpdateStepProgress(currentLesson.id, 0);
+                              setIsDrilling(true);
+                            }}
+                          >
+                            <RotateCcw size={12} /> Tekrar Et
+                          </button>
+                          {nextLesson && (
+                            <button
+                              className="btn btn-sm btn-primary"
+                              onClick={() => selectLesson(nextLesson.id)}
+                            >
+                              Sonraki Adım: {nextLesson.stepNo}. Adım →
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* STEP 17: 4-Note Measure Sight-Reading */}
+                {currentLesson.kind === 'measure' && (
+                  <div style={{ border: '1px solid var(--border)', borderRadius: 12, padding: '18px 20px', background: '#fff' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>
+                      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                        <select
+                          className="select"
+                          style={{ width: 265 }}
+                          value={measureLevel}
+                          onChange={(e) => {
+                            const lv = e.target.value as QuizLevel;
+                            setMeasureLevel(lv);
+                            setMeasureNotes(generateMeasure(QUIZ_POOLS[lv].midis));
+                            setMeasureIdx(0);
+                          }}
+                        >
+                          {(Object.keys(QUIZ_POOLS) as QuizLevel[]).map((k) => (
+                            <option key={k} value={k}>{QUIZ_POOLS[k].label}</option>
+                          ))}
+                        </select>
+                        <button
+                          className={`btn btn-sm ${measureActive ? 'btn-danger' : 'btn-primary'}`}
+                          onClick={() => {
+                            if (!measureActive && onEnsureKeyboardVisible) onEnsureKeyboardVisible();
+                            setMeasureActive((v) => !v);
+                          }}
+                        >
+                          <Sparkles size={13} /> {measureActive ? 'Durdur' : 'Ölçü Deşifresini Başlat'}
+                        </button>
+                        <button className="btn btn-sm" onClick={() => setShowNames((v) => !v)}>
+                          {showNames ? <Eye size={13} /> : <EyeOff size={13} />}
+                          {showNames ? 'Adlar Açık' : 'Adlar Gizli'}
+                        </button>
+                        <button
+                          className="btn btn-sm"
+                          onClick={() => {
+                            setMeasureNotes(generateMeasure(QUIZ_POOLS[measureLevel].midis));
+                            setMeasureIdx(0);
+                          }}
+                        >
+                          <RefreshCw size={13} /> Yeni Ölçü
+                        </button>
+                        <button className="btn btn-sm" onClick={() => playLessonDemo(measureNotes)}>
+                          <Play size={13} /> Dinle
+                        </button>
+                      </div>
+                      <span className="chip ok mono">Tamamlanan Ölçü: {measuresDone}</span>
+                    </div>
+
+                    <MusicStaffSVG
+                      midiSequence={measureNotes}
+                      currentIndex={measureActive ? measureIdx : -1}
+                      completedCount={measureIdx}
+                      livePlayedMidi={userPlayedMidis[0] ?? null}
+                      showNoteNames={showNames}
+                      onNoteClick={(m) => playNoteWithVisual(m)}
+                    />
+                  </div>
+                )}
+
+                {/* STEP 18: Sight-Reading Exam + Ear Training */}
+                {currentLesson.kind === 'quiz' && (
+                  <div style={{ border: '1px solid var(--border)', borderRadius: 12, padding: '18px 20px', background: '#fff' }}>
+                    <div style={{ display: 'flex', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
+                      <button
+                        className={`btn btn-sm ${examMode === 'sight' ? 'btn-primary' : ''}`}
+                        onClick={() => {
+                          setExamMode('sight');
+                          setQuizFeedback('idle');
+                        }}
+                      >
+                        <Eye size={13} /> Gözle Deşifre (Porteden Oku)
+                      </button>
+                      <button
+                        className={`btn btn-sm ${examMode === 'ear' ? 'btn-primary' : ''}`}
+                        onClick={() => {
+                          setExamMode('ear');
+                          setQuizFeedback('idle');
+                          if (quizActive) audioEngine.playShortNote(quizTargetMidi, selectedTone, 550);
+                        }}
+                      >
+                        <Ear size={13} /> Kulak Eğitimi (Duy & Bul)
+                      </button>
+                    </div>
+
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>
+                      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                        <select
+                          className="select"
+                          style={{ width: 265 }}
+                          value={level}
+                          onChange={(e) => {
+                            const nextLv = e.target.value as QuizLevel;
+                            setLevel(nextLv);
+                            setQuizTargetMidi(pickNextRandom(QUIZ_POOLS[nextLv].midis, null));
+                            setQuizFeedback('idle');
+                          }}
+                        >
+                          {(Object.keys(QUIZ_POOLS) as QuizLevel[]).map((k) => (
+                            <option key={k} value={k}>{QUIZ_POOLS[k].label}</option>
+                          ))}
+                        </select>
+
+                        <button
+                          className={`btn btn-sm ${quizActive ? 'btn-danger' : 'btn-primary'}`}
+                          onClick={() => {
+                            if (!quizActive) {
+                              if (onEnsureKeyboardVisible) onEnsureKeyboardVisible();
+                              const nextM = pickNextRandom(QUIZ_POOLS[level].midis, null);
+                              setQuizTargetMidi(nextM);
+                              setQuizFeedback('idle');
+                              if (examMode === 'ear') audioEngine.playShortNote(nextM, selectedTone, 550);
+                            }
+                            setQuizActive(!quizActive);
+                          }}
+                        >
+                          {quizActive ? 'Sınavı Durdur' : 'Sınavı Başlat'}
+                        </button>
+
+                        {examMode === 'sight' && (
+                          <button
+                            className={`btn btn-sm ${show3DHint ? 'btn-ok' : ''}`}
+                            onClick={() => setShow3DHint((h) => !h)}
+                          >
+                            {show3DHint ? <Eye size={13} /> : <EyeOff size={13} />}
+                            {show3DHint ? 'İpucu Açık' : 'İpucu Kapalı'}
+                          </button>
+                        )}
+
+                        <button
+                          className="btn btn-sm"
+                          onClick={() => {
+                            const nextM = pickNextRandom(QUIZ_POOLS[level].midis, quizTargetMidi);
+                            setQuizTargetMidi(nextM);
+                            setQuizFeedback('idle');
+                            if (examMode === 'ear') audioEngine.playShortNote(nextM, selectedTone, 550);
+                          }}
+                        >
+                          <RefreshCw size={13} /> Yeni Nota
+                        </button>
+
+                        <button className="btn btn-sm btn-ok" onClick={() => audioEngine.playShortNote(quizTargetMidi, selectedTone, 550)}>
+                          <Volume2 size={13} /> Sesi Tekrar Çal
+                        </button>
+                      </div>
+
+                      <div style={{ display: 'flex', gap: 6 }}>
+                        <span className="chip ok mono"><Flame size={13} /> Seri: {streak} (Rekor: {bestStreak})</span>
+                        <span className="chip mono">Doğruluk: %{accuracy}</span>
+                      </div>
+                    </div>
+
+                    {examMode === 'ear' && quizFeedback !== 'ok' ? (
+                      <div
+                        style={{
+                          height: 154,
+                          borderRadius: 10,
+                          border: '1px dashed var(--border-strong)',
+                          background: 'var(--side)',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: 8,
+                          color: 'var(--text)',
+                        }}
+                      >
+                        <Ear size={30} color="var(--accent)" />
+                        <div style={{ fontWeight: 700, fontSize: 15 }}>Kulak Eğitimi Aktif — Sesi Dinleyin ve Doğru Tuşa Basın</div>
+                        <div style={{ fontSize: 12.8, color: 'var(--muted)' }}>
+                          Doğru tuşu bulduğunuzda nota portede açılacaktır.
+                        </div>
+                      </div>
+                    ) : (
+                      <MusicStaffSVG
+                        midiSequence={[quizTargetMidi]}
+                        currentIndex={0}
+                        completedCount={quizFeedback === 'ok' ? 1 : 0}
+                        livePlayedMidi={userPlayedMidis[0] ?? null}
+                        showNoteNames={show3DHint || quizFeedback === 'ok'}
+                        onNoteClick={(m) => playNoteWithVisual(m)}
+                      />
+                    )}
+
+                    <div style={{ marginTop: 10, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+                      <span style={{ fontSize: 13, color: 'var(--muted)' }}>{QUIZ_POOLS[level].desc}</span>
+                      {quizFeedback === 'ok' && (
+                        <span className="chip ok" style={{ fontWeight: 700 }}>
+                          <CheckCircle2 size={14} /> Doğru! {quizTargetKey?.note} ({quizTargetKey?.solfege})
+                        </span>
+                      )}
+                      {quizFeedback === 'wrong' && (
+                        <span className="chip danger" style={{ fontWeight: 700 }}>
+                          Yanlış tuş — tekrar deneyin {examMode === 'sight' && show3DHint && quizTargetKey ? `(Hedef: ${quizTargetKey.solfege})` : ''}
+                        </span>
                       )}
                     </div>
                   </div>
@@ -854,198 +1316,95 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
               </div>
             )}
 
-            {/* STEP 17: 4-Note Measure Sight-Reading */}
-            {currentLesson.kind === 'measure' && (
-              <div style={{ border: '1px solid var(--border)', borderRadius: 10, padding: 16, background: '#fff' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
-                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-                    <select
-                      className="select"
-                      style={{ width: 255 }}
-                      value={measureLevel}
-                      onChange={(e) => {
-                        const lv = e.target.value as QuizLevel;
-                        setMeasureLevel(lv);
-                        setMeasureNotes(generateMeasure(QUIZ_POOLS[lv].midis));
-                        setMeasureIdx(0);
-                      }}
-                    >
-                      {(Object.keys(QUIZ_POOLS) as QuizLevel[]).map((k) => (
-                        <option key={k} value={k}>{QUIZ_POOLS[k].label}</option>
-                      ))}
-                    </select>
-                    <button
-                      className={`btn btn-sm ${measureActive ? 'btn-danger' : 'btn-primary'}`}
-                      onClick={() => setMeasureActive((v) => !v)}
-                    >
-                      <Sparkles size={13} /> {measureActive ? 'Durdur' : 'Ölçü Deşifresini Başlat'}
-                    </button>
-                    <button className="btn btn-sm" onClick={() => setShowNames((v) => !v)}>
-                      {showNames ? <Eye size={13} /> : <EyeOff size={13} />}
-                      {showNames ? 'Adlar Açık' : 'Adlar Gizli'}
-                    </button>
-                    <button
-                      className="btn btn-sm"
-                      onClick={() => {
-                        setMeasureNotes(generateMeasure(QUIZ_POOLS[measureLevel].midis));
-                        setMeasureIdx(0);
-                      }}
-                    >
-                      <RefreshCw size={13} /> Yeni Ölçü
-                    </button>
-                    <button className="btn btn-sm" onClick={() => playLessonDemo(measureNotes)}>
-                      <Play size={13} /> Dinle
-                    </button>
-                  </div>
-                  <span className="chip ok mono">Tamamlanan Ölçü: {measuresDone}</span>
+            {/* =============================================================== */}
+            {/* SECTION 3: INTERACTIVE 2-QUESTION MINI CONCEPT CHECK            */}
+            {/* =============================================================== */}
+            {showCheckSection && beginnerGuide && beginnerGuide.conceptCheck.length > 0 && (
+              <div style={{ border: '1px solid var(--border)', borderRadius: 12, padding: '18px 20px', background: 'var(--panel)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 800, fontSize: 15.2, color: 'var(--text-h)', marginBottom: 14 }}>
+                  <HelpCircle size={17} color="var(--accent)" /> Mini Kavram Kontrolü (Anladığını Anında Doğrula)
                 </div>
 
-                <MusicStaffSVG
-                  midiSequence={measureNotes}
-                  currentIndex={measureActive ? measureIdx : -1}
-                  completedCount={measureIdx}
-                  livePlayedMidi={userPlayedMidis[0] ?? null}
-                  showNoteNames={showNames}
-                  onNoteClick={(m) => playNoteWithVisual(m)}
-                />
-              </div>
-            )}
+                <div className="grid-2" style={{ gap: 14 }}>
+                  {beginnerGuide.conceptCheck.map((item, qIdx) => {
+                    const ansKey = `${currentLesson.id}-q${qIdx}`;
+                    const picked = conceptAnswers[ansKey];
+                    const isAnswered = picked !== undefined;
+                    const isRight = picked === item.correctIdx;
 
-            {/* STEP 18: Sight-Reading Exam + Ear Training */}
-            {currentLesson.kind === 'quiz' && (
-              <div style={{ border: '1px solid var(--border)', borderRadius: 10, padding: 16, background: '#fff' }}>
-                <div style={{ display: 'flex', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
-                  <button
-                    className={`btn btn-sm ${examMode === 'sight' ? 'btn-primary' : ''}`}
-                    onClick={() => {
-                      setExamMode('sight');
-                      setQuizFeedback('idle');
-                    }}
-                  >
-                    <Eye size={13} /> Gözle Deşifre (Porteden Oku)
-                  </button>
-                  <button
-                    className={`btn btn-sm ${examMode === 'ear' ? 'btn-primary' : ''}`}
-                    onClick={() => {
-                      setExamMode('ear');
-                      setQuizFeedback('idle');
-                      if (quizActive) audioEngine.playShortNote(quizTargetMidi, selectedTone, 550);
-                    }}
-                  >
-                    <Ear size={13} /> Kulak Eğitimi (Duy & Bul)
-                  </button>
-                </div>
-
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
-                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-                    <select
-                      className="select"
-                      style={{ width: 255 }}
-                      value={level}
-                      onChange={(e) => {
-                        const nextLv = e.target.value as QuizLevel;
-                        setLevel(nextLv);
-                        setQuizTargetMidi(pickNextRandom(QUIZ_POOLS[nextLv].midis, null));
-                        setQuizFeedback('idle');
-                      }}
-                    >
-                      {(Object.keys(QUIZ_POOLS) as QuizLevel[]).map((k) => (
-                        <option key={k} value={k}>{QUIZ_POOLS[k].label}</option>
-                      ))}
-                    </select>
-
-                    <button
-                      className={`btn btn-sm ${quizActive ? 'btn-danger' : 'btn-primary'}`}
-                      onClick={() => {
-                        if (!quizActive) {
-                          const nextM = pickNextRandom(QUIZ_POOLS[level].midis, null);
-                          setQuizTargetMidi(nextM);
-                          setQuizFeedback('idle');
-                          if (examMode === 'ear') audioEngine.playShortNote(nextM, selectedTone, 550);
-                        }
-                        setQuizActive(!quizActive);
-                      }}
-                    >
-                      {quizActive ? 'Sınavı Durdur' : 'Sınavı Başlat'}
-                    </button>
-
-                    {examMode === 'sight' && (
-                      <button
-                        className={`btn btn-sm ${show3DHint ? 'btn-ok' : ''}`}
-                        onClick={() => setShow3DHint((h) => !h)}
+                    return (
+                      <div
+                        key={ansKey}
+                        style={{
+                          background: '#ffffff',
+                          borderRadius: 10,
+                          padding: '14px 16px',
+                          border: '1px solid var(--border)',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: 10,
+                        }}
                       >
-                        {show3DHint ? <Eye size={13} /> : <EyeOff size={13} />}
-                        {show3DHint ? 'İpucu Açık' : 'İpucu Kapalı'}
-                      </button>
-                    )}
+                        <div style={{ fontWeight: 700, fontSize: 14, color: 'var(--text-h)', lineHeight: 1.5 }}>
+                          {qIdx + 1}. {item.q}
+                        </div>
 
-                    <button
-                      className="btn btn-sm"
-                      onClick={() => {
-                        const nextM = pickNextRandom(QUIZ_POOLS[level].midis, quizTargetMidi);
-                        setQuizTargetMidi(nextM);
-                        setQuizFeedback('idle');
-                        if (examMode === 'ear') audioEngine.playShortNote(nextM, selectedTone, 550);
-                      }}
-                    >
-                      <RefreshCw size={13} /> Yeni Nota
-                    </button>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                          {item.options.map((opt, oIdx) => {
+                            const selected = picked === oIdx;
+                            const showOk = isAnswered && oIdx === item.correctIdx;
+                            const showWrong = isAnswered && selected && !isRight;
+                            return (
+                              <button
+                                key={oIdx}
+                                onClick={() => setConceptAnswers((prev) => ({ ...prev, [ansKey]: oIdx }))}
+                                style={{
+                                  textAlign: 'left',
+                                  padding: '9px 12px',
+                                  borderRadius: 8,
+                                  fontSize: 13.5,
+                                  cursor: 'pointer',
+                                  fontWeight: selected || showOk ? 700 : 500,
+                                  border: `1.5px solid ${
+                                    showOk
+                                      ? 'var(--ok)'
+                                      : showWrong
+                                      ? 'var(--danger)'
+                                      : selected
+                                      ? 'var(--accent)'
+                                      : 'var(--border)'
+                                  }`,
+                                  background: showOk
+                                    ? 'var(--ok-soft)'
+                                    : showWrong
+                                    ? 'var(--danger-soft)'
+                                    : '#fff',
+                                  color: 'var(--text-h)',
+                                }}
+                              >
+                                {String.fromCharCode(65 + oIdx)}) {opt}
+                              </button>
+                            );
+                          })}
+                        </div>
 
-                    <button className="btn btn-sm btn-ok" onClick={() => audioEngine.playShortNote(quizTargetMidi, selectedTone, 550)}>
-                      <Volume2 size={13} /> Sesi Tekrar Çal
-                    </button>
-                  </div>
-
-                  <div style={{ display: 'flex', gap: 6 }}>
-                    <span className="chip ok mono"><Flame size={13} /> Seri: {streak} (Rekor: {bestStreak})</span>
-                    <span className="chip mono">Doğruluk: %{accuracy}</span>
-                  </div>
-                </div>
-
-                {examMode === 'ear' && quizFeedback !== 'ok' ? (
-                  <div
-                    style={{
-                      height: 146,
-                      borderRadius: 10,
-                      border: '1px dashed var(--border-strong)',
-                      background: 'var(--side)',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: 8,
-                      color: 'var(--text)',
-                    }}
-                  >
-                    <Ear size={28} color="var(--accent)" />
-                    <div style={{ fontWeight: 700, fontSize: 14.5 }}>Kulak Eğitimi Aktif — Sesi Dinleyin ve Doğru Tuşa Basın</div>
-                    <div style={{ fontSize: 12.2, color: 'var(--muted)' }}>
-                      Doğru tuşu bulduğunuzda nota portede açılacaktır.
-                    </div>
-                  </div>
-                ) : (
-                  <MusicStaffSVG
-                    midiSequence={[quizTargetMidi]}
-                    currentIndex={0}
-                    completedCount={quizFeedback === 'ok' ? 1 : 0}
-                    livePlayedMidi={userPlayedMidis[0] ?? null}
-                    showNoteNames={show3DHint || quizFeedback === 'ok'}
-                    onNoteClick={(m) => playNoteWithVisual(m)}
-                  />
-                )}
-
-                <div style={{ marginTop: 10, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-                  <span style={{ fontSize: 12.5, color: 'var(--muted)' }}>{QUIZ_POOLS[level].desc}</span>
-                  {quizFeedback === 'ok' && (
-                    <span className="chip ok" style={{ fontWeight: 700 }}>
-                      <CheckCircle2 size={14} /> Doğru! {quizTargetKey?.note} ({quizTargetKey?.solfege})
-                    </span>
-                  )}
-                  {quizFeedback === 'wrong' && (
-                    <span className="chip danger" style={{ fontWeight: 700 }}>
-                      Yanlış tuş — tekrar deneyin {examMode === 'sight' && show3DHint && quizTargetKey ? `(Hedef: ${quizTargetKey.solfege})` : ''}
-                    </span>
-                  )}
+                        {isAnswered && (
+                          <div
+                            style={{
+                              fontSize: 13,
+                              lineHeight: 1.55,
+                              padding: '9px 11px',
+                              borderRadius: 8,
+                              background: isRight ? 'var(--ok-soft)' : 'var(--danger-soft)',
+                              color: isRight ? 'var(--ok)' : 'var(--danger)',
+                            }}
+                          >
+                            <strong>{isRight ? '✓ Doğru!' : '✗ Tekrar İncele:'}</strong> {item.explanation}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             )}

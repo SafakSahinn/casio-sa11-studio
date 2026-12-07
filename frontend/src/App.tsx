@@ -48,6 +48,7 @@ export function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('basics');
   const [selectedToneCode, setSelectedToneCode] = useState<string>(initial.selectedToneCode ?? '00');
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(true);
+  const [focusStudyMode, setFocusStudyMode] = useState<boolean>(false);
   const [octaveShift, setOctaveShift] = useState<number>(initial.octaveShift ?? 0);
   const [tuningCents, setTuningCents] = useState<number>(initial.tuningCents ?? 0);
   const [showKeyLabels, setShowKeyLabels] = useState<boolean>(initial.showKeyLabels ?? false);
@@ -502,7 +503,8 @@ export function App() {
         </header>
 
         <main className="scroll-content">
-          {/* Persistent Interactive 3D Casio SA-11 Keyboard */}
+          {/* Persistent Interactive 3D Casio SA-11 Keyboard (hidden cleanly during Full-Screen Study Mode) */}
+          {!(activeTab === 'basics' && focusStudyMode) && (
           <CasioSA11_3D
             activeMidiNotes={combinedActiveMidis}
             targetMidiNote={targetMidiNote}
@@ -537,6 +539,7 @@ export function App() {
               audioEngine.playShortNote(72, clickTone, 45);
             }}
           />
+          )}
 
           {/* Active Module */}
           {activeTab === 'basics' && (
@@ -544,6 +547,17 @@ export function App() {
               selectedToneCode={selectedToneCode}
               userPlayedMidis={userPlayedMidis}
               progressMap={progressMap}
+              focusStudyMode={focusStudyMode}
+              onToggleFocusStudyMode={() => {
+                setFocusStudyMode((prev) => {
+                  const next = !prev;
+                  setSidebarOpen(!next);
+                  return next;
+                });
+              }}
+              onEnsureKeyboardVisible={() => {
+                if (focusStudyMode) setFocusStudyMode(false);
+              }}
               onUpdateStepProgress={(key, step) => {
                 setProgressMap((prev) => ({ ...prev, [key]: step }));
               }}
