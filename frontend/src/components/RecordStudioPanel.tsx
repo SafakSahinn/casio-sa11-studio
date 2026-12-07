@@ -1,13 +1,15 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { audioEngine, encodeWavPCM16 } from '../audio/audioEngine';
 import {
   ApproximationType,
+  FilterDesignResult,
   FilterResponseType,
   WavProcessResult,
   base64ToBlob,
+  requestFilterDesign,
   requestWavProcessing,
 } from '../audio/dspClient';
-import { Download, Mic, Sliders, Sparkles, Square, Wand2 } from 'lucide-react';
+import { Activity, Download, Mic, Sliders, Sparkles, Square, Wand2, X } from 'lucide-react';
 
 export interface RecordedTake {
   id: string;
@@ -38,6 +40,9 @@ interface StudioPreset {
   ftype: FilterResponseType;
   order: number;
   fc: number;
+  fcHigh: number;
+  rp: number;
+  rs: number;
   gateDb: number;
   remove50Hz: boolean;
   removeDc: boolean;
@@ -54,6 +59,9 @@ const STUDIO_PRESETS: StudioPreset[] = [
     ftype: 'lowpass',
     order: 4,
     fc: 5800,
+    fcHigh: 9000,
+    rp: 0.5,
+    rs: 45,
     gateDb: -48,
     remove50Hz: true,
     removeDc: true,
@@ -68,6 +76,9 @@ const STUDIO_PRESETS: StudioPreset[] = [
     ftype: 'lowpass',
     order: 4,
     fc: 10500,
+    fcHigh: 14000,
+    rp: 0.5,
+    rs: 45,
     gateDb: -54,
     remove50Hz: true,
     removeDc: true,
@@ -82,6 +93,9 @@ const STUDIO_PRESETS: StudioPreset[] = [
     ftype: 'lowpass',
     order: 4,
     fc: 3000,
+    fcHigh: 6500,
+    rp: 0.5,
+    rs: 45,
     gateDb: -46,
     remove50Hz: true,
     removeDc: true,
@@ -96,6 +110,9 @@ const STUDIO_PRESETS: StudioPreset[] = [
     ftype: 'lowpass',
     order: 6,
     fc: 4600,
+    fcHigh: 8000,
+    rp: 0.5,
+    rs: 50,
     gateDb: -40,
     remove50Hz: true,
     removeDc: true,
@@ -116,15 +133,51 @@ export const RecordStudioPanel: React.FC<RecordStudioPanelProps> = ({
   const [activePresetId, setActivePresetId] = useState<string>(STUDIO_PRESETS[0].id);
   const [showAdvanced, setShowAdvanced] = useState<boolean>(false);
 
-  // Underlying audio shaping parameters (driven by friendly studio presets & sliders)
+  // Underlying audio shaping & DSP parameters
   const [approx, setApprox] = useState<ApproximationType>('bessel');
   const [ftype, setFtype] = useState<FilterResponseType>('lowpass');
   const [order, setOrder] = useState(4);
   const [fc, setFc] = useState(5800);
+  const [fcHigh, setFcHigh] = useState(9000);
+  const [rp, setRp] = useState(0.5);
+  const [rs, setRs] = useState(45);
   const [remove50Hz, setRemove50Hz] = useState(true);
   const [removeDc, setRemoveDc] = useState(true);
   const [gateDb, setGateDb] = useState(-48);
   const [normalize, setNormalize] = useState(true);
+
+  // Live filter design result for the Full-Width Engineering Panel (Bode + SOS stages)
+  const [designPreview, setDesignPreview] = useState<FilterDesignResult | null>(null);
+
+  const isBandFilter = ftype === 'bandpass' || ftype === 'bandstop';
+
+  useEffect(() => {
+    if (!showAdvanced) return;
+    let cancelled = false;
+    const safeFc = Math.max(40, Math.min(18000, fc));
+    const safeFcHigh = isBandFilter ? Math.max(safeFc + 120, Math.min(20000, fcHigh)) : null;
+
+    void requestFilterDesign({
+      approx,
+      ftype,
+      order: Math.max(2, Math.min(8, order)),
+      fc: safeFc,
+      fc_high: safeFcHigh,
+      rp: Math.max(0.1, Math.min(6, rp)),
+      rs: Math.max(20, Math.min(90, rs)),
+      fs: 48000,
+    })
+      .then((res) => {
+        if (!cancelled) setDesignPreview(res);
+      })
+      .catch(() => {
+        // Ignore transient preview errors
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [showAdvanced, approx, ftype, order, fc, fcHigh, rp, rs, isBandFilter]);
 
   const applyPreset = (p: StudioPreset) => {
     setActivePresetId(p.id);
@@ -132,6 +185,9 @@ export const RecordStudioPanel: React.FC<RecordStudioPanelProps> = ({
     setFtype(p.ftype);
     setOrder(p.order);
     setFc(p.fc);
+    setFcHigh(p.fcHigh);
+    setRp(p.rp);
+    setRs(p.rs);
     setGateDb(p.gateDb);
     setRemove50Hz(p.remove50Hz);
     setRemoveDc(p.removeDc);
@@ -203,6 +259,9 @@ export const RecordStudioPanel: React.FC<RecordStudioPanelProps> = ({
         ftype,
         order,
         fc,
+        fc_high: isBandFilter ? Math.max(fc + 120, fcHigh) : null,
+        rp,
+        rs,
         remove_50hz_hum: remove50Hz,
         remove_dc_offset: removeDc,
         noise_gate_db: gateDb,
@@ -225,6 +284,67 @@ export const RecordStudioPanel: React.FC<RecordStudioPanelProps> = ({
     fc <= 3400 ? 'Çok Sıcak (Lo-Fi)' : fc <= 5500 ? 'Sıcak & Yumuşak' : fc <= 8500 ? 'Doğal & Dengeli' : 'Parlak & Net';
   const silenceCleanLabel =
     gateDb <= -56 ? 'Hafif' : gateDb <= -46 ? 'Orta (Önerilen)' : 'Güçlü';
+
+  const renderBodePreview = (design: FilterDesignResult) => {
+    const W = 680;
+    const H = 195;
+    const padL = 44;
+    const padR = 16;
+    const padT = 16;
+    const padB = 28;
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+
+    const logMin = Math.log10(20);
+    const logMax = Math.log10(20000);
+    const xOf = (f: number) => padL + ((Math.log10(Math.max(20, Math.min(20000, f))) - logMin) / (logMax - logMin)) * plotW;
+    const yOf = (db: number) => padT + ((6 - Math.max(-72, Math.min(6, db))) / 78) * plotH;
+
+    const magPath = design.bode.freqs
+      .map((f, i) => `${i === 0 ? 'M' : 'L'}${xOf(f).toFixed(1)},${yOf(design.bode.mag_db[i]).toFixed(1)}`)
+      .join(' ');
+
+    return (
+      <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 'auto', display: 'block' }}>
+        <rect x={padL} y={padT} width={plotW} height={plotH} rx="6" fill="#fafbff" stroke="rgba(61,90,254,0.16)" />
+        {[0, -3, -20, -40, -60].map((db) => {
+          const y = yOf(db);
+          return (
+            <g key={db}>
+              <line
+                x1={padL}
+                y1={y}
+                x2={padL + plotW}
+                y2={y}
+                stroke={db === -3 ? 'rgba(235,87,87,0.45)' : 'rgba(55,53,47,0.08)'}
+                strokeDasharray={db === -3 ? '4 3' : undefined}
+              />
+              <text x={padL - 6} y={y + 3.5} textAnchor="end" fontSize="9.5" fill={db === -3 ? '#eb5757' : '#64748b'} fontFamily="JetBrains Mono">
+                {db}dB
+              </text>
+            </g>
+          );
+        })}
+        {[20, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 20000].map((gf) => {
+          const x = xOf(gf);
+          return (
+            <g key={gf}>
+              <line x1={x} y1={padT} x2={x} y2={padT + plotH} stroke="rgba(55,53,47,0.07)" />
+              <text x={x} y={H - 8} textAnchor="middle" fontSize="9.5" fill="#64748b" fontFamily="JetBrains Mono">
+                {gf >= 1000 ? `${gf / 1000}k` : gf}
+              </text>
+            </g>
+          );
+        })}
+        {/* Cutoff marker */}
+        <line x1={xOf(fc)} y1={padT} x2={xOf(fc)} y2={padT + plotH} stroke="#3d5afe" strokeWidth="1.2" strokeDasharray="3 3" />
+        {isBandFilter && (
+          <line x1={xOf(fcHigh)} y1={padT} x2={xOf(fcHigh)} y2={padT + plotH} stroke="#3d5afe" strokeWidth="1.2" strokeDasharray="3 3" />
+        )}
+        <path d={magPath} fill="none" stroke="#3d5afe" strokeWidth="2.4" />
+      </svg>
+    );
+  };
 
   const renderToneComparison = (res: WavProcessResult) => {
     const W = 640;
@@ -250,7 +370,6 @@ export const RecordStudioPanel: React.FC<RecordStudioPanelProps> = ({
 
     return (
       <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 185 }}>
-        {/* Musical frequency band labels instead of pure engineering ticks */}
         {[
           { f: 70, label: 'Kalın Bas' },
           { f: 260, label: 'Sıcak Alt-Orta' },
@@ -275,261 +394,459 @@ export const RecordStudioPanel: React.FC<RecordStudioPanelProps> = ({
   };
 
   return (
-    <div className="grid-asymmetric">
-      {/* Left: Recorder & Musician-Friendly Studio Sound Shaper */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-        <div className="card">
-          <div className="card-header">
-            <span className="card-title"><Mic size={15} /> Kayıt Kontrolü</span>
-            <span className={`chip ${isRecording ? 'danger' : isLineInConnected ? 'ok' : ''}`}>
-              {isRecording ? 'KAYITTA' : isLineInConnected ? 'Klavye Hazır' : 'Bağlı Değil'}
-            </span>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      {/* Main Studio 2-Column Layout */}
+      <div className="grid-asymmetric">
+        {/* Left: Recorder & Musician-Friendly Studio Sound Shaper */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0 }}>
+          <div className="card">
+            <div className="card-header">
+              <span className="card-title"><Mic size={15} /> Kayıt Kontrolü</span>
+              <span className={`chip ${isRecording ? 'danger' : isLineInConnected ? 'ok' : ''}`}>
+                {isRecording ? 'KAYITTA' : isLineInConnected ? 'Klavye Hazır' : 'Bağlı Değil'}
+              </span>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <button
+                className={`btn ${isRecording ? 'btn-danger' : 'btn-primary'}`}
+                disabled={!isLineInConnected && !isRecording}
+                onClick={handleStartStop}
+              >
+                {isRecording ? <><Square size={14} /> Kaydı Durdur</> : <><Mic size={14} /> Klavye Kaydını Başlat</>}
+              </button>
+
+              <button className="btn btn-sm" onClick={handleCreateDemoTake}>
+                <Sparkles size={13} /> Örnek Demo Kaydı Oluştur (Dene)
+              </button>
+            </div>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <button
-              className={`btn ${isRecording ? 'btn-danger' : 'btn-primary'}`}
-              disabled={!isLineInConnected && !isRecording}
-              onClick={handleStartStop}
-            >
-              {isRecording ? <><Square size={14} /> Kaydı Durdur</> : <><Mic size={14} /> Klavye Kaydını Başlat</>}
-            </button>
+          <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div className="card-header" style={{ marginBottom: 0 }}>
+              <span className="card-title"><Wand2 size={15} /> Stüdyo Ses Temizleme</span>
+              <span className="chip ok" style={{ fontSize: 11 }}>{backendOnline ? 'Stüdyo Motoru' : 'Hazır'}</span>
+            </div>
 
-            <button className="btn btn-sm" onClick={handleCreateDemoTake}>
-              <Sparkles size={13} /> Örnek Demo Kaydı Oluştur (Dene)
-            </button>
+            {/* 4 One-Click Musician Presets */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
+              <div className="field-label" style={{ marginBottom: 2 }}>Tek Tıkla Hazır Ses Profili</div>
+              {STUDIO_PRESETS.map((p) => {
+                const isSel = activePresetId === p.id;
+                return (
+                  <button
+                    key={p.id}
+                    onClick={() => applyPreset(p)}
+                    style={{
+                      textAlign: 'left',
+                      padding: '9px 11px',
+                      borderRadius: 9,
+                      cursor: 'pointer',
+                      border: `1.5px solid ${isSel ? 'var(--accent)' : 'var(--border)'}`,
+                      background: isSel ? 'var(--active-bg)' : '#fff',
+                      transition: 'all 0.14s ease',
+                    }}
+                  >
+                    <div style={{ fontWeight: 750, fontSize: 13, color: isSel ? 'var(--accent)' : 'var(--text-h)' }}>
+                      {p.icon} {p.name}
+                    </div>
+                    <div style={{ fontSize: 11.4, color: 'var(--muted)', marginTop: 2, lineHeight: 1.45 }}>
+                      {p.desc}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Simple Musical Sliders */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, borderTop: '1px solid var(--border)', paddingTop: 12 }}>
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.2, fontWeight: 600, marginBottom: 4 }}>
+                  <span>Ton Karakteri (Sıcak ↔ Parlak)</span>
+                  <span style={{ color: 'var(--accent)' }}>{brightnessLabel}</span>
+                </div>
+                <input
+                  type="range"
+                  min={2200}
+                  max={12000}
+                  step={200}
+                  value={fc}
+                  onChange={(e) => {
+                    setFc(Number(e.target.value));
+                    setActivePresetId('custom');
+                  }}
+                  style={{ width: '100%' }}
+                />
+              </div>
+
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.2, fontWeight: 600, marginBottom: 4 }}>
+                  <span>Sessizlik & Dip Hışırtı Temizliği</span>
+                  <span style={{ color: 'var(--accent)' }}>{silenceCleanLabel}</span>
+                </div>
+                <input
+                  type="range"
+                  min={-64}
+                  max={-34}
+                  step={2}
+                  value={gateDb}
+                  onChange={(e) => {
+                    setGateDb(Number(e.target.value));
+                    setActivePresetId('custom');
+                  }}
+                  style={{ width: '100%' }}
+                />
+              </div>
+            </div>
+
+            {/* 3 Plain Musical Toggles */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 7, fontSize: 12.8 }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
+                <input type="checkbox" checked={remove50Hz} onChange={(e) => setRemove50Hz(e.target.checked)} />
+                Priz / Kablo Uğultusunu Temizle
+              </label>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
+                <input type="checkbox" checked={removeDc} onChange={(e) => setRemoveDc(e.target.checked)} />
+                Alt Bas Patlamalarını Yumuşat
+              </label>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
+                <input type="checkbox" checked={normalize} onChange={(e) => setNormalize(e.target.checked)} />
+                Ses Seviyesini Otomatik Dengele
+              </label>
+            </div>
+
+            {/* Trigger for Full-Width Audio Engineering & DSP Panel (rendered cleanly below with 100% width!) */}
+            <div style={{ borderTop: '1px solid var(--border)', paddingTop: 10 }}>
+              <button
+                className={`btn btn-sm ${showAdvanced ? 'btn-primary' : ''}`}
+                style={{ width: '100%', justifyContent: 'center', fontSize: 12.2 }}
+                onClick={() => setShowAdvanced((v) => !v)}
+              >
+                <Sliders size={13} /> {showAdvanced ? 'DSP Mühendislik Panelini Kapat ▲' : 'Gelişmiş Ses Mühendisliği & DSP Paneli ▼'}
+              </button>
+            </div>
           </div>
         </div>
 
-        <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <div className="card-header" style={{ marginBottom: 0 }}>
-            <span className="card-title"><Wand2 size={15} /> Stüdyo Ses Temizleme</span>
-            <span className="chip ok" style={{ fontSize: 11 }}>{backendOnline ? 'Stüdyo Motoru' : 'Hazır'}</span>
-          </div>
+        {/* Right: Recorded Takes & A/B Comparison */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0 }}>
+          <div className="card">
+            <div className="card-header">
+              <span className="card-title">Kayıtlarım ({takes.length})</span>
+              <span className="card-sub">Orijinal ve temizlenmiş halini yan yana dinleyip WAV olarak indir</span>
+            </div>
 
-          {/* 4 One-Click Musician Presets */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
-            <div className="field-label" style={{ marginBottom: 2 }}>Tek Tıkla Hazır Ses Profili</div>
-            {STUDIO_PRESETS.map((p) => {
-              const isSel = activePresetId === p.id;
-              return (
-                <button
-                  key={p.id}
-                  onClick={() => applyPreset(p)}
-                  style={{
-                    textAlign: 'left',
-                    padding: '9px 11px',
-                    borderRadius: 9,
-                    cursor: 'pointer',
-                    border: `1.5px solid ${isSel ? 'var(--accent)' : 'var(--border)'}`,
-                    background: isSel ? 'var(--active-bg)' : '#fff',
-                    transition: 'all 0.14s ease',
-                  }}
-                >
-                  <div style={{ fontWeight: 750, fontSize: 13, color: isSel ? 'var(--accent)' : 'var(--text-h)' }}>
-                    {p.icon} {p.name}
-                  </div>
-                  <div style={{ fontSize: 11.4, color: 'var(--muted)', marginTop: 2, lineHeight: 1.45 }}>
-                    {p.desc}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Simple Musical Sliders */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, borderTop: '1px solid var(--border)', paddingTop: 12 }}>
-            <div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.2, fontWeight: 600, marginBottom: 4 }}>
-                <span>Ton Karakteri (Sıcak ↔ Parlak)</span>
-                <span style={{ color: 'var(--accent)' }}>{brightnessLabel}</span>
+            {takes.length === 0 ? (
+              <div style={{ padding: '30px 14px', textAlign: 'center', color: 'var(--muted)', lineHeight: 1.65 }}>
+                Henüz kayıt yok. Klavyeni bağlayıp kayıt alabilir veya sol taraftaki{' '}
+                <strong>"Örnek Demo Kaydı Oluştur (Dene)"</strong> düğmesiyle stüdyo temizliğini hemen test edebilirsin.
               </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                {takes.map((t) => (
+                  <div
+                    key={t.id}
+                    onClick={() => setSelectedTakeId(t.id)}
+                    style={{
+                      padding: 14,
+                      borderRadius: 10,
+                      border: `1.5px solid ${activeTake?.id === t.id ? 'var(--accent)' : 'var(--border)'}`,
+                      background: activeTake?.id === t.id ? 'var(--active-bg)' : '#fff',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+                      <div>
+                        <div style={{ fontWeight: 750, color: 'var(--text-h)' }}>{t.name}</div>
+                        <div className="mono" style={{ fontSize: 11.5, color: 'var(--muted)' }}>
+                          {t.createdAt} • {t.durationSec.toFixed(2)} sn
+                        </div>
+                      </div>
+                      <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                        <button
+                          className="btn btn-sm btn-primary"
+                          disabled={processingId === t.id}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            void handleCleanTake(t);
+                          }}
+                        >
+                          <Wand2 size={13} /> {processingId === t.id ? 'Temizleniyor...' : 'Kaydı Temizle & Parlat'}
+                        </button>
+                        <a
+                          className="btn btn-sm"
+                          href={t.cleanedUrl ?? t.rawUrl}
+                          download={`${t.name.replace(/\s+/g, '_')}.wav`}
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <Download size={13} /> WAV İndir
+                        </a>
+                      </div>
+                    </div>
+
+                    <div className="grid-2" style={{ marginTop: 12, gap: 10 }}>
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ fontSize: 12, fontWeight: 650, color: 'var(--danger)', marginBottom: 4 }}>Orijinal Kayıt</div>
+                        <audio controls src={t.rawUrl} style={{ width: '100%', height: 32 }} />
+                      </div>
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ fontSize: 12, fontWeight: 650, color: 'var(--ok)', marginBottom: 4 }}>
+                          Temizlenmiş Stüdyo Kaydı
+                        </div>
+                        {t.cleanedUrl ? (
+                          <audio controls src={t.cleanedUrl} style={{ width: '100%', height: 32 }} />
+                        ) : (
+                          <div style={{ fontSize: 12, color: 'var(--muted)', paddingTop: 6 }}>
+                            Sol taraftan bir ses profili seçip "Kaydı Temizle & Parlat"a tıkla
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {activeTake?.dspResult && (
+            <div className="card">
+              <div className="card-header">
+                <span className="card-title">Ses Rengi Karşılaştırması (Önce / Sonra)</span>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  <span className="chip danger">Kesikli Kırmızı: Orijinal</span>
+                  <span className="chip ok">Yeşil: Temizlenmiş</span>
+                </div>
+              </div>
+              {renderToneComparison(activeTake.dspResult)}
+              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 8 }}>
+                <span className="chip mono">RMS: {activeTake.dspResult.metrics.before_rms_db.toFixed(1)} → {activeTake.dspResult.metrics.after_rms_db.toFixed(1)} dBFS</span>
+                <span className="chip mono">Peak: {activeTake.dspResult.metrics.before_peak_db.toFixed(1)} → {activeTake.dspResult.metrics.after_peak_db.toFixed(1)} dBFS</span>
+                <span className="chip mono">fs: {(activeTake.dspResult.sample_rate / 1000).toFixed(1)} kHz</span>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* FULL-WIDTH EXPANDABLE AUDIO ENGINEERING & DSP PANEL (Never overflows!) */}
+      {showAdvanced && (
+        <div
+          className="card"
+          style={{
+            border: '1.5px solid rgba(61, 90, 254, 0.28)',
+            background: 'linear-gradient(180deg, #f8faff 0%, #ffffff 100%)',
+            padding: '20px 22px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 18,
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+            <div>
+              <div style={{ fontWeight: 800, fontSize: 16, color: 'var(--accent)', display: 'flex', alignItems: 'center', gap: 8 }}>
+                <Activity size={17} /> Gelişmiş Ses Mühendisliği & Sıfır-Fazlı Aktif Filtre (DSP) Paneli
+              </div>
+              <div style={{ fontSize: 12.5, color: 'var(--muted)', marginTop: 2 }}>
+                Mühendisler ve meraklılar için tam parametrik IIR filtre tasarımı (`sosfiltfilt`), canlı Bode genlik tepkisi ve kademe analizi.
+              </div>
+            </div>
+            <button className="btn btn-sm" onClick={() => setShowAdvanced(false)}>
+              <X size={13} /> Paneli Kapat
+            </button>
+          </div>
+
+          {/* Spacious Auto-Fit Control Grid — Zero Overflow! */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))', gap: 12 }}>
+            <div className="field" style={{ marginBottom: 0, minWidth: 0 }}>
+              <label className="field-label">Filtre Yaklaşımı</label>
+              <select
+                className="select"
+                style={{ width: '100%', minWidth: 0 }}
+                value={approx}
+                onChange={(e) => {
+                  setApprox(e.target.value as ApproximationType);
+                  setActivePresetId('custom');
+                }}
+              >
+                <option value="bessel">Bessel (Lineer Faz / Transient)</option>
+                <option value="butterworth">Butterworth (Maksimum Düz)</option>
+                <option value="cheby1">Chebyshev I (Keskin Geçiş)</option>
+                <option value="cheby2">Chebyshev II (Ters Ripple)</option>
+                <option value="ellip">Elliptic / Cauer (En Keskin)</option>
+              </select>
+            </div>
+
+            <div className="field" style={{ marginBottom: 0, minWidth: 0 }}>
+              <label className="field-label">Yanıt Tipi</label>
+              <select
+                className="select"
+                style={{ width: '100%', minWidth: 0 }}
+                value={ftype}
+                onChange={(e) => {
+                  setFtype(e.target.value as FilterResponseType);
+                  setActivePresetId('custom');
+                }}
+              >
+                <option value="lowpass">Low-Pass (Alçak Geçiren)</option>
+                <option value="highpass">High-Pass (Yüksek Geçiren)</option>
+                <option value="bandpass">Band-Pass (Bant Geçiren)</option>
+                <option value="bandstop">Band-Stop (Bant Durduran)</option>
+              </select>
+            </div>
+
+            <div className="field" style={{ marginBottom: 0, minWidth: 0 }}>
+              <label className="field-label">{isBandFilter ? 'Alt Kesim f₁ (Hz)' : 'Kesim Frekansı f_c (Hz)'}</label>
               <input
-                type="range"
-                min={2200}
-                max={12000}
-                step={200}
+                className="input mono"
+                style={{ width: '100%', minWidth: 0 }}
+                type="number"
+                min={40}
+                max={18000}
+                step={50}
                 value={fc}
                 onChange={(e) => {
                   setFc(Number(e.target.value));
                   setActivePresetId('custom');
                 }}
-                style={{ width: '100%' }}
               />
             </div>
 
-            <div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.2, fontWeight: 600, marginBottom: 4 }}>
-                <span>Sessizlik & Dip Hışırtı Temizliği</span>
-                <span style={{ color: 'var(--accent)' }}>{silenceCleanLabel}</span>
+            {isBandFilter && (
+              <div className="field" style={{ marginBottom: 0, minWidth: 0 }}>
+                <label className="field-label">Üst Kesim f₂ (Hz)</label>
+                <input
+                  className="input mono"
+                  style={{ width: '100%', minWidth: 0 }}
+                  type="number"
+                  min={200}
+                  max={20000}
+                  step={50}
+                  value={fcHigh}
+                  onChange={(e) => {
+                    setFcHigh(Number(e.target.value));
+                    setActivePresetId('custom');
+                  }}
+                />
               </div>
+            )}
+
+            <div className="field" style={{ marginBottom: 0, minWidth: 0 }}>
+              <label className="field-label">Filtre Derecesi (N = 2..8)</label>
               <input
-                type="range"
-                min={-64}
-                max={-34}
-                step={2}
+                className="input mono"
+                style={{ width: '100%', minWidth: 0 }}
+                type="number"
+                min={2}
+                max={8}
+                value={order}
+                onChange={(e) => {
+                  setOrder(Number(e.target.value));
+                  setActivePresetId('custom');
+                }}
+              />
+            </div>
+
+            <div className="field" style={{ marginBottom: 0, minWidth: 0 }}>
+              <label className="field-label">Noise Gate Eşiği (dB)</label>
+              <input
+                className="input mono"
+                style={{ width: '100%', minWidth: 0 }}
+                type="number"
+                min={-90}
+                max={-20}
                 value={gateDb}
                 onChange={(e) => {
                   setGateDb(Number(e.target.value));
                   setActivePresetId('custom');
                 }}
-                style={{ width: '100%' }}
+              />
+            </div>
+
+            <div className="field" style={{ marginBottom: 0, minWidth: 0 }}>
+              <label className="field-label">Passband Ripple r_p (dB)</label>
+              <input
+                className="input mono"
+                style={{ width: '100%', minWidth: 0 }}
+                type="number"
+                min={0.1}
+                max={5}
+                step={0.1}
+                value={rp}
+                onChange={(e) => {
+                  setRp(Number(e.target.value));
+                  setActivePresetId('custom');
+                }}
+              />
+            </div>
+
+            <div className="field" style={{ marginBottom: 0, minWidth: 0 }}>
+              <label className="field-label">Stopband Bastırma r_s (dB)</label>
+              <input
+                className="input mono"
+                style={{ width: '100%', minWidth: 0 }}
+                type="number"
+                min={20}
+                max={90}
+                step={5}
+                value={rs}
+                onChange={(e) => {
+                  setRs(Number(e.target.value));
+                  setActivePresetId('custom');
+                }}
               />
             </div>
           </div>
 
-          {/* 3 Plain Musical Toggles */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 7, fontSize: 12.8 }}>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
-              <input type="checkbox" checked={remove50Hz} onChange={(e) => setRemove50Hz(e.target.checked)} />
-              Priz / Kablo Uğultusunu Temizle
-            </label>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
-              <input type="checkbox" checked={removeDc} onChange={(e) => setRemoveDc(e.target.checked)} />
-              Alt Bas Patlamalarını Yumuşat
-            </label>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
-              <input type="checkbox" checked={normalize} onChange={(e) => setNormalize(e.target.checked)} />
-              Ses Seviyesini Otomatik Dengele
-            </label>
-          </div>
-
-          {/* Optional Collapsed Technical Details for Curious Minds */}
-          <div style={{ borderTop: '1px solid var(--border)', paddingTop: 10 }}>
-            <button
-              className="btn btn-sm"
-              style={{ width: '100%', justifyContent: 'center', fontSize: 12 }}
-              onClick={() => setShowAdvanced((v) => !v)}
-            >
-              <Sliders size={13} /> {showAdvanced ? 'Gelişmiş Ayarları Gizle' : 'Gelişmiş Ses Mühendisliği Ayarları'}
-            </button>
-
-            {showAdvanced && (
-              <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 8, padding: 10, borderRadius: 8, background: 'var(--panel)', border: '1px solid var(--border)' }}>
-                <div className="field" style={{ marginBottom: 0 }}>
-                  <label className="field-label">Filtre Karakteri</label>
-                  <select className="select" value={approx} onChange={(e) => setApprox(e.target.value as ApproximationType)}>
-                    <option value="bessel">Doğal Faz (Bessel)</option>
-                    <option value="butterworth">Düz Tepki (Butterworth)</option>
-                    <option value="cheby1">Keskin Kesim (Chebyshev)</option>
-                    <option value="ellip">Maksimum Bastırma (Elliptic)</option>
-                  </select>
+          {/* Live Bode Magnitude Plot + Active Biquad / SOS Stage Breakdown */}
+          {designPreview && (
+            <div className="grid-2" style={{ gap: 16, alignItems: 'start', gridTemplateColumns: 'minmax(0, 1.5fr) minmax(0, 1fr)' }}>
+              <div style={{ background: '#ffffff', borderRadius: 10, padding: 14, border: '1px solid var(--border)', minWidth: 0 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, flexWrap: 'wrap', gap: 6 }}>
+                  <span style={{ fontWeight: 750, fontSize: 13, color: 'var(--text-h)' }}>
+                    📈 Canlı Bode Genlik Tepkisi |H(jω)| (dB)
+                  </span>
+                  <span className="chip accent mono" style={{ fontSize: 11 }}>
+                    {approx.toUpperCase()} · {ftype.toUpperCase()} · N={order} · fc={fc} Hz
+                  </span>
                 </div>
-                <div className="grid-2" style={{ gap: 8 }}>
-                  <div className="field" style={{ marginBottom: 0 }}>
-                    <label className="field-label">Yön</label>
-                    <select className="select" value={ftype} onChange={(e) => setFtype(e.target.value as FilterResponseType)}>
-                      <option value="lowpass">Tiz Yumuşat (LP)</option>
-                      <option value="highpass">Bas Kes (HP)</option>
-                    </select>
-                  </div>
-                  <div className="field" style={{ marginBottom: 0 }}>
-                    <label className="field-label">Keskinlik (2–8)</label>
-                    <input className="input mono" type="number" min={2} max={8} value={order} onChange={(e) => setOrder(Number(e.target.value))} />
-                  </div>
+                {renderBodePreview(designPreview)}
+              </div>
+
+              <div style={{ background: '#ffffff', borderRadius: 10, padding: 14, border: '1px solid var(--border)', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <div style={{ fontWeight: 750, fontSize: 13, color: 'var(--text-h)' }}>
+                  🔧 SOS Kademe & Biquad Özeti ({designPreview.stages.length} Kademe)
                 </div>
-                <div className="mono" style={{ fontSize: 11, color: 'var(--muted)' }}>
-                  Kesim: {fc} Hz · Eşik: {gateDb} dB
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 160, overflowY: 'auto' }}>
+                  {designPreview.stages.map((st) => (
+                    <div
+                      key={st.stage}
+                      className="mono"
+                      style={{
+                        fontSize: 11.8,
+                        padding: '7px 10px',
+                        borderRadius: 7,
+                        background: 'var(--panel)',
+                        border: '1px solid var(--border)',
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        gap: 8,
+                        flexWrap: 'wrap',
+                      }}
+                    >
+                      <span><strong>Kademe {st.stage}</strong> ({st.order}. der.)</span>
+                      <span>f₀={Math.round(st.f0_hz)} Hz · Q={st.q.toFixed(2)}</span>
+                    </div>
+                  ))}
+                </div>
+                <div style={{ fontSize: 11.8, color: 'var(--muted)', lineHeight: 1.5 }}>
+                  İşleme motoru: <strong>{backendOnline ? 'Python SciPy sosfiltfilt (Sıfır-Fazlı)' : 'Tarayıcı Sıfır-Fazlı SOS Kaskadı'}</strong> ·
+                  {remove50Hz ? ' 50/100/150 Hz Notch Aktif' : ' Notch Kapalı'} · {normalize ? ' Peak -1.0 dBFS' : ' Ham Kazanç'}
                 </div>
               </div>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* Right: Recorded Takes & A/B Comparison */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-        <div className="card">
-          <div className="card-header">
-            <span className="card-title">Kayıtlarım ({takes.length})</span>
-            <span className="card-sub">Orijinal ve temizlenmiş halini yan yana dinleyip WAV olarak indir</span>
-          </div>
-
-          {takes.length === 0 ? (
-            <div style={{ padding: '30px 14px', textAlign: 'center', color: 'var(--muted)', lineHeight: 1.65 }}>
-              Henüz kayıt yok. Klavyeni bağlayıp kayıt alabilir veya sol taraftaki{' '}
-              <strong>"Örnek Demo Kaydı Oluştur (Dene)"</strong> düğmesiyle stüdyo temizliğini hemen test edebilirsin.
-            </div>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              {takes.map((t) => (
-                <div
-                  key={t.id}
-                  onClick={() => setSelectedTakeId(t.id)}
-                  style={{
-                    padding: 14,
-                    borderRadius: 10,
-                    border: `1.5px solid ${activeTake?.id === t.id ? 'var(--accent)' : 'var(--border)'}`,
-                    background: activeTake?.id === t.id ? 'var(--active-bg)' : '#fff',
-                    cursor: 'pointer',
-                  }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-                    <div>
-                      <div style={{ fontWeight: 750, color: 'var(--text-h)' }}>{t.name}</div>
-                      <div className="mono" style={{ fontSize: 11.5, color: 'var(--muted)' }}>
-                        {t.createdAt} • {t.durationSec.toFixed(2)} sn
-                      </div>
-                    </div>
-                    <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                      <button
-                        className="btn btn-sm btn-primary"
-                        disabled={processingId === t.id}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          void handleCleanTake(t);
-                        }}
-                      >
-                        <Wand2 size={13} /> {processingId === t.id ? 'Temizleniyor...' : 'Kaydı Temizle & Parlat'}
-                      </button>
-                      <a
-                        className="btn btn-sm"
-                        href={t.cleanedUrl ?? t.rawUrl}
-                        download={`${t.name.replace(/\s+/g, '_')}.wav`}
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <Download size={13} /> WAV İndir
-                      </a>
-                    </div>
-                  </div>
-
-                  <div className="grid-2" style={{ marginTop: 12, gap: 10 }}>
-                    <div>
-                      <div style={{ fontSize: 12, fontWeight: 650, color: 'var(--danger)', marginBottom: 4 }}>Orijinal Kayıt</div>
-                      <audio controls src={t.rawUrl} style={{ width: '100%', height: 32 }} />
-                    </div>
-                    <div>
-                      <div style={{ fontSize: 12, fontWeight: 650, color: 'var(--ok)', marginBottom: 4 }}>
-                        Temizlenmiş Stüdyo Kaydı
-                      </div>
-                      {t.cleanedUrl ? (
-                        <audio controls src={t.cleanedUrl} style={{ width: '100%', height: 32 }} />
-                      ) : (
-                        <div style={{ fontSize: 12, color: 'var(--muted)', paddingTop: 6 }}>
-                          Sol taraftan bir ses profili seçip "Kaydı Temizle & Parlat"a tıkla
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              ))}
             </div>
           )}
         </div>
-
-        {activeTake?.dspResult && (
-          <div className="card">
-            <div className="card-header">
-              <span className="card-title">Ses Rengi Karşılaştırması (Önce / Sonra)</span>
-              <div style={{ display: 'flex', gap: 8 }}>
-                <span className="chip danger">Kesikli Kırmızı: Orijinal</span>
-                <span className="chip ok">Yeşil: Temizlenmiş</span>
-              </div>
-            </div>
-            {renderToneComparison(activeTake.dspResult)}
-          </div>
-        )}
-      </div>
+      )}
     </div>
   );
 };
