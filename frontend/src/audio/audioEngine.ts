@@ -89,34 +89,39 @@ export function detectKeySpectralComb(
 
   let bestIdx = -1;
   let bestScore = 0;
-  let secondScore = 0;
   for (let k = 0; k < SA11_KEYS.length; k++) {
-    const s = scores[k];
-    if (s > bestScore) {
-      secondScore = bestScore;
-      bestScore = s;
+    if (scores[k] > bestScore) {
+      bestScore = scores[k];
       bestIdx = k;
-    } else if (s > secondScore) {
-      secondScore = s;
     }
   }
 
   // Octave-below guard for 8-bit Casio SA-11 PCM:
   // On low keys, the 2nd harmonic (2f) can be louder than the fundamental (f).
   // If key (bestIdx - 12) has a genuine fundamental (>= 30% of bestIdx's m1), prefer the true lower fundamental!
+  let octaveShiftedFrom = -1;
   if (bestIdx >= 12) {
     const subIdx = bestIdx - 12;
     if (m1Arr[subIdx] >= m1Arr[bestIdx] * 0.30 && m1Arr[subIdx] > winRms * 0.10) {
+      octaveShiftedFrom = bestIdx;
       bestIdx = subIdx;
       bestScore = scores[subIdx];
     }
   }
 
+  // Recompute strongest truly competing key (excluding self & its own 2nd harmonic when octave-guarded)
+  let secondScore = 0;
+  for (let k = 0; k < SA11_KEYS.length; k++) {
+    if (k === bestIdx || k === octaveShiftedFrom) continue;
+    if (scores[k] > secondScore) secondScore = scores[k];
+  }
+
   const prominence = bestScore / (winRms + 1e-6);
   const separation = bestScore / (secondScore + 1e-6);
+  // Allow slightly lower prominence on very clear high-key peaks (e.g. ±25 cents detune where separation >= 3x)
+  const minProminence = separation >= 3.0 ? 0.12 : 0.20;
 
-  // Tighter prominence & separation thresholds reject noisy attack transients and neighbor-key bleed
-  if (bestIdx === -1 || prominence < 0.22 || (bestIdx < 12 ? separation < 1.09 : separation < 1.14)) {
+  if (bestIdx === -1 || prominence < minProminence || (bestIdx < 12 ? separation < 1.09 : separation < 1.14)) {
     return { key: null, freqHz: null, confidence: 0 };
   }
 
