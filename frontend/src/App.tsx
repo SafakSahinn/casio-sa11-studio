@@ -5,7 +5,7 @@ import { NoteReadingLab } from './components/NoteReadingLab';
 import { RecordedTake, RecordStudioPanel } from './components/RecordStudioPanel';
 import { MusicMakerPanel } from './components/MusicMakerPanel';
 import { HardwareGuidePanel } from './components/HardwareGuidePanel';
-import { MUSIC_LESSONS, SA11_KEYS, SA11_TONES, SA11Key } from './data/sa11Data';
+import { SA11_KEYS, SA11_TONES, SA11Key } from './data/sa11Data';
 import { audioEngine } from './audio/audioEngine';
 import { checkBackendHealth, requestFilterDesign } from './audio/dspClient';
 import {
@@ -112,10 +112,10 @@ export function App() {
   // Background Active Filter DSP backend status
   const [backendOnline, setBackendOnline] = useState(false);
 
-  // Education interactive practice state (remembers progress per lesson / song / tone!)
-  const [activePracticeKey, setActivePracticeKey] = useState<string | null>(MUSIC_LESSONS[0].id);
-  const [activeSequence, setActiveSequence] = useState<number[] | null>(MUSIC_LESSONS[0].targetMidiSequence);
-  const [activePracticeLabel, setActivePracticeLabel] = useState<string | null>(MUSIC_LESSONS[0].title);
+  // Education interactive practice state (starts neutral; activates when user clicks "Pratiği Başlat")
+  const [activePracticeKey, setActivePracticeKey] = useState<string | null>(null);
+  const [activeSequence, setActiveSequence] = useState<number[] | null>(null);
+  const [activePracticeLabel, setActivePracticeLabel] = useState<string | null>(null);
   const [progressMap, setProgressMap] = useState<Record<string, number>>(initial.progressMap ?? {});
   const [sightTargetMidis, setSightTargetMidis] = useState<number[]>([]);
 

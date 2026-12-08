@@ -277,14 +277,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
     return () => onChordModeChange?.(false);
   }, [viewMode, isChordPractice, onChordModeChange]);
 
-  // Sync blue 3D keyboard hint target(s) (always visible when 3D İpucu is ON so user sees target key(s) immediately!)
-  const previewTargetMidi =
-    isStepDrillKind && !isChordPractice && drillStep < currentLesson.midis.length
-      ? currentLesson.midis[drillStep]
-      : isStepDrillKind && !isChordPractice && currentLesson.midis.length > 0
-      ? currentLesson.midis[0]
-      : null;
-
+  // Sync blue 3D keyboard hint target(s) ONLY when the user has explicitly started practice/exam
   useEffect(() => {
     const setTargets = (midis: number[]) => {
       if (onSetSightTargets) {
@@ -301,14 +294,11 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
     if (currentLesson.kind === 'quiz') {
       setTargets(quizActive && examMode === 'sight' ? [quizTargetMidi] : []);
     } else if (currentLesson.kind === 'measure') {
-      const mTarget = measureIdx < measureNotes.length ? measureNotes[measureIdx] : measureNotes[0] ?? null;
-      setTargets(mTarget !== null ? [mTarget] : []);
+      setTargets(measureActive && measureIdx < measureNotes.length ? [measureNotes[measureIdx]] : []);
     } else if (isChordPractice) {
-      const chordTarget = activeChordItem?.midis ?? chordDrills[0]?.midis ?? [];
-      setTargets(chordTarget);
+      setTargets(isDrilling && activeChordItem ? activeChordItem.midis : []);
     } else {
-      const single = currentDrillTarget ?? previewTargetMidi;
-      setTargets(single !== null ? [single] : []);
+      setTargets(currentDrillTarget !== null ? [currentDrillTarget] : []);
     }
     return () => setTargets([]);
   }, [
@@ -318,13 +308,13 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
     show3DHint,
     examMode,
     quizTargetMidi,
+    measureActive,
     measureIdx,
     measureNotes,
+    isDrilling,
     isChordPractice,
     activeChordItem,
-    chordDrills,
     currentDrillTarget,
-    previewTargetMidi,
   ]);
 
   // Auto-play sound on new Ear Training target (single clean playback, no double-attack)
