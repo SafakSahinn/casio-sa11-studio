@@ -1,6 +1,6 @@
 # SA-11 Studio — Proje Devir Notları (`NOTLAR.md`)
 
-> **Son Güncelleme:** 2026-12-07  
+> **Son Güncelleme:** 2026-12-08  
 > **Proje Kökü (Güncel):** `C:\Projeler\Music Maker` *(taşındı; eski kullanıcı dizini yolu artık geçersizdir)*  
 > **GitHub Deposu:** `https://github.com/SafakSahinn/casio-sa11-studio` (Dal: `main` — Fa Anahtarı, Polifonik Akor Algılama, Code-Splitting & Birim Test paketi dahil)  
 > **Canlı Site (GitHub Pages):** `https://safaksahinn.github.io/casio-sa11-studio/`
@@ -153,16 +153,13 @@ npm.cmd test
 
 ## 5. Şu Anki Durum / Nerede Kaldık?
 
-- **Tamamlananlar (Commit Edildi):**
-  1. Adım 19 Fa (Bas) Anahtarı porte çizimi (`MusicStaffSVG.tsx`, `academicCurriculum.ts`, `NoteReadingLab.tsx`).
-  2. Polifonik akor algılama ve Adım 22–23 eşzamanlı akor pratiği (`audioEngine.ts`, `App.tsx`, `CasioSA11_3D.tsx`, `NoteReadingLab.tsx`).
-  3. `vite.config.ts` `manualChunks` code-splitting ve `npm test` (`scripts/run-tests.mjs` + `src/audio/audioEngine.test.ts`) kalıcı test altyapısı.
-  4. Doğrulamalar (2026-12-07, `C:\Projeler\Music Maker` altında):
-     - `npm.cmd install`: Başarılı (`up to date in 2s`).
-     - Sıkı `npx.cmd tsc --noEmit --noUnusedLocals --noUnusedParameters`: `0` hata.
-     - `npm.cmd test`: `7/7` test geçti (~605 ms).
-     - `npm.cmd run build`: Başarılı (`9.74s`, chunk uyarısız — `three-vendor` 487.95 kB, `index` 330.45 kB, `react-vendor` 142.93 kB, `icons-vendor` 24.10 kB).
-     - `npm.cmd run dev`: Vite v6.4.6 `389 ms`'de `http://localhost:5173/` üzerinde hatasız ayağa kalktı.
+- **Tamamlananlar (Son Commit + Yerelde Commit Bekleyen UI Düzeltmeleri):**
+  1. `ded1fb8` (`origin/main` + GitHub Pages yayını başarılı): Adım 19 Fa (Bas) Anahtarı porte çizimi, polifonik akor algılama ve Adım 22–23 eşzamanlı akor pratiği, `vite.config.ts` `manualChunks` code-splitting ve `npm test` (`7/7` birim testi).
+  2. **Dar-Ekran & Sabit 3D Klavye Yerleşim İyileştirmeleri (2026-12-08, yerelde commit bekliyor):**
+     - `.topbar` sabit `56px` yerine `min-height: 56px` ve esnek satır yüksekliği ile iki satırlı başlıklarda üst/alt kırpılma giderildi (`theme.css`).
+     - 3D Casio SA-11 klavye `Sabit` modda `position: sticky` yerine `.workspace-body.stage-pinned > .stage-slot` üst flex alanına taşındı ve sekme geçişlerinde kaydırma `0`'a sıfırlandı — içerik üstüne binme tamamen ortadan kalktı, `Sabit/Sabitle` geçişinde WebGL sahnesi korunuyor (`App.tsx`, `CasioSA11_3D.tsx`, `theme.css`).
+     - Sol menü `.nav-badge` (`Mavi Jak` vb.) tek satıra sabitlendi (`white-space: nowrap; flex-shrink: 0`), `NoteReadingLab` içindeki 2 sütunlu konu anlatımı `.grid-study-split` ile `1120px` altında tek sütuna geçirildi ve dar ekranda yatay kaydırma taşması sıfırlandı (`theme.css`, `NoteReadingLab.tsx`).
+     - Doğrulama (`2026-12-08`): `npx.cmd tsc --noEmit --noUnusedLocals --noUnusedParameters` (`0` hata), `npm.cmd test` (`7/7`), `npm.cmd run build` (`1.75s`, uyarısız) ve `825x914` tarayıcı görsel testi (`0` konsol hatası, `0` taşma/çakışma).
 - **Ortam Notu:** Proje `C:\Projeler\Music Maker` dizinine taşındıktan sonra eski Windows üst dizin izni sorunu tamamen çözüldü. Git `dubious ownership` uyarısı `git config --global --add safe.directory "*"` ile giderildi.
 
 ---

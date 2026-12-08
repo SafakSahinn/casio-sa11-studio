@@ -142,7 +142,7 @@ html, body, #root {
 .nav-item {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   padding: 8.5px 10px;
   border-radius: var(--radius);
   cursor: pointer;
@@ -151,6 +151,15 @@ html, body, #root {
   font-size: 13.5px;
   transition: background 0.15s ease, color 0.15s ease;
   margin-bottom: 2px;
+}
+
+.nav-item svg {
+  flex-shrink: 0;
+}
+
+.nav-item > span:first-of-type {
+  min-width: 0;
+  line-height: 1.3;
 }
 
 .nav-item:hover {
@@ -165,6 +174,8 @@ html, body, #root {
 
 .nav-badge {
   margin-left: auto;
+  flex-shrink: 0;
+  white-space: nowrap;
   font-size: 10.5px;
   font-weight: 600;
   padding: 1.5px 6px;
@@ -227,13 +238,13 @@ html, body, #root {
 }
 
 .topbar {
-  height: var(--header-h);
-  padding: 0 24px;
+  min-height: var(--header-h);
+  padding: 8px 24px;
   border-bottom: 1px solid var(--border);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 14px;
   background: var(--bg);
   flex-shrink: 0;
 }
@@ -242,6 +253,12 @@ html, body, #root {
   display: flex;
   align-items: center;
   gap: 12px;
+  min-width: 0;
+  flex: 1;
+}
+
+.topbar-left > div {
+  min-width: 0;
 }
 
 .topbar-title {
@@ -249,24 +266,70 @@ html, body, #root {
   font-weight: 700;
   color: var(--text-h);
   letter-spacing: -0.25px;
+  line-height: 1.25;
 }
 
 .topbar-sub {
   font-size: 12.5px;
   color: var(--muted);
+  line-height: 1.3;
+  margin-top: 1px;
 }
 
 .topbar-controls {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.workspace-body {
+  flex: 1;
+  min-height: 0;
+  background: var(--panel);
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.workspace-body.stage-pinned {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.stage-slot {
+  padding: 16px 24px 0;
+  flex-shrink: 0;
+}
+
+.workspace-body.stage-pinned > .stage-slot {
+  padding: 14px 24px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel);
+  z-index: 20;
+}
+
+.stage-slot .stage-card {
+  margin-bottom: 0;
 }
 
 .scroll-content {
-  flex: 1;
-  overflow-y: auto;
-  padding: 20px 24px 36px;
+  padding: 16px 24px 36px;
   background: var(--panel);
+  min-width: 0;
+}
+
+.workspace-body.stage-pinned > .scroll-content {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.workspace-body:not(.stage-pinned) > .scroll-content {
+  flex: none;
+  overflow: visible;
 }
 
 /* Cards & Grid */
@@ -318,9 +381,31 @@ html, body, #root {
   gap: 16px;
 }
 
+.grid-study-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
 @media (max-width: 1120px) {
-  .grid-2, .grid-3, .grid-asymmetric {
+  .grid-2, .grid-3, .grid-asymmetric, .grid-study-split {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 900px) {
+  .topbar {
+    padding: 8px 16px;
+  }
+  .stage-slot {
+    padding: 12px 16px 0;
+  }
+  .workspace-body.stage-pinned > .stage-slot {
+    padding: 10px 16px 10px;
+  }
+  .scroll-content {
+    padding: 14px 16px 32px;
   }
 }
 
@@ -546,6 +631,8 @@ html, body, #root {
 .segmented-control {
   display: inline-flex;
   align-items: center;
+  flex-wrap: wrap;
+  max-width: 100%;
   gap: 3px;
   padding: 3px;
   border-radius: 10px;

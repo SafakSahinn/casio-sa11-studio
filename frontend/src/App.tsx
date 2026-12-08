@@ -49,6 +49,9 @@ export function App() {
   const [selectedToneCode, setSelectedToneCode] = useState<string>(initial.selectedToneCode ?? '00');
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(true);
   const [focusStudyMode, setFocusStudyMode] = useState<boolean>(false);
+  const [isStagePinned, setIsStagePinned] = useState<boolean>(true);
+  const workspaceBodyRef = useRef<HTMLDivElement | null>(null);
+  const scrollContentRef = useRef<HTMLElement | null>(null);
   const [octaveShift, setOctaveShift] = useState<number>(initial.octaveShift ?? 0);
   const [tuningCents, setTuningCents] = useState<number>(initial.tuningCents ?? 0);
   const [showKeyLabels, setShowKeyLabels] = useState<boolean>(initial.showKeyLabels ?? false);
@@ -88,6 +91,12 @@ export function App() {
   const [activePracticeLabel, setActivePracticeLabel] = useState<string | null>(MUSIC_LESSONS[0].title);
   const [progressMap, setProgressMap] = useState<Record<string, number>>(initial.progressMap ?? {});
   const [sightTargetMidis, setSightTargetMidis] = useState<number[]>([]);
+
+  // Reset scroll position cleanly when switching sidebar tabs
+  useEffect(() => {
+    if (workspaceBodyRef.current) workspaceBodyRef.current.scrollTop = 0;
+    if (scrollContentRef.current) scrollContentRef.current.scrollTop = 0;
+  }, [activeTab]);
 
   // Persist user progress, calibration & preferences in localStorage
   useEffect(() => {
@@ -621,47 +630,56 @@ export function App() {
           </div>
         </header>
 
-        <main className="scroll-content">
-          {/* Persistent Interactive 3D Casio SA-11 Keyboard (hidden cleanly during Full-Screen Study Mode) */}
+        <div
+          ref={workspaceBodyRef}
+          className={`workspace-body ${isStagePinned && !(activeTab === 'basics' && focusStudyMode) ? 'stage-pinned' : ''}`}
+        >
+          {/* Persistent Interactive 3D Casio SA-11 Keyboard (docked cleanly above scrollable tab content when pinned) */}
           {!(activeTab === 'basics' && focusStudyMode) && (
-          <CasioSA11_3D
-            activeMidiNotes={combinedActiveMidis}
-            targetMidiNote={targetMidiNote}
-            targetMidiNotes={targetMidiNotes}
-            selectedToneCode={selectedToneCode}
-            detectedNoteLabel={detectedNoteLabel}
-            detectedFreqHz={detectedFreqHz}
-            detectedCents={detectedCents}
-            isLineInConnected={isLineInConnected}
-            octaveShift={octaveShift}
-            tuningCents={tuningCents}
-            isCalibrating={isCalibrating}
-            calibrationProgress={calibrationProgress}
-            showKeyLabels={showKeyLabels}
-            polyphonicMode={effectivePolyphonicMode}
-            onTogglePolyphonicMode={() => setUserPolyphonicPref((v) => !v)}
-            onToggleKeyLabels={() => setShowKeyLabels((v) => !v)}
-            onOctaveShiftChange={(s) => {
-              setOctaveShift(s);
-              setTuningCents(0);
-            }}
-            onStartCalibration={() => {
-              calibSamplesRef.current = [];
-              setCalibrationProgress(0);
-              setIsCalibrating((prev) => !prev);
-            }}
-            onVirtualKeyPress={handleVirtualKeyPress}
-            onVirtualKeyRelease={handleVirtualKeyRelease}
-            onToneDigitClick={(digit) => {
-              // Authentic Casio SA-11 2-digit shift-register tone selection (Manual p.1: e.g. 36 -> press 0 -> 60 -> press 6 -> 06)
-              const nextCode = `${selectedToneCode[1] ?? '0'}${digit}`;
-              setSelectedToneCode(nextCode);
-              // Authentic SA-11 button confirmation click (Tone 79 Typewriter)
-              const clickTone = SA11_TONES[79];
-              audioEngine.playShortNote(72, clickTone, 45);
-            }}
-          />
+            <div className="stage-slot">
+              <CasioSA11_3D
+                activeMidiNotes={combinedActiveMidis}
+                targetMidiNote={targetMidiNote}
+                targetMidiNotes={targetMidiNotes}
+                selectedToneCode={selectedToneCode}
+                detectedNoteLabel={detectedNoteLabel}
+                detectedFreqHz={detectedFreqHz}
+                detectedCents={detectedCents}
+                isLineInConnected={isLineInConnected}
+                octaveShift={octaveShift}
+                tuningCents={tuningCents}
+                isCalibrating={isCalibrating}
+                calibrationProgress={calibrationProgress}
+                showKeyLabels={showKeyLabels}
+                isPinned={isStagePinned}
+                onTogglePin={() => setIsStagePinned((p) => !p)}
+                polyphonicMode={effectivePolyphonicMode}
+                onTogglePolyphonicMode={() => setUserPolyphonicPref((v) => !v)}
+                onToggleKeyLabels={() => setShowKeyLabels((v) => !v)}
+                onOctaveShiftChange={(s) => {
+                  setOctaveShift(s);
+                  setTuningCents(0);
+                }}
+                onStartCalibration={() => {
+                  calibSamplesRef.current = [];
+                  setCalibrationProgress(0);
+                  setIsCalibrating((prev) => !prev);
+                }}
+                onVirtualKeyPress={handleVirtualKeyPress}
+                onVirtualKeyRelease={handleVirtualKeyRelease}
+                onToneDigitClick={(digit) => {
+                  // Authentic Casio SA-11 2-digit shift-register tone selection (Manual p.1: e.g. 36 -> press 0 -> 60 -> press 6 -> 06)
+                  const nextCode = `${selectedToneCode[1] ?? '0'}${digit}`;
+                  setSelectedToneCode(nextCode);
+                  // Authentic SA-11 button confirmation click (Tone 79 Typewriter)
+                  const clickTone = SA11_TONES[79];
+                  audioEngine.playShortNote(72, clickTone, 45);
+                }}
+              />
+            </div>
           )}
+
+          <main className="scroll-content" ref={scrollContentRef}>
 
           {/* Active Module */}
           {activeTab === 'basics' && (
@@ -754,7 +772,8 @@ export function App() {
               onDisconnect={handleDisconnectLineIn}
             />
           )}
-        </main>
+          </main>
+        </div>
       </div>
     </div>
   );

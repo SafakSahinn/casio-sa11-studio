@@ -612,7 +612,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
           gap: 10,
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', flex: 1, minWidth: 260 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', flex: '1 1 360px', minWidth: 0 }}>
           {/* Clean Segmented Switch */}
           <div className="segmented-control">
             <button
@@ -630,7 +630,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
           </div>
 
           {viewMode === 'course' && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flex: 1, minWidth: 220, maxWidth: 460 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flex: '1 1 240px', minWidth: 0, maxWidth: 460 }}>
               <button
                 className="btn btn-sm"
                 style={{ padding: '5px 8px' }}
@@ -643,7 +643,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
 
               <select
                 className="select"
-                style={{ flex: 1, minWidth: 0, padding: '5px 9px', fontSize: 12.6, fontWeight: 600 }}
+                style={{ flex: 1, minWidth: 0, padding: '5px 9px', fontSize: 12.6, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
                 value={currentLesson.id}
                 onChange={(e) => selectLesson(e.target.value)}
               >
@@ -931,7 +931,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
             {/* Lesson Header + Section Sub-tabs */}
             <div style={{ borderBottom: '1px solid var(--border)', paddingBottom: 16 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 12 }}>
-                <div style={{ flex: 1, minWidth: 280 }}>
+                <div style={{ flex: '1 1 240px', minWidth: 0 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
                     <span className="chip accent" style={{ fontWeight: 700 }}>Adım {currentLesson.stepNo} / {ACADEMIC_CURRICULUM.length}</span>
                     <span className="chip ok">{currentLesson.phase}</span>
@@ -948,11 +948,11 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
                 {beginnerGuide && (
                   <button
                     className="btn btn-sm"
-                    style={{ alignSelf: 'flex-start' }}
+                    style={{ alignSelf: 'flex-start', whiteSpace: 'normal', textAlign: 'left', maxWidth: '100%' }}
                     onClick={() => openBookInReader(beginnerGuide.recommendedBookId, false)}
                     title="Bu dersin ilgili kitabını uygulama içi hızlı PDF okuyucuda aç"
                   >
-                    <BookOpen size={14} color="var(--accent)" /> Kaynak Kitabı Aç ({beginnerGuide.bookChapterHint})
+                    <BookOpen size={14} color="var(--accent)" style={{ flexShrink: 0 }} /> Kaynak Kitabı Aç ({beginnerGuide.bookChapterHint})
                   </button>
                 )}
               </div>
@@ -1038,7 +1038,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
                 )}
 
                 {/* Rich, Accessible Music Lesson Explanation + Compact Optional Physics/Math Sidebar */}
-                <div className="grid-2" style={{ gap: 16, alignItems: 'start', gridTemplateColumns: 'minmax(0, 1.55fr) minmax(0, 1fr)' }}>
+                <div className="grid-study-split">
                   {/* Left (Wider): Clear, Everyone-Can-Understand 3-Part Lesson Narrative */}
                   <div style={{ background: '#ffffff', borderRadius: 12, padding: '20px 22px', border: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: 16 }}>
                     <div style={{ fontWeight: 800, fontSize: 16, color: 'var(--text-h)', display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -1093,7 +1093,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
                         </span>
                         <button
                           className={`btn btn-sm ${showTechFormula ? 'btn-primary' : ''}`}
-                          style={{ padding: '4px 10px', fontSize: 11.8 }}
+                          style={{ padding: '4px 10px', fontSize: 11.8, whiteSpace: 'normal', maxWidth: '100%' }}
                           onClick={() => setShowTechFormula((v) => !v)}
                         >
                           {showTechFormula ? 'Labı Daralt ▲' : '📊 Dalga Grafiği & Derin Analiz ▼'}

@@ -18,6 +18,8 @@ interface CasioSA11_3DProps {
   isCalibrating: boolean;
   calibrationProgress: number;
   showKeyLabels: boolean;
+  isPinned?: boolean;
+  onTogglePin?: () => void;
   polyphonicMode?: boolean;
   onTogglePolyphonicMode?: () => void;
   onToggleKeyLabels: () => void;
@@ -168,6 +170,8 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = ({
   isCalibrating,
   calibrationProgress,
   showKeyLabels,
+  isPinned: controlledPinned,
+  onTogglePin,
   polyphonicMode = false,
   onTogglePolyphonicMode,
   onToggleKeyLabels,
@@ -193,7 +197,15 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = ({
   const pressedMouseMidiRef = useRef<number | null>(null);
   const callbacksRef = useRef({ onVirtualKeyPress, onVirtualKeyRelease, onToneDigitClick });
   const [camPreset, setCamPreset] = useState<CameraPreset>('iso');
-  const [isPinned, setIsPinned] = useState<boolean>(true);
+  const [internalPinned, setInternalPinned] = useState<boolean>(true);
+  const isPinned = controlledPinned ?? internalPinned;
+  const handleTogglePin = () => {
+    if (onTogglePin) {
+      onTogglePin();
+    } else {
+      setInternalPinned((p) => !p);
+    }
+  };
   const [isHidden, setIsHidden] = useState<boolean>(false);
   const [showStageSettings, setShowStageSettings] = useState<boolean>(false);
   const [stageHeight, setStageHeight] = useState<number>(215);
@@ -685,10 +697,7 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = ({
       style={
         isPinned
           ? {
-              position: 'sticky',
-              top: 0,
-              zIndex: 30,
-              boxShadow: '0 8px 24px rgba(15, 15, 15, 0.08), 0 0 0 1px rgba(55, 53, 47, 0.1)',
+              boxShadow: '0 6px 18px rgba(15, 23, 42, 0.07), 0 0 0 1px rgba(15, 23, 42, 0.05)',
             }
           : undefined
       }
@@ -719,7 +728,7 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = ({
           </button>
           <button
             className={`btn btn-sm ${isPinned ? 'btn-primary' : ''}`}
-            onClick={() => setIsPinned((p) => !p)}
+            onClick={handleTogglePin}
             title={isPinned ? 'Klavyeyi üstten çöz' : 'Klavyeyi üstte sabit tut'}
           >
             {isPinned ? <Pin size={13} /> : <PinOff size={13} />}
@@ -864,6 +873,8 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = ({
             color: 'var(--muted)',
             display: 'flex',
             alignItems: 'center',
+            flexWrap: 'wrap',
+            maxWidth: 'calc(100% - 28px)',
             gap: 8,
             pointerEvents: 'none',
           }}
