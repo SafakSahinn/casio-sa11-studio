@@ -213,11 +213,21 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
   const demoTimersRef = useRef<number[]>([]);
   const previewTimerRef = useRef<number | null>(null);
   const chordAdvanceTimerRef = useRef<number | null>(null);
+  const measureAdvanceTimerRef = useRef<number | null>(null);
+  const quizAdvanceTimerRef = useRef<number | null>(null);
   const [isDemoPlaying, setIsDemoPlaying] = useState<boolean>(false);
   const selectedTone = useMemo(
     () => SA11_TONES.find((t) => t.code === selectedToneCode) ?? SA11_TONES[0],
     [selectedToneCode]
   );
+  const selectedToneRef = useRef(selectedTone);
+  selectedToneRef.current = selectedTone;
+  const onPreviewNoteRef = useRef(onPreviewNote);
+  onPreviewNoteRef.current = onPreviewNote;
+  const onPreviewChordRef = useRef(onPreviewChord);
+  onPreviewChordRef.current = onPreviewChord;
+  const onUpdateStepProgressRef = useRef(onUpdateStepProgress);
+  onUpdateStepProgressRef.current = onUpdateStepProgress;
 
   const currentLesson = useMemo(
     () => ACADEMIC_CURRICULUM.find((l) => l.id === selectedStepId) ?? ACADEMIC_CURRICULUM[0],
@@ -317,10 +327,10 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
     previewTargetMidi,
   ]);
 
-  // Auto-play sound on new Ear Training target
+  // Auto-play sound on new Ear Training target (single clean playback, no double-attack)
   useEffect(() => {
     if (viewMode === 'course' && currentLesson.kind === 'quiz' && quizActive && examMode === 'ear') {
-      audioEngine.playShortNote(quizTargetMidi, selectedTone, 550);
+      audioEngine.playShortNote(quizTargetMidi, selectedToneRef.current, 550);
     }
   }, [viewMode, quizTargetMidi, quizActive, examMode, currentLesson.kind]);
 
@@ -385,9 +395,14 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
         if (nextIdx >= measureNotes.length) {
           const nextDone = measuresDone + 1;
           setMeasuresDone(nextDone);
-          if (nextDone >= 3) onUpdateStepProgress('read-9-measure', 1);
-          window.setTimeout(() => {
-            setMeasureNotes(generateMeasure(QUIZ_POOLS[measureLevel].midis));
+          if (nextDone >= 3) onUpdateStepProgressRef.current('read-9-measure', 1);
+          if (measureAdvanceTimerRef.current !== null) {
+            window.clearTimeout(measureAdvanceTimerRef.current);
+          }
+          const levelPool = QUIZ_POOLS[measureLevel].midis;
+          measureAdvanceTimerRef.current = window.setTimeout(() => {
+            measureAdvanceTimerRef.current = null;
+            setMeasureNotes(generateMeasure(levelPool));
             setMeasureIdx(0);
           }, 380);
         }
@@ -397,16 +412,18 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
 
     if (!quizActive || quizFeedback === 'ok') return;
     if (newlyPressed.includes(quizTargetMidi)) {
+      const nextStreak = streak + 1;
       setQuizFeedback('ok');
       setCorrectCount((c) => c + 1);
-      setStreak((s) => {
-        const next = s + 1;
-        setBestStreak((b) => Math.max(b, next));
-        if (next >= 5) onUpdateStepProgress('read-10-quiz', 1);
-        return next;
-      });
+      setStreak(nextStreak);
+      setBestStreak((b) => Math.max(b, nextStreak));
+      if (nextStreak >= 5) onUpdateStepProgressRef.current('read-10-quiz', 1);
+      if (quizAdvanceTimerRef.current !== null) {
+        window.clearTimeout(quizAdvanceTimerRef.current);
+      }
       const pool = QUIZ_POOLS[level].midis;
-      window.setTimeout(() => {
+      quizAdvanceTimerRef.current = window.setTimeout(() => {
+        quizAdvanceTimerRef.current = null;
         setQuizTargetMidi((prev) => pickNextRandom(pool, prev));
         setQuizFeedback('idle');
       }, 420);
@@ -419,6 +436,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
     viewMode,
     userPlayedMidis,
     isStepDrillKind,
+    isChordPractice,
     isDrilling,
     currentDrillTarget,
     currentLesson,
@@ -431,6 +449,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
     quizActive,
     quizFeedback,
     quizTargetMidi,
+    streak,
     level,
   ]);
 
@@ -443,6 +462,17 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
       ).length,
     [progressMap]
   );
+
+  const clearMeasureAndQuizTimers = () => {
+    if (measureAdvanceTimerRef.current !== null) {
+      window.clearTimeout(measureAdvanceTimerRef.current);
+      measureAdvanceTimerRef.current = null;
+    }
+    if (quizAdvanceTimerRef.current !== null) {
+      window.clearTimeout(quizAdvanceTimerRef.current);
+      quizAdvanceTimerRef.current = null;
+    }
+  };
 
   const stopLessonDemo = () => {
     for (const id of demoTimersRef.current) {
@@ -457,17 +487,22 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
       window.clearTimeout(chordAdvanceTimerRef.current);
       chordAdvanceTimerRef.current = null;
     }
+    clearMeasureAndQuizTimers();
     onPreviewChord?.([]);
     onPreviewNote(null);
     setIsDemoPlaying(false);
   };
 
-  // Cleanup any running demo timers on unmount
+  // Cleanup any running demo/preview/advance timers & 3D preview highlights on unmount
   useEffect(() => {
     return () => {
       for (const id of demoTimersRef.current) window.clearTimeout(id);
       if (previewTimerRef.current !== null) window.clearTimeout(previewTimerRef.current);
       if (chordAdvanceTimerRef.current !== null) window.clearTimeout(chordAdvanceTimerRef.current);
+      if (measureAdvanceTimerRef.current !== null) window.clearTimeout(measureAdvanceTimerRef.current);
+      if (quizAdvanceTimerRef.current !== null) window.clearTimeout(quizAdvanceTimerRef.current);
+      onPreviewChordRef.current?.([]);
+      onPreviewNoteRef.current(null);
     };
   }, []);
 
@@ -503,8 +538,13 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
   };
 
   const runDemoAction = (action: NonNullable<VisualDemoCard['demoAction']>) => {
+    stopLessonDemo();
     const ctx = audioEngine.ensureContext();
     const now = ctx.currentTime;
+    const schedule = (fn: () => void, ms: number) => {
+      const id = window.setTimeout(fn, ms);
+      demoTimersRef.current.push(id);
+    };
     if (action === 'musical_tone') {
       playNoteWithVisual(69, 750);
     } else if (action === 'noise') {
@@ -519,24 +559,28 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
       g.gain.exponentialRampToValueAtTime(0.01, now + 0.55);
       src.connect(g);
       g.connect(ctx.destination);
+      src.onended = () => {
+        try { src.disconnect(); } catch {}
+        try { g.disconnect(); } catch {}
+      };
       src.start(now);
     } else if (action === 'pitch_hl') {
       playNoteWithVisual(53, 450);
-      window.setTimeout(() => playNoteWithVisual(77, 450), 550);
+      schedule(() => playNoteWithVisual(77, 450), 550);
     } else if (action === 'dur_sl') {
       playNoteWithVisual(60, 140);
-      window.setTimeout(() => playNoteWithVisual(60, 1100), 340);
+      schedule(() => playNoteWithVisual(60, 1100), 340);
     } else if (action === 'dyn_pf') {
       audioEngine.noteOn(60, selectedTone, 0.14);
-      window.setTimeout(() => audioEngine.noteOff(60), 420);
-      window.setTimeout(() => {
+      schedule(() => audioEngine.noteOff(60), 420);
+      schedule(() => {
         audioEngine.noteOn(60, selectedTone, 0.85);
-        window.setTimeout(() => audioEngine.noteOff(60), 480);
+        schedule(() => audioEngine.noteOff(60), 480);
       }, 550);
     } else if (action === 'timbre_cmp') {
       audioEngine.playShortNote(60, SA11_TONES[0], 420);
-      window.setTimeout(() => audioEngine.playShortNote(60, SA11_TONES[23], 420), 520);
-      window.setTimeout(() => audioEngine.playShortNote(60, SA11_TONES[6], 480), 1040);
+      schedule(() => audioEngine.playShortNote(60, SA11_TONES[23], 420), 520);
+      schedule(() => audioEngine.playShortNote(60, SA11_TONES[6], 480), 1040);
     }
   };
 
@@ -579,6 +623,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
   };
 
   const openBookInReader = (bookId: string, useFull = false) => {
+    stopLessonDemo();
     const found = ACADEMIC_BOOKS.find((b) => b.id === bookId) ?? ACADEMIC_BOOKS[0];
     setActivePdfBook(found);
     setActivePdfUseFull(useFull || !found.fastFilename);
@@ -623,7 +668,10 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
             </button>
             <button
               className={`seg-btn ${viewMode === 'library' ? 'active' : ''}`}
-              onClick={() => setViewMode('library')}
+              onClick={() => {
+                stopLessonDemo();
+                setViewMode('library');
+              }}
             >
               <BookOpen size={14} /> Kütüphane ({ACADEMIC_BOOKS.length})
             </button>
@@ -777,7 +825,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
                       📚 Tam Kitap ({activePdfBook.fullSizeLabel})
                     </button>
                   )}
-                  <a className="btn btn-sm" href={activePdfUrl} target="_blank" rel="noreferrer">
+                  <a className="btn btn-sm" href={activePdfUrl} target="_blank" rel="noopener noreferrer">
                     <ExternalLink size={12} /> Yeni Sekme
                   </a>
                   <a className="btn btn-sm btn-ok" href={`./books/${activePdfBook.filename}`} download>
@@ -860,7 +908,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
                         className="btn btn-sm"
                         href={`./books/${book.fastFilename ?? book.filename}`}
                         target="_blank"
-                        rel="noreferrer"
+                        rel="noopener noreferrer"
                       >
                         <ExternalLink size={12} /> Yeni Sekme
                       </a>
@@ -1495,7 +1543,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
                       />
                     )}
 
-                    {(drillFinished || chordFinished) && (
+                    {(isChordPractice ? chordFinished : drillFinished) && (
                       <div
                         style={{
                           marginTop: 14,
@@ -1553,6 +1601,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
                           style={{ width: 265 }}
                           value={measureLevel}
                           onChange={(e) => {
+                            clearMeasureAndQuizTimers();
                             const lv = e.target.value as QuizLevel;
                             setMeasureLevel(lv);
                             setMeasureNotes(generateMeasure(QUIZ_POOLS[lv].midis));
@@ -1566,6 +1615,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
                         <button
                           className={`btn btn-sm ${measureActive ? 'btn-danger' : 'btn-primary'}`}
                           onClick={() => {
+                            clearMeasureAndQuizTimers();
                             if (!measureActive && onEnsureKeyboardVisible) onEnsureKeyboardVisible();
                             setMeasureActive((v) => !v);
                           }}
@@ -1579,6 +1629,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
                         <button
                           className="btn btn-sm"
                           onClick={() => {
+                            clearMeasureAndQuizTimers();
                             setMeasureNotes(generateMeasure(QUIZ_POOLS[measureLevel].midis));
                             setMeasureIdx(0);
                           }}
@@ -1622,9 +1673,9 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
                       <button
                         className={`btn btn-sm ${examMode === 'ear' ? 'btn-primary' : ''}`}
                         onClick={() => {
+                          clearMeasureAndQuizTimers();
                           setExamMode('ear');
                           setQuizFeedback('idle');
-                          if (quizActive) audioEngine.playShortNote(quizTargetMidi, selectedTone, 550);
                         }}
                       >
                         <Ear size={13} /> Kulak Eğitimi (Duy & Bul)
@@ -1638,6 +1689,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
                           style={{ width: 265 }}
                           value={level}
                           onChange={(e) => {
+                            clearMeasureAndQuizTimers();
                             const nextLv = e.target.value as QuizLevel;
                             setLevel(nextLv);
                             setQuizTargetMidi(pickNextRandom(QUIZ_POOLS[nextLv].midis, null));
@@ -1652,12 +1704,12 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
                         <button
                           className={`btn btn-sm ${quizActive ? 'btn-danger' : 'btn-primary'}`}
                           onClick={() => {
+                            clearMeasureAndQuizTimers();
                             if (!quizActive) {
                               if (onEnsureKeyboardVisible) onEnsureKeyboardVisible();
                               const nextM = pickNextRandom(QUIZ_POOLS[level].midis, null);
                               setQuizTargetMidi(nextM);
                               setQuizFeedback('idle');
-                              if (examMode === 'ear') audioEngine.playShortNote(nextM, selectedTone, 550);
                             }
                             setQuizActive(!quizActive);
                           }}
@@ -1678,10 +1730,11 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
                         <button
                           className="btn btn-sm"
                           onClick={() => {
+                            clearMeasureAndQuizTimers();
                             const nextM = pickNextRandom(QUIZ_POOLS[level].midis, quizTargetMidi);
                             setQuizTargetMidi(nextM);
                             setQuizFeedback('idle');
-                            if (examMode === 'ear') audioEngine.playShortNote(nextM, selectedTone, 550);
+                            if (!quizActive && examMode === 'ear') audioEngine.playShortNote(nextM, selectedTone, 550);
                           }}
                         >
                           <RefreshCw size={13} /> Yeni Nota

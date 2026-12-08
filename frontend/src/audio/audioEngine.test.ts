@@ -6,12 +6,15 @@ import {
   detectKeySpectralComb,
   detectPitchYIN,
 } from './audioEngine';
-import { SA11_KEYS, midiToFreq } from '../data/sa11Data';
+import { designActiveFilterLocal, processWavLocal } from './localDspFallback';
+import { SA11_KEYS, SA11_TONES, MUSIC_LESSONS, FAMOUS_SONGS, midiToFreq } from '../data/sa11Data';
+import { ACADEMIC_CURRICULUM, ACADEMIC_BOOKS } from '../data/academicCurriculum';
+import { BEGINNER_STUDY_GUIDES } from '../data/beginnerStudyGuides';
 import { midiToStaffPosition } from '../components/MusicStaffSVG';
 
 export interface UnitTestCase {
   name: string;
-  run: () => void;
+  run: () => void | Promise<void>;
 }
 
 const SAMPLE_RATE = 48000;
@@ -261,6 +264,176 @@ export const AUDIO_ENGINE_TEST_CASES: UnitTestCase[] = [
           pos.diatonic === c.diatonic && pos.sharp === c.sharp,
           `${c.label}: expected (${c.diatonic}, ${c.sharp}), got (${pos.diatonic}, ${pos.sharp})`
         );
+      }
+      // Non-integer / NaN safety guard
+      const safePos = midiToStaffPosition(Number.NaN);
+      assert(safePos.diatonic === 0 && !safePos.sharp, 'NaN MIDI should fall back cleanly to C4');
+    },
+  },
+  {
+    name: 'Pitch and chord detectors safely handle empty, tiny, or invalid sampleRate buffers without NaN/crash',
+    run: () => {
+      for (const len of [0, 1, 2, 3]) {
+        const buf = new Float32Array(len);
+        assert(detectKeySpectralComb(buf, SAMPLE_RATE).key === null, `single-key len=${len}`);
+        assertArrayEqual(detectChordSpectralComb(buf, SAMPLE_RATE).midis, [], `chord len=${len}`);
+        assert(detectPitchYIN(buf, SAMPLE_RATE).freq === null, `yin len=${len}`);
+      }
+      const normal = new Float32Array(BUF_LEN);
+      assert(detectKeySpectralComb(normal, 0).key === null, 'zero sampleRate single-key');
+      assertArrayEqual(detectChordSpectralComb(normal, -48000).midis, [], 'negative sampleRate chord');
+      assert(detectPitchYIN(normal, Number.NaN).freq === null, 'NaN sampleRate YIN');
+    },
+  },
+  {
+    name: 'designActiveFilterLocal supports odd orders and sanitizes NaN/out-of-range inputs cleanly',
+    run: () => {
+      for (const order of [1, 3, 5]) {
+        const res = designActiveFilterLocal({
+          approx: 'butterworth',
+          ftype: 'lowpass',
+          order,
+          fc: 2400,
+          fs: 48000,
+        });
+        assert(res.stages.some((s) => s.order === 1), `Order ${order} should include a 1st-order real pole stage`);
+        assert(res.bode.mag_db.every((v) => Number.isFinite(v)), `Order ${order} Bode mag_db must be finite`);
+        assert(res.sos.every((sec) => sec.every((c) => Number.isFinite(c))), `Order ${order} SOS must be finite`);
+      }
+
+      const dirty = designActiveFilterLocal({
+        approx: 'cheby1',
+        ftype: 'bandpass',
+        order: Number.NaN,
+        fc: Number.NaN,
+        fc_high: Number.POSITIVE_INFINITY,
+        rp: -5,
+        fs: 0,
+        c_base_nf: 0,
+      });
+      assert(dirty.sos.length > 0, 'Sanitized filter must still produce SOS sections');
+      assert(dirty.bode.mag_db.every((v) => Number.isFinite(v)), 'Sanitized filter Bode must be finite');
+    },
+  },
+  {
+    name: 'processWavLocal parses stereo WAVs with extra JUNK chunks, preserves duration, and rejects malformed files',
+    run: async () => {
+      const sr = 48000;
+      const nFrames = sr / 2; // 0.5 seconds stereo
+      const junkPayloadLen = 12;
+      const dataLen = nFrames * 2 * 2; // 2 channels * 2 bytes
+      const totalLen = 12 + (8 + junkPayloadLen) + (8 + 16) + (8 + dataLen);
+      const ab = new ArrayBuffer(totalLen);
+      const dv = new DataView(ab);
+      const putStr = (off: number, s: string) => {
+        for (let i = 0; i < s.length; i++) dv.setUint8(off + i, s.charCodeAt(i));
+      };
+      putStr(0, 'RIFF');
+      dv.setUint32(4, totalLen - 8, true);
+      putStr(8, 'WAVE');
+      // Extra JUNK chunk before fmt
+      putStr(12, 'JUNK');
+      dv.setUint32(16, junkPayloadLen, true);
+      const fmtOff = 12 + 8 + junkPayloadLen;
+      putStr(fmtOff, 'fmt ');
+      dv.setUint32(fmtOff + 4, 16, true);
+      dv.setUint16(fmtOff + 8, 1, true); // PCM
+      dv.setUint16(fmtOff + 10, 2, true); // Stereo (2 channels)
+      dv.setUint32(fmtOff + 12, sr, true);
+      dv.setUint32(fmtOff + 16, sr * 4, true);
+      dv.setUint16(fmtOff + 20, 4, true);
+      dv.setUint16(fmtOff + 22, 16, true);
+      const dataOff = fmtOff + 24;
+      putStr(dataOff, 'data');
+      dv.setUint32(dataOff + 4, dataLen, true);
+      for (let i = 0; i < nFrames; i++) {
+        const s = Math.sin((2 * Math.PI * 440 * i) / sr) * 0.4 + Math.sin((2 * Math.PI * 50 * i) / sr) * 0.08;
+        const int16 = Math.round(s * 32767);
+        dv.setInt16(dataOff + 8 + i * 4, int16, true);
+        dv.setInt16(dataOff + 8 + i * 4 + 2, int16, true);
+      }
+
+      const res = await processWavLocal(new Blob([ab], { type: 'audio/wav' }), {
+        approx: 'bessel',
+        ftype: 'lowpass',
+        order: 4,
+        fc: 5500,
+        remove_50hz_hum: true,
+        remove_dc_offset: true,
+        noise_gate_db: -48,
+        normalize_peak: true,
+      });
+
+      assert(Math.abs(res.duration_sec - 0.5) < 0.01, `Stereo downmix duration should stay ~0.5s, got ${res.duration_sec}`);
+      assert(Number.isFinite(res.metrics.after_rms_db), 'after_rms_db must be finite');
+      assert(res.spectrum_after.mag_db.length === 72 && res.spectrum_after.mag_db.every((v) => Number.isFinite(v)), 'spectrum_after must have 72 finite bins');
+      assert(res.cleaned_wav_base64.length > 100, 'cleaned_wav_base64 must be non-empty');
+
+      // Malformed / too-short WAV must throw cleanly
+      let threw = false;
+      try {
+        await processWavLocal(new Blob([new Uint8Array(12)]), {
+          approx: 'bessel',
+          ftype: 'lowpass',
+          order: 4,
+          fc: 5500,
+          remove_50hz_hum: false,
+          remove_dc_offset: false,
+          noise_gate_db: -96,
+          normalize_peak: false,
+        });
+      } catch {
+        threw = true;
+      }
+      assert(threw, 'Short/invalid WAV must throw a descriptive error');
+    },
+  },
+  {
+    name: 'SA-11 data, 24-step curriculum, study guides, lessons, and songs are 100% consistent and in range F3–C6',
+    run: () => {
+      assert(SA11_KEYS.length === 32 && SA11_KEYS[0].midi === 53 && SA11_KEYS[31].midi === 84, 'SA11_KEYS must span 53..84');
+      assert(SA11_TONES.length === 100, 'SA11_TONES must contain 100 tones');
+      const toneCodes = new Set(SA11_TONES.map((t) => t.code));
+      assert(toneCodes.size === 100, 'SA11_TONES codes must be unique');
+      const bookIds = new Set(ACADEMIC_BOOKS.map((b) => b.id));
+
+      assert(ACADEMIC_CURRICULUM.length === 24, 'Curriculum must have 24 steps');
+      const stepIds = new Set<string>();
+      ACADEMIC_CURRICULUM.forEach((step, idx) => {
+        assert(step.stepNo === idx + 1, `Step ${step.id} stepNo mismatch`);
+        assert(!stepIds.has(step.id), `Duplicate step id ${step.id}`);
+        stepIds.add(step.id);
+        for (const m of step.midis) {
+          assert(m >= 53 && m <= 84, `Out-of-range MIDI ${m} in step ${step.id}`);
+        }
+        if (step.durations) {
+          assert(step.durations.length === step.midis.length, `durations length mismatch in ${step.id}`);
+        }
+        for (const ch of step.chordDrills ?? []) {
+          for (const m of ch.midis) assert(m >= 53 && m <= 84, `Out-of-range chord MIDI ${m} in ${step.id}`);
+        }
+        const guide = BEGINNER_STUDY_GUIDES[step.id];
+        assert(Boolean(guide), `Missing study guide for ${step.id}`);
+        assert(bookIds.has(guide.recommendedBookId), `Invalid recommendedBookId in ${step.id}`);
+        for (const q of guide.conceptCheck) {
+          assert(q.correctIdx >= 0 && q.correctIdx < q.options.length, `Invalid correctIdx in ${step.id}`);
+        }
+      });
+
+      assert(Object.keys(BEGINNER_STUDY_GUIDES).length === ACADEMIC_CURRICULUM.length, 'No orphaned study guides allowed');
+      for (const lesson of MUSIC_LESSONS) {
+        assert(lesson.targetMidiSequence.length > 0, `Empty sequence in ${lesson.id}`);
+        assert(toneCodes.has(lesson.recommendedToneCode), `Invalid tone code in ${lesson.id}`);
+        for (const m of lesson.targetMidiSequence) {
+          assert(m >= 53 && m <= 84, `Out-of-range MIDI ${m} in ${lesson.id}`);
+        }
+      }
+      for (const song of FAMOUS_SONGS) {
+        assert(song.midiSequence.length > 0, `Empty sequence in ${song.id}`);
+        assert(toneCodes.has(song.recommendedToneCode), `Invalid tone code in ${song.id}`);
+        for (const m of song.midiSequence) {
+          assert(m >= 53 && m <= 84, `Out-of-range MIDI ${m} in ${song.id}`);
+        }
       }
     },
   },

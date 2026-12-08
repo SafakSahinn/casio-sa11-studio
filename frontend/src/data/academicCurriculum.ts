@@ -683,7 +683,7 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
       'Sol yerine Sol♯ (G♯) basarsan = Armonik La Minör (dramatik klasik/oryantal renk).',
       'Her majör tonun 3 yarım ses aşağısı onun ilgili minörüdür (Do Majör ↔ La Minör).',
     ],
-    drillTitle: 'Doğal La Minör (A4→A5) ve ardından Armonik dokunuşlu (G♯4→A4) diziyi çalın:',
+    drillTitle: 'Doğal La Minör (A4→A5) ve ardından Armonik dokunuşlu (G♯5→A5) diziyi çalın:',
     midis: [69, 71, 72, 74, 76, 77, 79, 81, 80, 81],
     kind: 'guided',
     visualCards: [
@@ -795,7 +795,7 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
       'V → I geçişi (Sol → Do) müziğin en güçlü bitiş cümlesidir (Tam Kadans).',
       'Üçlü akorun üstüne bir 3’lü daha eklersen Yedili Akor (ör. Cmaj7, G7, Dm7) elde edersin.',
     ],
-    drillTitle: 'Temel fonksiyonel kadansı (I: C → IV: F → V: G → V7: G7 → I: C) arpejle veya akorları aynı anda basarak çalın:',
+    drillTitle: 'Temel fonksiyonel kadansı (I: C → IV: F → V: G → I: C arpejle; Akor modunda V7: G7 dahil aynı anda basarak) çalın:',
     midis: [60, 64, 67, 65, 69, 72, 67, 71, 74, 72],
     chordDrills: [
       { symbol: 'I · C', name: 'Tonik (Ev)', midis: [60, 64, 67], hint: 'Do4 + Mi4 + Sol4 (PC: A + D + G)' },

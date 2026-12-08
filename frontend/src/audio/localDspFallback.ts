@@ -91,13 +91,18 @@ export const LOCAL_SA11_PRESETS: FilterPreset[] = [
   },
 ];
 
-// Normalized Q values per biquad stage for classical approximations
+function sanitizeFinite(val: number | null | undefined, fallback: number, min: number, max: number): number {
+  const num = typeof val === 'number' && Number.isFinite(val) ? val : fallback;
+  return Math.max(min, Math.min(max, num));
+}
+
+// Normalized Q values per 2nd-order complex pole pair for classical approximations
 function getStageQs(approx: ApproximationType, order: number, rp: number): number[] {
-  const nPairs = Math.max(1, Math.floor(order / 2));
+  const nPairs = Math.floor(order / 2);
+  if (nPairs <= 0) return [];
   const qs: number[] = [];
   if (approx === 'bessel') {
     const besselQ: Record<number, number[]> = {
-      1: [0.577],
       2: [0.5774],
       3: [0.691],
       4: [0.5219, 0.8055],
@@ -108,23 +113,40 @@ function getStageQs(approx: ApproximationType, order: number, rp: number): numbe
     };
     return besselQ[order] ?? [0.5774];
   }
-  const eps = Math.sqrt(Math.max(0.01, Math.pow(10, rp / 10) - 1));
+  const safeRp = sanitizeFinite(rp, 0.5, 0.01, 10);
+  const eps = Math.sqrt(Math.max(0.01, Math.pow(10, safeRp / 10) - 1));
   const mu = (1 / Math.max(1, order)) * Math.asinh(1 / eps);
   for (let k = 0; k < nPairs; k++) {
-    const theta = ((2 * k + 1) * Math.PI) / (2 * Math.max(2, order));
+    // True complex-conjugate pole angle for both even and odd orders
+    const theta = ((2 * k + 1 + (order % 2 === 1 ? 1 : 0)) * Math.PI) / (2 * order);
+    const cosT = Math.max(1e-4, Math.cos(theta));
     if (approx === 'butterworth') {
-      qs.push(1 / (2 * Math.cos(theta)));
+      qs.push(1 / (2 * cosT));
     } else if (approx === 'cheby1' || approx === 'ellip') {
-      const sigma = Math.sinh(mu) * Math.cos(theta);
+      const sigma = Math.sinh(mu) * cosT;
       const omega = Math.cosh(mu) * Math.sin(theta);
       const w0 = Math.hypot(sigma, omega);
       qs.push(w0 / (2 * Math.max(1e-4, sigma)));
     } else {
       // cheby2 gentle Q scaling
-      qs.push((1 / (2 * Math.cos(theta))) * 1.15);
+      qs.push((1 / (2 * cosT)) * 1.15);
     }
   }
   return qs;
+}
+
+function makeFirstOrderSOS(type: 'lowpass' | 'highpass', fc: number, fs: number): number[] {
+  const nyq = fs / 2;
+  const f1 = Math.max(5, Math.min(fc, nyq * 0.94));
+  const k = Math.tan((Math.PI * f1) / fs);
+  const a0 = 1 + k;
+  const a1 = (k - 1) / a0;
+  if (type === 'lowpass') {
+    const b = k / a0;
+    return [b, b, 0, 1.0, a1, 0];
+  }
+  const b = 1 / a0;
+  return [b, -b, 0, 1.0, a1, 0];
 }
 
 function makeBiquadSOS(
@@ -132,20 +154,23 @@ function makeBiquadSOS(
   fc: number,
   fcHigh: number | null | undefined,
   q: number,
-  fs: number
+  fs: number,
+  explicitQ = false
 ): number[] {
-  const nyq = fs / 2;
-  const f1 = Math.max(10, Math.min(fc, nyq * 0.94));
-  const f2 = Math.max(f1 + 5, Math.min(fcHigh ?? f1 * 2, nyq * 0.96));
+  const safeFs = sanitizeFinite(fs, 48000, 8000, 192000);
+  const nyq = safeFs / 2;
+  const f1 = sanitizeFinite(fc, 1000, 5, nyq * 0.94);
+  const rawF2 = fcHigh != null && Number.isFinite(fcHigh) && fcHigh > f1 ? fcHigh : f1 * 2;
+  const f2 = Math.max(f1 + 5, Math.min(rawF2, nyq * 0.96));
 
-  let w0 = (2 * Math.PI * f1) / fs;
+  let w0 = (2 * Math.PI * f1) / safeFs;
   let alpha = Math.sin(w0) / (2 * Math.max(0.25, q));
 
   if (type === 'bandpass' || type === 'bandstop') {
     const f0 = Math.sqrt(f1 * f2);
-    const bw = Math.max(4, f2 - f1);
-    const qBand = Math.max(0.35, f0 / bw);
-    w0 = (2 * Math.PI * f0) / fs;
+    const bw = Math.max(2, f2 - f1);
+    const qBand = explicitQ ? Math.max(0.35, q) : Math.max(0.35, f0 / bw);
+    w0 = (2 * Math.PI * f0) / safeFs;
     alpha = Math.sin(w0) / (2 * qBand);
   }
 
@@ -219,28 +244,47 @@ function evalSosFreqResponse(sos: number[][], freqHz: number, fs: number): { mag
 export function designActiveFilterLocal(params: FilterDesignParams): FilterDesignResult {
   const approx = params.approx ?? 'butterworth';
   const ftype = params.ftype ?? 'lowpass';
-  const order = Math.max(1, Math.min(8, Math.round(params.order ?? 4)));
-  const fc = params.fc ?? 2200;
-  const fcHigh = params.fc_high ?? null;
-  const rp = params.rp ?? 0.5;
-  const fs = params.fs ?? 48000;
+  const order = Math.round(sanitizeFinite(params.order, 4, 1, 8));
+  const fs = sanitizeFinite(params.fs, 48000, 8000, 192000);
+  const nyq = fs / 2;
+  const fc = sanitizeFinite(params.fc, 2200, 5, nyq * 0.94);
+  const fcHigh =
+    params.fc_high != null && Number.isFinite(params.fc_high)
+      ? Math.max(fc + 10, Math.min(params.fc_high, nyq * 0.96))
+      : null;
+  const rp = sanitizeFinite(params.rp, 0.5, 0.01, 10);
+  const rs = sanitizeFinite(params.rs, 40, 5, 120);
   const topology: CircuitTopology = params.topology ?? 'sallen-key';
-  const cBaseNf = params.c_base_nf ?? 10;
+  const cBaseNf = sanitizeFinite(params.c_base_nf, 10, 0.1, 10000);
   const cBase = cBaseNf * 1e-9;
 
   const qs = getStageQs(approx, order, rp);
+  const hasRealPole = order % 2 === 1;
   const sos: number[][] = [];
   const stages: ActiveRCStage[] = [];
   const poles: Array<{ re: number; im: number }> = [];
 
   if (ftype === 'bandpass' && fcHigh && fcHigh > fc) {
     // Cascade HPF @ fc + LPF @ fcHigh for flat, wide musical band-pass (like SA-11 145–2200 Hz)
+    if (hasRealPole) {
+      sos.push(makeFirstOrderSOS('highpass', fc, fs));
+      sos.push(makeFirstOrderSOS('lowpass', fcHigh, fs));
+    }
     for (const q of qs) {
       sos.push(makeBiquadSOS('highpass', fc, null, q, fs));
       sos.push(makeBiquadSOS('lowpass', fcHigh, null, q, fs));
     }
-  } else {
+  } else if (ftype === 'lowpass' || ftype === 'highpass') {
+    if (hasRealPole) {
+      sos.push(makeFirstOrderSOS(ftype, fc, fs));
+    }
     for (const q of qs) {
+      sos.push(makeBiquadSOS(ftype, fc, fcHigh, q, fs));
+    }
+  } else {
+    // Bandpass without fcHigh or bandstop: at least 1 biquad section
+    const effQs = qs.length > 0 ? qs : [0.7071];
+    for (const q of effQs) {
       sos.push(makeBiquadSOS(ftype, fc, fcHigh, q, fs));
     }
   }
@@ -251,7 +295,24 @@ export function designActiveFilterLocal(params: FilterDesignParams): FilterDesig
       : fc;
   const w0Ref = 2 * Math.PI * f0Ref;
 
-  qs.forEach((q, idx) => {
+  if (hasRealPole) {
+    const rVal = 1 / (Math.max(w0Ref, 1e-6) * cBase);
+    poles.push({ re: Number((-w0Ref).toFixed(2)), im: 0 });
+    stages.push({
+      stage: 1,
+      order: 1,
+      topology: '1st-Order Active RC Buffer',
+      f0_hz: Number(f0Ref.toFixed(2)),
+      q: 0.5,
+      gain_k: 1.0,
+      components: {
+        R1_ohm: Number(rVal.toFixed(1)),
+        C1_nF: Number(cBaseNf.toFixed(2)),
+      },
+    });
+  }
+
+  qs.forEach((q) => {
     const sigma = -w0Ref / (2 * q);
     const omega = w0Ref * Math.sqrt(Math.max(0, 1 - 1 / (4 * q * q)));
     poles.push({ re: Number(sigma.toFixed(2)), im: Number(omega.toFixed(2)) });
@@ -263,7 +324,7 @@ export function designActiveFilterLocal(params: FilterDesignParams): FilterDesig
       const ra = 10000;
       const rb = Math.max(0, (gainK - 1) * ra);
       stages.push({
-        stage: idx + 1,
+        stage: stages.length + 1,
         order: 2,
         topology: 'Sallen-Key (Equal-R/C)',
         f0_hz: Number(f0Ref.toFixed(2)),
@@ -284,7 +345,7 @@ export function designActiveFilterLocal(params: FilterDesignParams): FilterDesig
       const c1 = m * c2;
       const rEq = 1 / (w0Ref * Math.sqrt(c1 * c2));
       stages.push({
-        stage: idx + 1,
+        stage: stages.length + 1,
         order: 2,
         topology: 'Multiple Feedback (MFB)',
         f0_hz: Number(f0Ref.toFixed(2)),
@@ -318,7 +379,7 @@ export function designActiveFilterLocal(params: FilterDesignParams): FilterDesig
   }
 
   return {
-    params: { approx, ftype, order, fc, fc_high: fcHigh, rp, rs: params.rs ?? 40, fs, topology },
+    params: { approx, ftype, order, fc, fc_high: fcHigh, rp, rs, fs, topology },
     sos,
     bode: { freqs, mag_db, phase_deg, group_delay_ms },
     s_plane: { poles, zeros: [], gain: 1 },
@@ -358,31 +419,138 @@ function sosFiltFilt(x: Float64Array, sos: number[][]): Float64Array {
 }
 
 function computeSimpleSpectrum(samples: Float64Array, fs: number, nBins = 72): { freqs: number[]; mag_db: number[] } {
+  if (samples.length < 64 || nBins < 2 || !Number.isFinite(fs) || fs <= 100) {
+    return { freqs: [], mag_db: [] };
+  }
   const freqs: number[] = [];
   const mag_db: number[] = [];
   const N = Math.min(samples.length, 4096);
   const start = Math.floor(Math.max(0, (samples.length - N) / 2));
+
+  // Pre-window segment once so every frequency bin uses full sample rate (zero aliasing)
+  const seg = new Float64Array(N);
+  const denom = Math.max(1, N - 1);
+  for (let i = 0; i < N; i++) {
+    const win = 0.5 * (1 - Math.cos((2 * Math.PI * i) / denom));
+    seg[i] = samples[start + i] * win;
+  }
+
   const logMin = Math.log10(25);
   const logMax = Math.log10(Math.min(18000, fs * 0.48));
 
   for (let b = 0; b < nBins; b++) {
     const f = Math.pow(10, logMin + (b / (nBins - 1)) * (logMax - logMin));
     const w = (2 * Math.PI * f) / fs;
-    let re = 0;
-    let im = 0;
-    // Goertzel-style DFT at log-spaced frequencies
-    for (let i = 0; i < N; i += 2) {
-      const win = 0.5 * (1 - Math.cos((2 * Math.PI * i) / N));
-      const v = samples[start + i] * win;
-      const ang = w * i;
-      re += v * Math.cos(ang);
-      im -= v * Math.sin(ang);
+    const coeff = 2 * Math.cos(w);
+    let s0 = 0;
+    let s1 = 0;
+    let s2 = 0;
+    for (let i = 0; i < N; i++) {
+      s0 = seg[i] + coeff * s1 - s2;
+      s2 = s1;
+      s1 = s0;
     }
-    const mag = Math.hypot(re, im) / (N / 4);
+    const power = Math.max(0, s1 * s1 + s2 * s2 - coeff * s1 * s2);
+    const mag = Math.sqrt(power) / (N / 2);
     freqs.push(Number(f.toFixed(1)));
     mag_db.push(Number((20 * Math.log10(Math.max(mag, 1e-6))).toFixed(2)));
   }
   return { freqs, mag_db };
+}
+
+function parseWavBuffer(arr: ArrayBuffer): { data: Float64Array; fs: number } {
+  if (arr.byteLength < 44) {
+    throw new Error('Geçersiz WAV dosyası (başlık çok kısa).');
+  }
+  if (arr.byteLength > 25 * 1024 * 1024) {
+    throw new Error('WAV dosyası 25 MB sınırını aşıyor.');
+  }
+  const view = new DataView(arr);
+  const readTag = (off: number) =>
+    String.fromCharCode(
+      view.getUint8(off),
+      view.getUint8(off + 1),
+      view.getUint8(off + 2),
+      view.getUint8(off + 3)
+    );
+
+  if (readTag(0) !== 'RIFF' || readTag(8) !== 'WAVE') {
+    throw new Error('Geçersiz WAV biçimi (RIFF/WAVE başlığı bulunamadı).');
+  }
+
+  let audioFormat = 0;
+  let numChannels = 0;
+  let fs = 0;
+  let bitsPerSample = 0;
+  let dataOffset = -1;
+  let dataSize = 0;
+
+  let offset = 12;
+  while (offset + 8 <= arr.byteLength) {
+    const chunkId = readTag(offset);
+    const chunkSize = view.getUint32(offset + 4, true);
+    const payloadStart = offset + 8;
+    const clampedSize = Math.min(chunkSize, Math.max(0, arr.byteLength - payloadStart));
+
+    if (chunkId === 'fmt ' && clampedSize >= 16) {
+      audioFormat = view.getUint16(payloadStart, true);
+      numChannels = view.getUint16(payloadStart + 2, true);
+      fs = view.getUint32(payloadStart + 4, true);
+      bitsPerSample = view.getUint16(payloadStart + 14, true);
+    } else if (chunkId === 'data') {
+      dataOffset = payloadStart;
+      dataSize = clampedSize;
+      break;
+    }
+    // RIFF chunks are word-aligned (even byte boundary)
+    offset = payloadStart + chunkSize + (chunkSize & 1);
+  }
+
+  if (audioFormat !== 1 || (bitsPerSample !== 16 && bitsPerSample !== 32)) {
+    throw new Error(`Desteklenmeyen WAV formatı (PCM 16/32-bit bekleniyor, gelen: format=${audioFormat}, ${bitsPerSample}-bit).`);
+  }
+  if (numChannels < 1 || numChannels > 8) {
+    throw new Error(`Desteklenmeyen kanal sayısı: ${numChannels}`);
+  }
+  if (fs < 8000 || fs > 192000) {
+    throw new Error(`Desteklenmeyen örnekleme hızı: ${fs} Hz (8000–192000 Hz arası olmalı).`);
+  }
+  if (dataOffset < 0 || dataSize <= 0) {
+    throw new Error('WAV dosyasında ses verisi (data chunk) bulunamadı.');
+  }
+
+  const bytesPerSample = bitsPerSample / 8;
+  const frameBytes = bytesPerSample * numChannels;
+  const nFrames = Math.floor(dataSize / frameBytes);
+  if (nFrames <= 0) {
+    throw new Error('WAV dosyası boş.');
+  }
+
+  const data = new Float64Array(nFrames);
+  for (let i = 0; i < nFrames; i++) {
+    let sum = 0;
+    const frameBase = dataOffset + i * frameBytes;
+    for (let ch = 0; ch < numChannels; ch++) {
+      const sampleOff = frameBase + ch * bytesPerSample;
+      if (bitsPerSample === 16) {
+        sum += view.getInt16(sampleOff, true) / 32768;
+      } else {
+        sum += view.getInt32(sampleOff, true) / 2147483648;
+      }
+    }
+    data[i] = sum / numChannels;
+  }
+
+  return { data, fs };
+}
+
+function uint8ToBase64(bytes: Uint8Array): string {
+  const CHUNK = 0x8000;
+  const parts: string[] = [];
+  for (let i = 0; i < bytes.length; i += CHUNK) {
+    parts.push(String.fromCharCode(...bytes.subarray(i, Math.min(i + CHUNK, bytes.length))));
+  }
+  return btoa(parts.join(''));
 }
 
 export async function processWavLocal(
@@ -402,13 +570,7 @@ export async function processWavLocal(
   }
 ): Promise<WavProcessResult> {
   const arr = await wavBlob.arrayBuffer();
-  const view = new DataView(arr);
-  const fs = view.getUint32(24, true) || 48000;
-  const nSamples = Math.floor((arr.byteLength - 44) / 2);
-  const data = new Float64Array(nSamples);
-  for (let i = 0; i < nSamples; i++) {
-    data[i] = view.getInt16(44 + i * 2, true) / 32768;
-  }
+  const { data, fs } = parseWavBuffer(arr);
 
   let beforeSq = 0;
   let beforePk = 1e-12;
@@ -421,19 +583,19 @@ export async function processWavLocal(
 
   let y: Float64Array<ArrayBufferLike> = Float64Array.from(data);
 
-  if (opts.remove_dc_offset) {
+  if (opts.remove_dc_offset && y.length > 32) {
     let mean = 0;
     for (let i = 0; i < y.length; i++) mean += y[i];
     mean /= Math.max(1, y.length);
     for (let i = 0; i < y.length; i++) y[i] -= mean;
-    y = sosFiltFilt(y, [makeBiquadSOS('highpass', 30, null, 0.707, fs)]);
+    y = sosFiltFilt(y, [makeBiquadSOS('highpass', 30, null, 0.7071, fs)]);
   }
 
-  if (opts.remove_50hz_hum) {
+  if (opts.remove_50hz_hum && y.length > 64) {
     const notches = [
-      makeBiquadSOS('bandstop', 48, 52, 25, fs),
-      makeBiquadSOS('bandstop', 98, 102, 30, fs),
-      makeBiquadSOS('bandstop', 148, 152, 30, fs),
+      makeBiquadSOS('bandstop', 49, 51, 30, fs, true),
+      makeBiquadSOS('bandstop', 99, 101, 35, fs, true),
+      makeBiquadSOS('bandstop', 149, 151, 35, fs, true),
     ];
     y = sosFiltFilt(y, notches);
   }
@@ -445,15 +607,33 @@ export async function processWavLocal(
     fc: opts.fc,
     fc_high: opts.fc_high,
     rp: opts.rp,
+    rs: opts.rs,
     fs,
   });
-  y = sosFiltFilt(y, mainDesign.sos);
+  if (y.length > 64) {
+    y = sosFiltFilt(y, mainDesign.sos);
+  }
 
-  if (opts.noise_gate_db > -90) {
-    const thresh = Math.pow(10, opts.noise_gate_db / 20);
+  // Soft-knee 15ms sliding-window RMS envelope noise gate (matches Python SciPy backend; zero crossover distortion!)
+  const safeGateDb = sanitizeFinite(opts.noise_gate_db, -48, -120, 0);
+  if (safeGateDb > -90 && y.length > 0) {
+    const thresh = Math.pow(10, safeGateDb / 20);
+    const win = Math.max(1, Math.round(fs * 0.015));
+    const halfWin = Math.floor(win / 2);
+    // Prefix sums of squared signal for O(N) centered sliding-window RMS
+    const prefix = new Float64Array(y.length + 1);
     for (let i = 0; i < y.length; i++) {
-      const a = Math.abs(y[i]);
-      if (a < thresh * 0.6) y[i] = 0;
+      prefix[i + 1] = prefix[i] + y[i] * y[i];
+    }
+    const lowKnee = thresh * 0.6;
+    const rampSpan = thresh * 0.4 + 1e-9;
+    for (let i = 0; i < y.length; i++) {
+      const lo = Math.max(0, i - halfWin);
+      const hi = Math.min(y.length, i + halfWin + 1);
+      const meanSq = (prefix[hi] - prefix[lo]) / Math.max(1, hi - lo);
+      const env = Math.sqrt(meanSq + 1e-12);
+      const gateGain = Math.max(0, Math.min(1, (env - lowKnee) / rampSpan));
+      y[i] *= gateGain;
     }
   }
 
@@ -469,8 +649,10 @@ export async function processWavLocal(
   let afterSq = 0;
   let afterPk = 1e-12;
   for (let i = 0; i < y.length; i++) {
-    afterSq += y[i] * y[i];
-    afterPk = Math.max(afterPk, Math.abs(y[i]));
+    const v = Number.isFinite(y[i]) ? Math.max(-1, Math.min(1, y[i])) : 0;
+    y[i] = v;
+    afterSq += v * v;
+    afterPk = Math.max(afterPk, Math.abs(v));
   }
   const afterRms = Math.sqrt(afterSq / Math.max(1, y.length) + 1e-12);
   const afterSpec = computeSimpleSpectrum(y, fs);
@@ -499,8 +681,6 @@ export async function processWavLocal(
     outView.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7fff, true);
   }
   const bytes = new Uint8Array(outBuf);
-  let bin = '';
-  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
 
   return {
     sample_rate: fs,
@@ -513,6 +693,6 @@ export async function processWavLocal(
     },
     spectrum_before: beforeSpec,
     spectrum_after: afterSpec,
-    cleaned_wav_base64: btoa(bin),
+    cleaned_wav_base64: uint8ToBase64(bytes),
   };
 }

@@ -52,8 +52,8 @@ const test = require('node:test');
 const { AUDIO_ENGINE_TEST_CASES } = require(${JSON.stringify(compiledTestPath)});
 
 for (const tc of AUDIO_ENGINE_TEST_CASES) {
-  test(tc.name, () => {
-    tc.run();
+  test(tc.name, async () => {
+    await tc.run();
   });
 }
 `;

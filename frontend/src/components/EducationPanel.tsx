@@ -453,15 +453,16 @@ export const EducationPanel: React.FC<EducationPanelProps> = ({
                     <div style={{ display: 'flex', gap: 8 }}>
                       <button
                         className="btn btn-sm"
-                        onClick={() =>
+                        onClick={() => {
+                          stopPreview();
                           onStartLesson(
                             selectedLesson.id,
                             selectedLesson.targetMidiSequence,
                             selectedLesson.title,
                             selectedLesson.recommendedToneCode,
                             true
-                          )
-                        }
+                          );
+                        }}
                       >
                         <RotateCcw size={12} /> Tekrar Çal
                       </button>

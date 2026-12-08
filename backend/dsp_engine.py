@@ -63,10 +63,15 @@ def _design_digital_sos(
     fs: float,
 ) -> np.ndarray:
     """Design digital SOS via Bilinear Transform at sampling rate fs."""
+    order = max(1, min(int(order), 8))
     nyq = fs / 2.0
-    f1 = max(1.0, min(fc, nyq * 0.96))
+    f1 = max(1.0, min(fc, nyq * 0.94))
     if ftype in ("bandpass", "bandstop"):
-        f2 = max(f1 + 5.0, min(fc_high or (f1 * 2.0), nyq * 0.97))
+        raw_high = fc_high if (fc_high is not None and fc_high > f1) else (f1 * 2.0)
+        f2 = min(nyq * 0.97, max(f1 * 1.05, f1 + 5.0, raw_high))
+        if f2 <= f1:
+            f1 = max(1.0, nyq * 0.45)
+            f2 = min(nyq * 0.97, nyq * 0.85)
         wn: Any = [f1 / nyq, f2 / nyq]
     else:
         wn = f1 / nyq
@@ -204,7 +209,24 @@ def design_active_filter(
     c_base_nf: float = 10.0,
 ) -> Dict[str, Any]:
     """Full active filter design: analog poles/zeros, RC circuit values, digital SOS & Bode plot."""
+    if not all(math.isfinite(v) for v in (fc, rp, rs, fs, c_base_nf)):
+        raise ValueError("All numeric filter parameters must be finite.")
+    if fc_high is not None and not math.isfinite(fc_high):
+        raise ValueError("fc_high must be finite.")
+    if fs < 8000.0 or fs > 192000.0:
+        raise ValueError("Sample rate fs must be between 8000 and 192000 Hz.")
+    if c_base_nf <= 0.0:
+        raise ValueError("Base capacitance c_base_nf must be positive.")
+
     order = max(1, min(int(order), 8))
+    nyq = fs / 2.0
+    fc = max(5.0, min(float(fc), nyq * 0.94))
+    if ftype in ("bandpass", "bandstop"):
+        if fc_high is None or fc_high <= fc:
+            fc_high = min(nyq * 0.97, max(fc * 2.0, fc + 20.0))
+        else:
+            fc_high = min(nyq * 0.97, float(fc_high))
+
     z, p, k = _design_analog_zpk(approx, ftype, order, fc, fc_high, rp, rs)
     sos = _design_digital_sos(approx, ftype, order, fc, fc_high, rp, rs, fs)
 
@@ -327,7 +349,7 @@ def get_sa11_presets() -> List[Dict[str, Any]]:
 
 def _compute_spectrum_bins(samples: np.ndarray, fs: int, n_bins: int = 96) -> Dict[str, List[float]]:
     """Compute log-spaced FFT magnitude spectrum in dB."""
-    if len(samples) < 64:
+    if len(samples) < 64 or fs <= 100:
         return {"freqs": [], "mag_db": []}
     n_fft = min(16384, 1 << int(math.ceil(math.log2(min(len(samples), 16384)))))
     window = np.hanning(n_fft)
@@ -373,19 +395,43 @@ def process_wav_audio(
     Clean and enhance a recorded Casio SA-11 WAV file using zero-phase SciPy SOS filtering.
     Returns base64-encoded cleaned WAV + before/after spectrum and audio metrics.
     """
+    if not all(math.isfinite(v) for v in (fc, rp, rs, noise_gate_db)):
+        raise ValueError("All numeric DSP parameters must be finite.")
+    if fc_high is not None and not math.isfinite(fc_high):
+        raise ValueError("fc_high must be finite.")
+
+    order = max(1, min(int(order), 8))
+    rp = max(0.01, min(float(rp), 10.0))
+    rs = max(5.0, min(float(rs), 120.0))
+    noise_gate_db = max(-120.0, min(float(noise_gate_db), 0.0))
+
     with wave.open(io.BytesIO(wav_bytes), "rb") as wf:
         n_channels = wf.getnchannels()
         sampwidth = wf.getsampwidth()
         fs = wf.getframerate()
         n_frames = wf.getnframes()
+        if n_channels < 1 or n_channels > 8:
+            raise ValueError(f"Unsupported WAV channel count: {n_channels}")
+        if fs < 8000 or fs > 192000:
+            raise ValueError(f"Unsupported WAV sample rate: {fs} Hz (expected 8000–192000 Hz)")
+        max_frames = int(fs * 600)  # 10-minute safety cap
+        if n_frames > max_frames:
+            raise ValueError("WAV audio exceeds maximum supported duration (10 minutes).")
         raw = wf.readframes(n_frames)
+
+    frame_bytes = sampwidth * n_channels
+    aligned_len = (len(raw) // frame_bytes) * frame_bytes
+    raw = raw[:aligned_len]
 
     if sampwidth == 2:
         data = np.frombuffer(raw, dtype=np.int16).astype(np.float64) / 32768.0
     elif sampwidth == 4:
         data = np.frombuffer(raw, dtype=np.int32).astype(np.float64) / 2147483648.0
     else:
-        raise ValueError(f"Unsupported WAV sample width: {sampwidth} bytes (use 16-bit PCM)")
+        raise ValueError(f"Unsupported WAV sample width: {sampwidth} bytes (use 16-bit or 32-bit PCM)")
+
+    if len(data) == 0:
+        raise ValueError("WAV file contains no audio samples.")
 
     if n_channels > 1:
         data = data.reshape(-1, n_channels).mean(axis=1)
@@ -400,7 +446,8 @@ def process_wav_audio(
     if remove_dc_offset and len(y) > 32:
         y = y - np.mean(y)
         sos_dc = signal.butter(2, 30.0 / (fs / 2.0), btype="highpass", output="sos")
-        y = signal.sosfiltfilt(sos_dc, y)
+        if len(y) > 3 * (2 * len(sos_dc) + 1):
+            y = signal.sosfiltfilt(sos_dc, y)
 
     # 2. 50 Hz Mains Hum + 100 Hz & 150 Hz Harmonics Notch Cascade
     if remove_50hz_hum and len(y) > 64:
@@ -410,9 +457,13 @@ def process_wav_audio(
                 y = signal.filtfilt(b_n, a_n, y)
 
     # 3. User-Designed Active Filter (Zero-Phase SOS)
-    if len(y) > 64:
-        sos_main = _design_digital_sos(approx, ftype, order, fc, fc_high, rp, rs, float(fs))
+    sos_main = _design_digital_sos(approx, ftype, order, fc, fc_high, rp, rs, float(fs))
+    min_padlen = 3 * (2 * len(sos_main) + 1)
+    if len(y) > max(64, min_padlen):
         y = signal.sosfiltfilt(sos_main, y)
+
+    if not np.isfinite(y).all():
+        raise ValueError("Filter configuration became numerically unstable for this audio signal.")
 
     # 4. Soft Noise Gate (envelope follower)
     if noise_gate_db > -90.0:

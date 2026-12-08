@@ -140,7 +140,7 @@ export const HardwareGuidePanel: React.FC<HardwareGuidePanelProps> = ({
               className="btn btn-sm btn-primary"
               href="./Casio_SA-11_Manual.pdf"
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
             >
               Kılavuzu Aç / İndir
             </a>

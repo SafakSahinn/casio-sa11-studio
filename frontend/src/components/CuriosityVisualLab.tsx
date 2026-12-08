@@ -278,7 +278,20 @@ export const CuriosityVisualLab: React.FC<CuriosityVisualLabProps> = ({ visualTy
               const isSel = idx === selectedKeyIdx;
               const isNeighbor = idx === leftIdx || idx === rightIdx;
               return (
-                <g key={item.maj} onClick={() => setSelectedKeyIdx(idx)} style={{ cursor: 'pointer' }}>
+                <g
+                  key={item.maj}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`${item.maj} Majör / ${item.min} (${item.acc})`}
+                  onClick={() => setSelectedKeyIdx(idx)}
+                  onKeyDown={(ev) => {
+                    if (ev.key === 'Enter' || ev.key === ' ') {
+                      ev.preventDefault();
+                      setSelectedKeyIdx(idx);
+                    }
+                  }}
+                  style={{ cursor: 'pointer' }}
+                >
                   <circle
                     cx={xMaj}
                     cy={yMaj}

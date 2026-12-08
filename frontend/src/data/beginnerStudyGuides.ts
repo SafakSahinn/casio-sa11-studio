@@ -105,7 +105,7 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
     howToStudy: [
       'Aşağıdaki 4 ses kartına sırayla tıkla ve her kartta sesin hangi özelliğinin değiştiğini kulağınla ayırt et.',
       'SA-11’de en soldaki beyaz tuşa (F3 - kalın), ortadaki Do’ya (C4) ve ince Do’ya (C5) basarak yükseklik farkını hisset.',
-      'Aynı C4 tuşuna 00 (Piano), 14 (Flute) ve 06 (Organ) tonlarında basarak tını değişimini dinle.',
+      'Aynı C4 tuşuna 00 (Piano), 23 (Flute) ve 06 (Organ) tonlarında basarak tını değişimini dinle.',
     ],
     commonMistake:
       'Yeni başlayanlar "yüksek ses" (sesi açmak / gürlük) ile "yüksek nota" (ince/tiz nota) kavramlarını karıştırır. Müzikte "yüksek nota" her zaman daha ince ses demektir.',
@@ -429,7 +429,7 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
     howToStudy: [
       'Portedeki 5 çizgiyi parmağınla ekranda AŞAĞIDAN YUKARIYA 1-2-3-4-5 diye say.',
       'Sol anahtarının göbeğinin 2. çizgiyi sardığını gör → 2. çizgi = Sol (G4).',
-      'Aşağıdaki uygulamada önce Sol4 (2. çizgi) ve Orta Do (alt ek çizgi) notalarına basarak iki ana çıpayı tanı.',
+      'Aşağıdaki uygulamada önce Sol4 (2. çizgi) çapasını, ardından hemen altındaki Fa4 (1. boşluk) ve üstündeki La4 (2. boşluk) komşularını çal.',
     ],
     commonMistake:
       'Çizgileri yukarıdan aşağıya saymak. Müzikte çizgiler ve boşluklar her zaman alttan üste doğru numaralanır.',
@@ -609,7 +609,7 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
       },
     ],
     lightMathNote:
-      'Her ek çizgi ve boşluk, portenin dikey adım düzenini kesintisiz sürdürür. Casio SA-11’in en kalın tuşu F3 (174.6 Hz) alt 3. ek çizginin altında, en ince tuşu C6 (1046.5 Hz) üst 2. ek çizgidedir.',
+      'Her ek çizgi ve boşluk, portenin dikey adım düzenini kesintisiz sürdürür. Casio SA-11’in en kalın tuşu F3 (174.6 Hz) alt 3. ek çizginin tam üzerinde, en ince tuşu C6 (1046.5 Hz) üst 2. ek çizgidedir.',
     howToStudy: [
       'Önce Orta Do (alt 1. ek çizgi) ve Re4 (1. çizginin hemen altı) ikilisini portede tanı.',
       'Üst tarafta Sol5 (5. çizginin hemen üstü), La5 (üst 1. ek çizgi) ve Do6 (üst 2. ek çizgi) konumlarına bak.',
@@ -851,7 +851,7 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
       },
       {
         heading: '3. Bundan Sonra Ne Yapmalısın?',
-        body: 'Bu 18 adımı tamamladığında artık müzik okuma-yazmanın bütün temel alfabesini biliyorsun! Sol menüdeki "Klavye Eğitimi" sekmesine geçip 20 meşhur şarkıyı çalmaya başlayabilir, kütüphanedeki Beyer Op. 101 ve Hanon PDF’leriyle her gün 15 dakika çalışarak tekniğini ilerletebilirsin.',
+        body: 'İlk 18 adımı (Aşama 1–4) tamamladığında artık müzik okuma-yazmanın temel alfabesini biliyorsun! Hemen devamındaki Aşama 5 (Adım 19–24) ile Fa Anahtarı, minör gamlar, Beşliler Çemberi, akorlar ve armoniyi tamamlayabilir; eşzamanlı olarak sol menüdeki "Klavye Eğitimi" sekmesinden 20 meşhur şarkı ile Beyer Op. 101 / Hanon etütlerini çalışabilirsin.',
       },
     ],
     lightMathNote:
@@ -964,7 +964,7 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
     commonMistake:
       'Minör gamı sadece "siyah tuşlu gam" sanmak! La Minör tamamen beyaz tuşlardan oluşur; bir gamı minör yapan şey siyah tuş sayısı değil, başlangıç notasına göre yarım seslerin yeridir (2–3 ve 5–6 arası yarım ses!).',
     sa11Tip:
-      'SA-11’de 23 (Flute) veya 49 (Strings) tonunu seçip Armonik La Minör çalarsan film müziği gibi çok etkileyici bir tını alırsın!',
+      'SA-11’de 23 (Flute) veya 30 (Strings) tonunu seçip Armonik La Minör çalarsan film müziği gibi çok etkileyici bir tını alırsın!',
     recommendedBookId: 'mount-fundamentals',
     bookChapterHint: 'Chapter 7 & 16 · Minor Scales & Variants (s. 79, 196)',
     conceptCheck: [

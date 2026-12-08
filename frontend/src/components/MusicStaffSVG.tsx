@@ -35,8 +35,9 @@ const PC_TO_DIATONIC: Record<number, { step: number; sharp: boolean }> = {
 };
 
 export function midiToStaffPosition(midi: number): { diatonic: number; sharp: boolean } {
-  const octave = Math.floor(midi / 12) - 1;
-  const pc = ((midi % 12) + 12) % 12;
+  const safeMidi = Number.isFinite(midi) ? Math.round(midi) : 60;
+  const octave = Math.floor(safeMidi / 12) - 1;
+  const pc = ((safeMidi % 12) + 12) % 12;
   const info = PC_TO_DIATONIC[pc];
   return {
     diatonic: (octave - 4) * 7 + info.step,
@@ -72,7 +73,15 @@ export const MusicStaffSVG: React.FC<MusicStaffSVGProps> = ({
   const startX = 76;
   const minW = 540;
   const svgW = Math.max(minW, startX + midiSequence.length * noteSpacing + 32);
-  const svgH = compact ? 136 : 156;
+  // Dynamically expand bottom padding when low notes (e.g. F3/G3 on Treble Clef) need lower ledger lines
+  const minDiatonic =
+    midiSequence.length > 0
+      ? Math.min(...midiSequence.map((m) => midiToStaffPosition(m).diatonic))
+      : bottomLine;
+  const lowestNoteY = yOfDiatonic(minDiatonic);
+  const baseH = compact ? 136 : 156;
+  const labelSpace = showNoteNames ? (compact ? 34 : 38) : 16;
+  const svgH = Math.max(baseH, Math.ceil(lowestNoteY + labelSpace));
 
   const getLedgerLines = (d: number): number[] => {
     const ledgers: number[] = [];
@@ -193,8 +202,21 @@ export const MusicStaffSVG: React.FC<MusicStaffSVGProps> = ({
           return (
             <g
               key={`${midi}-${idx}`}
+              role={onNoteClick ? 'button' : undefined}
+              tabIndex={onNoteClick ? 0 : undefined}
+              aria-label={onNoteClick ? `${keyObj?.solfege ?? midi} (${keyObj?.note ?? midi}) notasını dinle` : undefined}
               style={{ cursor: onNoteClick ? 'pointer' : 'default' }}
               onClick={() => onNoteClick?.(midi, idx)}
+              onKeyDown={
+                onNoteClick
+                  ? (ev) => {
+                      if (ev.key === 'Enter' || ev.key === ' ') {
+                        ev.preventDefault();
+                        onNoteClick(midi, idx);
+                      }
+                    }
+                  : undefined
+              }
             >
               {/* Active highlight column behind current note */}
               {isCurrent && (

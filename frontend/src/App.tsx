@@ -37,7 +37,34 @@ interface SavedState {
 function loadSavedState(): SavedState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as SavedState) : {};
+    if (!raw) return {};
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    const obj = parsed as Record<string, unknown>;
+    const clean: SavedState = {};
+
+    if (obj.progressMap && typeof obj.progressMap === 'object' && !Array.isArray(obj.progressMap)) {
+      const pm: Record<string, number> = {};
+      for (const [k, v] of Object.entries(obj.progressMap as Record<string, unknown>)) {
+        if (typeof v === 'number' && Number.isFinite(v) && v >= 0) {
+          pm[k] = Math.floor(v);
+        }
+      }
+      clean.progressMap = pm;
+    }
+    if (typeof obj.octaveShift === 'number' && Number.isFinite(obj.octaveShift)) {
+      clean.octaveShift = Math.max(-1, Math.min(1, Math.round(obj.octaveShift)));
+    }
+    if (typeof obj.tuningCents === 'number' && Number.isFinite(obj.tuningCents)) {
+      clean.tuningCents = Math.max(-50, Math.min(50, Math.round(obj.tuningCents)));
+    }
+    if (typeof obj.selectedToneCode === 'string' && /^\d{2}$/.test(obj.selectedToneCode)) {
+      clean.selectedToneCode = obj.selectedToneCode;
+    }
+    if (typeof obj.showKeyLabels === 'boolean') {
+      clean.showKeyLabels = obj.showKeyLabels;
+    }
+    return clean;
   } catch {
     return {};
   }
@@ -116,12 +143,29 @@ export function App() {
 
   // Recorded takes shared between Record Studio & Music Maker
   const [takes, setTakes] = useState<RecordedTake[]>([]);
+  const takesRef = useRef<RecordedTake[]>([]);
+  takesRef.current = takes;
 
-  const lastMatchedNoteRef = useRef<number | null>(null);
+  // Revoke all Blob URLs when App unmounts to prevent WAV memory leaks
+  useEffect(() => {
+    return () => {
+      for (const t of takesRef.current) {
+        if (t.rawUrl?.startsWith('blob:')) URL.revokeObjectURL(t.rawUrl);
+        if (t.cleanedUrl?.startsWith('blob:')) URL.revokeObjectURL(t.cleanedUrl);
+      }
+    };
+  }, []);
+
+  const prevEduPlayedSetRef = useRef<Set<number>>(new Set());
+  const activeVirtualMidisRef = useRef<Map<number, number>>(new Map());
   const selectedTone = useMemo(
     () => SA11_TONES.find((t) => t.code === selectedToneCode) ?? SA11_TONES[0],
     [selectedToneCode]
   );
+  const selectedToneRef = useRef(selectedTone);
+  selectedToneRef.current = selectedTone;
+  const octaveShiftRef = useRef(octaveShift);
+  octaveShiftRef.current = octaveShift;
 
   const lessonStepIndex = activePracticeKey ? (progressMap[activePracticeKey] ?? 0) : 0;
 
@@ -337,7 +381,11 @@ export function App() {
       }
     }, 20);
 
-    return () => window.clearInterval(timer);
+    return () => {
+      window.clearInterval(timer);
+      setDetectedMidi(null);
+      setDetectedChordMidis([]);
+    };
   }, [isLineInConnected, octaveShift, tuningCents, isCalibrating, effectivePolyphonicMode]);
 
   // User-played notes ONLY (real SA-11 + mouse/PC clicks) — preview playback must NOT auto-complete lessons!
@@ -358,28 +406,69 @@ export function App() {
     return Array.from(set);
   }, [userPlayedMidis, seqMidiNotes]);
 
+  // Rising-edge practice evaluation for Education tab (handles legato & alternating passages like Für Elise!)
   useEffect(() => {
+    const prevSet = prevEduPlayedSetRef.current;
+    const newlyPressed = userPlayedMidis.filter((m) => !prevSet.has(m));
+    prevEduPlayedSetRef.current = new Set(userPlayedMidis);
+
     if (activeTab !== 'education' || targetMidiNote === null || !activePracticeKey) {
-      lastMatchedNoteRef.current = null;
       return;
     }
-    if (userPlayedMidis.includes(targetMidiNote)) {
-      if (lastMatchedNoteRef.current !== targetMidiNote) {
-        lastMatchedNoteRef.current = targetMidiNote;
-        setProgressMap((prev) => ({
-          ...prev,
-          [activePracticeKey]: (prev[activePracticeKey] ?? 0) + 1,
-        }));
-      }
-    } else if (lastMatchedNoteRef.current !== null && !userPlayedMidis.includes(lastMatchedNoteRef.current)) {
-      lastMatchedNoteRef.current = null;
+    if (newlyPressed.includes(targetMidiNote)) {
+      setProgressMap((prev) => ({
+        ...prev,
+        [activePracticeKey]: (prev[activePracticeKey] ?? 0) + 1,
+      }));
     }
   }, [userPlayedMidis, targetMidiNote, activePracticeKey, activeTab]);
 
-  // PC Keyboard shortcuts for quick testing (A-S-D-F-G-H-J-K etc.)
+  const handleVirtualKeyPress = (k: SA11Key) => {
+    const shift = octaveShiftRef.current;
+    const shiftedMidi = k.midi + shift * 12;
+    const shiftedFreq = k.freq * Math.pow(2, shift);
+    // If key was already held at an older octave shift, release old pitch cleanly first
+    const prevSounded = activeVirtualMidisRef.current.get(k.midi);
+    if (prevSounded !== undefined && prevSounded !== shiftedMidi) {
+      audioEngine.noteOff(prevSounded);
+    }
+    activeVirtualMidisRef.current.set(k.midi, shiftedMidi);
+    audioEngine.noteOn(shiftedMidi, selectedToneRef.current);
+    setVirtualMidiNotes((prev) => (prev.includes(k.midi) ? prev : [...prev, k.midi]));
+    setDetectedNoteLabel(`${k.note} (${k.solfege.replace(/\d/, '')})`);
+    setDetectedFreqHz(shiftedFreq);
+    setDetectedCents(0);
+  };
+
+  const handleVirtualKeyRelease = (k: SA11Key) => {
+    const sounded = activeVirtualMidisRef.current.get(k.midi);
+    activeVirtualMidisRef.current.delete(k.midi);
+    audioEngine.noteOff(sounded ?? (k.midi + octaveShiftRef.current * 12));
+    setVirtualMidiNotes((prev) => prev.filter((m) => m !== k.midi));
+  };
+
+  const releaseAllVirtualKeys = () => {
+    if (activeVirtualMidisRef.current.size === 0) return;
+    for (const soundedMidi of activeVirtualMidisRef.current.values()) {
+      audioEngine.noteOff(soundedMidi);
+    }
+    activeVirtualMidisRef.current.clear();
+    setVirtualMidiNotes([]);
+  };
+
+  // PC Keyboard shortcuts for quick testing (A-S-D-F-G-H-J-K etc.) with blur/visibility stuck-note protection
   useEffect(() => {
     const onKeyDown = (ev: KeyboardEvent) => {
-      if (ev.repeat || ev.target instanceof HTMLInputElement || ev.target instanceof HTMLSelectElement) return;
+      if (ev.repeat || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+      const tgt = ev.target as HTMLElement | null;
+      if (
+        tgt instanceof HTMLInputElement ||
+        tgt instanceof HTMLSelectElement ||
+        tgt instanceof HTMLTextAreaElement ||
+        tgt?.isContentEditable
+      ) {
+        return;
+      }
       const keyObj = SA11_KEYS.find((k) => k.pcKey === ev.key.toLowerCase());
       if (keyObj) handleVirtualKeyPress(keyObj);
     };
@@ -387,13 +476,21 @@ export function App() {
       const keyObj = SA11_KEYS.find((k) => k.pcKey === ev.key.toLowerCase());
       if (keyObj) handleVirtualKeyRelease(keyObj);
     };
+    const onVisibilityOrBlur = () => {
+      releaseAllVirtualKeys();
+    };
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', onVisibilityOrBlur);
+    document.addEventListener('visibilitychange', onVisibilityOrBlur);
     return () => {
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onVisibilityOrBlur);
+      document.removeEventListener('visibilitychange', onVisibilityOrBlur);
+      releaseAllVirtualKeys();
     };
-  }, [selectedTone]);
+  }, []);
 
   const handleConnectLineIn = async () => {
     try {
@@ -413,21 +510,6 @@ export function App() {
     setDetectedNoteLabel(null);
     setDetectedFreqHz(null);
     setDetectedCents(null);
-  };
-
-  const handleVirtualKeyPress = (k: SA11Key) => {
-    const shiftedMidi = k.midi + octaveShift * 12;
-    const shiftedFreq = k.freq * Math.pow(2, octaveShift);
-    audioEngine.noteOn(shiftedMidi, selectedTone);
-    setVirtualMidiNotes((prev) => (prev.includes(k.midi) ? prev : [...prev, k.midi]));
-    setDetectedNoteLabel(`${k.note} (${k.solfege.replace(/\d/, '')})`);
-    setDetectedFreqHz(shiftedFreq);
-    setDetectedCents(0);
-  };
-
-  const handleVirtualKeyRelease = (k: SA11Key) => {
-    audioEngine.noteOff(k.midi + octaveShift * 12);
-    setVirtualMidiNotes((prev) => prev.filter((m) => m !== k.midi));
   };
 
   const tabMeta: Record<ActiveTab, { title: string; sub: string }> = {
@@ -660,6 +742,7 @@ export function App() {
                   setOctaveShift(s);
                   setTuningCents(0);
                 }}
+                onResetTuning={() => setTuningCents(0)}
                 onStartCalibration={() => {
                   calibSamplesRef.current = [];
                   setCalibrationProgress(0);
@@ -689,11 +772,9 @@ export function App() {
               progressMap={progressMap}
               focusStudyMode={focusStudyMode}
               onToggleFocusStudyMode={() => {
-                setFocusStudyMode((prev) => {
-                  const next = !prev;
-                  setSidebarOpen(!next);
-                  return next;
-                });
+                const next = !focusStudyMode;
+                setFocusStudyMode(next);
+                setSidebarOpen(!next);
               }}
               onEnsureKeyboardVisible={() => {
                 if (focusStudyMode) setFocusStudyMode(false);
@@ -724,7 +805,6 @@ export function App() {
                 setActiveSequence(sequence);
                 setActivePracticeLabel(label);
                 if (toneCode) setSelectedToneCode(toneCode);
-                lastMatchedNoteRef.current = null;
                 setProgressMap((prev) => {
                   const existing = prev[practiceKey] ?? 0;
                   const nextVal = restart || existing >= sequence.length ? 0 : existing;
@@ -733,7 +813,6 @@ export function App() {
               }}
               onResetLessonStep={() => {
                 if (!activePracticeKey) return;
-                lastMatchedNoteRef.current = null;
                 setProgressMap((prev) => ({ ...prev, [activePracticeKey]: 0 }));
               }}
               onPreviewNote={(midi) => setSeqMidiNotes(midi === null ? [] : [midi])}
@@ -747,7 +826,15 @@ export function App() {
               takes={takes}
               onAddTake={(t) => setTakes((prev) => [t, ...prev])}
               onUpdateTake={(id, patch) =>
-                setTakes((prev) => prev.map((t) => (t.id === id ? { ...t, ...patch } : t)))
+                setTakes((prev) =>
+                  prev.map((t) => {
+                    if (t.id !== id) return t;
+                    if (patch.cleanedUrl && t.cleanedUrl && t.cleanedUrl !== patch.cleanedUrl && t.cleanedUrl.startsWith('blob:')) {
+                      URL.revokeObjectURL(t.cleanedUrl);
+                    }
+                    return { ...t, ...patch };
+                  })
+                )
               }
             />
           )}

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { audioEngine, encodeWavPCM16 } from '../audio/audioEngine';
 import {
   ApproximationType,
@@ -129,6 +129,28 @@ export const RecordStudioPanel: React.FC<RecordStudioPanelProps> = ({
 }) => {
   const [isRecording, setIsRecording] = useState(false);
   const [processingId, setProcessingId] = useState<string | null>(null);
+  const isRecordingRef = useRef(false);
+  const isMountedRef = useRef(true);
+  isRecordingRef.current = isRecording;
+
+  // Stop any active recording on unmount to prevent unbounded PCM buffer leaks
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      if (isRecordingRef.current) {
+        audioEngine.stopRecording();
+        isRecordingRef.current = false;
+      }
+    };
+  }, []);
+
+  // Keep UI in sync if Line-In disconnects while recording
+  useEffect(() => {
+    if (!isLineInConnected && isRecording) {
+      setIsRecording(false);
+    }
+  }, [isLineInConnected, isRecording]);
   const [selectedTakeId, setSelectedTakeId] = useState<string | null>(null);
   const [activePresetId, setActivePresetId] = useState<string>(STUDIO_PRESETS[0].id);
   const [showAdvanced, setShowAdvanced] = useState<boolean>(false);
@@ -151,31 +173,45 @@ export const RecordStudioPanel: React.FC<RecordStudioPanelProps> = ({
 
   const isBandFilter = ftype === 'bandpass' || ftype === 'bandstop';
 
+  const getSanitizedDspParams = () => {
+    const safeOrder = Math.max(1, Math.min(8, Number.isFinite(order) && order > 0 ? Math.round(order) : 4));
+    const safeFc = Math.max(40, Math.min(18000, Number.isFinite(fc) && fc > 0 ? fc : 5800));
+    const safeFcHigh = isBandFilter
+      ? Math.max(safeFc + 120, Math.min(20000, Number.isFinite(fcHigh) ? fcHigh : safeFc + 1000))
+      : null;
+    const safeRp = Math.max(0.1, Math.min(6, Number.isFinite(rp) && rp > 0 ? rp : 0.5));
+    const safeRs = Math.max(20, Math.min(90, Number.isFinite(rs) && rs > 0 ? rs : 45));
+    const safeGateDb = Math.max(-96, Math.min(-10, Number.isFinite(gateDb) ? gateDb : -48));
+    return { safeOrder, safeFc, safeFcHigh, safeRp, safeRs, safeGateDb };
+  };
+
   useEffect(() => {
     if (!showAdvanced) return;
-    let cancelled = false;
-    const safeFc = Math.max(40, Math.min(18000, fc));
-    const safeFcHigh = isBandFilter ? Math.max(safeFc + 120, Math.min(20000, fcHigh)) : null;
+    const controller = new AbortController();
+    const { safeOrder, safeFc, safeFcHigh, safeRp, safeRs } = getSanitizedDspParams();
 
-    void requestFilterDesign({
-      approx,
-      ftype,
-      order: Math.max(2, Math.min(8, order)),
-      fc: safeFc,
-      fc_high: safeFcHigh,
-      rp: Math.max(0.1, Math.min(6, rp)),
-      rs: Math.max(20, Math.min(90, rs)),
-      fs: 48000,
-    })
+    void requestFilterDesign(
+      {
+        approx,
+        ftype,
+        order: safeOrder,
+        fc: safeFc,
+        fc_high: safeFcHigh,
+        rp: safeRp,
+        rs: safeRs,
+        fs: 48000,
+      },
+      controller.signal
+    )
       .then((res) => {
-        if (!cancelled) setDesignPreview(res);
+        if (!controller.signal.aborted) setDesignPreview(res);
       })
       .catch(() => {
-        // Ignore transient preview errors
+        // Ignore transient or aborted preview requests
       });
 
     return () => {
-      cancelled = true;
+      controller.abort();
     };
   }, [showAdvanced, approx, ftype, order, fc, fcHigh, rp, rs, isBandFilter]);
 
@@ -252,29 +288,36 @@ export const RecordStudioPanel: React.FC<RecordStudioPanelProps> = ({
   };
 
   const handleCleanTake = async (take: RecordedTake) => {
+    if (processingId !== null) return;
     setProcessingId(take.id);
+    const { safeOrder, safeFc, safeFcHigh, safeRp, safeRs, safeGateDb } = getSanitizedDspParams();
     try {
       const result = await requestWavProcessing(take.rawBlob, {
         approx,
         ftype,
-        order,
-        fc,
-        fc_high: isBandFilter ? Math.max(fc + 120, fcHigh) : null,
-        rp,
-        rs,
+        order: safeOrder,
+        fc: safeFc,
+        fc_high: safeFcHigh,
+        rp: safeRp,
+        rs: safeRs,
         remove_50hz_hum: remove50Hz,
         remove_dc_offset: removeDc,
-        noise_gate_db: gateDb,
+        noise_gate_db: safeGateDb,
         normalize_peak: normalize,
       });
+      if (!isMountedRef.current) return;
       const cleanedBlob = base64ToBlob(result.cleaned_wav_base64, 'audio/wav');
       const cleanedUrl = URL.createObjectURL(cleanedBlob);
       onUpdateTake(take.id, { cleanedBlob, cleanedUrl, dspResult: result });
       setSelectedTakeId(take.id);
     } catch (e) {
-      alert(e instanceof Error ? e.message : 'Ses temizleme işlemi başarısız oldu');
+      if (isMountedRef.current) {
+        alert(e instanceof Error ? e.message : 'Ses temizleme işlemi başarısız oldu');
+      }
     } finally {
-      setProcessingId(null);
+      if (isMountedRef.current) {
+        setProcessingId(null);
+      }
     }
   };
 
@@ -565,7 +608,7 @@ export const RecordStudioPanel: React.FC<RecordStudioPanelProps> = ({
                       <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                         <button
                           className="btn btn-sm btn-primary"
-                          disabled={processingId === t.id}
+                          disabled={processingId !== null}
                           onClick={(e) => {
                             e.stopPropagation();
                             void handleCleanTake(t);

@@ -24,6 +24,7 @@ interface CasioSA11_3DProps {
   onTogglePolyphonicMode?: () => void;
   onToggleKeyLabels: () => void;
   onOctaveShiftChange: (shift: number) => void;
+  onResetTuning?: () => void;
   onStartCalibration: () => void;
   onVirtualKeyPress: (key: SA11Key) => void;
   onVirtualKeyRelease: (key: SA11Key) => void;
@@ -176,6 +177,7 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = ({
   onTogglePolyphonicMode,
   onToggleKeyLabels,
   onOctaveShiftChange,
+  onResetTuning,
   onStartCalibration,
   onVirtualKeyPress,
   onVirtualKeyRelease,
@@ -210,9 +212,18 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = ({
   const [showStageSettings, setShowStageSettings] = useState<boolean>(false);
   const [stageHeight, setStageHeight] = useState<number>(215);
   const [isResizing, setIsResizing] = useState<boolean>(false);
+  const resizeCleanupRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    return () => {
+      resizeCleanupRef.current?.();
+      resizeCleanupRef.current = null;
+    };
+  }, []);
 
   const handleResizeStart = (ev: React.PointerEvent<HTMLDivElement>) => {
     ev.preventDefault();
+    resizeCleanupRef.current?.();
     setIsHidden(false);
     setIsResizing(true);
     const startY = ev.clientY;
@@ -227,10 +238,19 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = ({
       setIsResizing(false);
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+      resizeCleanupRef.current = null;
+    };
+
+    resizeCleanupRef.current = () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
     };
 
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
   };
 
   callbacksRef.current = { onVirtualKeyPress, onVirtualKeyRelease, onToneDigitClick };
@@ -442,7 +462,7 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = ({
       btn.position.set(b.x, 0.252, -0.12);
       btn.castShadow = true;
       if (b.toneDigit !== undefined) {
-        btn.userData = { toneDigit: b.toneDigit };
+        btn.userData = { toneDigit: b.toneDigit, baseY: 0.252 };
         clickableToneBtns.push(btn);
       }
       keyboardGroup.add(btn);
@@ -571,21 +591,29 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = ({
       return hits.length > 0 ? (hits[0].object as THREE.Mesh) : null;
     };
 
+    const toneBtnTimers = new Map<number, number>();
+
     const onPointerDown = (ev: PointerEvent) => {
       const hit = getHitObject(ev);
       if (!hit) return;
 
       if (typeof hit.userData.toneDigit === 'number') {
         const digit = hit.userData.toneDigit as number;
-        // Brief physical press + blue flash animation on clicked TONE digit button
+        const baseY = typeof hit.userData.baseY === 'number' ? (hit.userData.baseY as number) : 0.252;
         const mat = hit.material as THREE.MeshStandardMaterial;
-        const origY = hit.position.y;
-        hit.position.y = origY - 0.015;
+        const prevTimer = toneBtnTimers.get(digit);
+        if (prevTimer !== undefined) {
+          window.clearTimeout(prevTimer);
+        }
+        // Brief physical press + blue flash animation (always restores constant baseY so double-clicks never sink!)
+        hit.position.y = baseY - 0.015;
         mat.color.set('#3d5afe');
-        window.setTimeout(() => {
-          hit.position.y = origY;
+        const id = window.setTimeout(() => {
+          toneBtnTimers.delete(digit);
+          hit.position.y = baseY;
           mat.color.set('#3b404c');
         }, 160);
+        toneBtnTimers.set(digit, id);
         callbacksRef.current.onToneDigitClick?.(digit);
         return;
       }
@@ -679,10 +707,47 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = ({
     return () => {
       cancelAnimationFrame(rafId);
       ro.disconnect();
+      onPointerUp();
+      for (const timerId of toneBtnTimers.values()) {
+        window.clearTimeout(timerId);
+      }
+      toneBtnTimers.clear();
       renderer.domElement.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('pointerup', onPointerUp);
       window.removeEventListener('pointercancel', onPointerUp);
       window.removeEventListener('blur', onPointerUp);
+
+      // Dispose every geometry, material, and CanvasTexture to prevent WebGL GPU leaks on unmount
+      const disposedGeo = new Set<THREE.BufferGeometry>();
+      const disposedMat = new Set<THREE.Material>();
+      const disposedTex = new Set<THREE.Texture>();
+      scene.traverse((obj) => {
+        if ((obj as THREE.Mesh).isMesh) {
+          const mesh = obj as THREE.Mesh;
+          if (mesh.geometry && !disposedGeo.has(mesh.geometry)) {
+            disposedGeo.add(mesh.geometry);
+            mesh.geometry.dispose();
+          }
+          const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+          for (const m of mats) {
+            if (!m || disposedMat.has(m)) continue;
+            disposedMat.add(m);
+            const std = m as THREE.MeshStandardMaterial;
+            if (std.map && !disposedTex.has(std.map)) {
+              disposedTex.add(std.map);
+              std.map.dispose();
+            }
+            m.dispose();
+          }
+        }
+      });
+
+      keyMeshesRef.current.clear();
+      labelMeshesRef.current = [];
+      panelMatRef.current = null;
+      cameraRef.current = null;
+      controlsRef.current = null;
+
       controls.dispose();
       renderer.dispose();
       if (renderer.domElement.parentNode === el) {
@@ -803,7 +868,10 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = ({
               </button>
             )}
             {tuningCents !== 0 && (
-              <button className="btn btn-sm" onClick={() => onOctaveShiftChange(0)}>
+              <button
+                className="btn btn-sm"
+                onClick={() => (onResetTuning ? onResetTuning() : onOctaveShiftChange(octaveShift))}
+              >
                 Akort: {tuningCents > 0 ? `+${tuningCents}` : tuningCents}c ✕
               </button>
             )}

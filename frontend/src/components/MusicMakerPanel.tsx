@@ -50,10 +50,22 @@ export const MusicMakerPanel: React.FC<MusicMakerPanelProps> = ({
   const drumsRef = useRef(drums);
   const melodyRef = useRef(melody);
   const toneRef = useRef(selectedToneCode);
+  const bpmRef = useRef(bpm);
+  const isMountedRef = useRef(true);
+  const onSequencerStepNoteRef = useRef(onSequencerStepNote);
 
   drumsRef.current = drums;
   melodyRef.current = melody;
   toneRef.current = selectedToneCode;
+  bpmRef.current = bpm;
+  onSequencerStepNoteRef.current = onSequencerStepNote;
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
 
   // Record any newly pressed key (real Casio SA-11 Line-In OR 3D virtual/PC keyboard!) into the armed step
   useEffect(() => {
@@ -72,15 +84,20 @@ export const MusicMakerPanel: React.FC<MusicMakerPanelProps> = ({
     }
   }, [userPlayedMidis, liveCaptureStep]);
 
+  // Live 16-step sequencer: self-scheduling timeout reads bpmRef so BPM slider adjusts live without freezing!
   useEffect(() => {
     if (!isPlaying) {
       setCurrentStep(-1);
-      onSequencerStepNote(null);
+      onSequencerStepNoteRef.current(null);
       return;
     }
 
-    const stepMs = (60 / bpm / 4) * 1000;
-    const timer = window.setInterval(() => {
+    let cancelled = false;
+    let timerId: number | null = null;
+
+    const tick = () => {
+      if (cancelled) return;
+      const stepMs = (60 / Math.max(40, bpmRef.current) / 4) * 1000;
       const s = stepRef.current;
       setCurrentStep(s);
 
@@ -94,19 +111,23 @@ export const MusicMakerPanel: React.FC<MusicMakerPanelProps> = ({
       if (midi !== null) {
         const tone = SA11_TONES.find((t) => t.code === toneRef.current) ?? SA11_TONES[0];
         audioEngine.playShortNote(midi, tone, Math.max(120, stepMs * 0.85));
-        onSequencerStepNote(midi);
+        onSequencerStepNoteRef.current(midi);
       } else {
-        onSequencerStepNote(null);
+        onSequencerStepNoteRef.current(null);
       }
 
       stepRef.current = (s + 1) % 16;
-    }, stepMs);
+      timerId = window.setTimeout(tick, stepMs);
+    };
+
+    tick();
 
     return () => {
-      window.clearInterval(timer);
-      onSequencerStepNote(null);
+      cancelled = true;
+      if (timerId !== null) window.clearTimeout(timerId);
+      onSequencerStepNoteRef.current(null);
     };
-  }, [isPlaying, bpm]);
+  }, [isPlaying]);
 
   const toggleDrum = (row: DrumRow, idx: number) => {
     setDrums((prev) => ({
@@ -169,14 +190,29 @@ export const MusicMakerPanel: React.FC<MusicMakerPanelProps> = ({
             o.start(t0);
             o.stop(t0 + 0.2);
           }
-          if (drums.snare[s] || drums.clap[s]) {
+          if (drums.snare[s]) {
             const src = offline.createBufferSource();
             src.buffer = nBuf;
             const bp = offline.createBiquadFilter();
             bp.type = 'bandpass';
-            bp.frequency.value = drums.snare[s] ? 1800 : 1200;
+            bp.frequency.value = 1800;
             const g = offline.createGain();
             g.gain.setValueAtTime(0.28, t0);
+            g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.12);
+            src.connect(bp);
+            bp.connect(g);
+            g.connect(offline.destination);
+            src.start(t0);
+            src.stop(t0 + 0.13);
+          }
+          if (drums.clap[s]) {
+            const src = offline.createBufferSource();
+            src.buffer = nBuf;
+            const bp = offline.createBiquadFilter();
+            bp.type = 'bandpass';
+            bp.frequency.value = 1200;
+            const g = offline.createGain();
+            g.gain.setValueAtTime(0.26, t0);
             g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.12);
             src.connect(bp);
             bp.connect(g);
@@ -238,6 +274,7 @@ export const MusicMakerPanel: React.FC<MusicMakerPanelProps> = ({
       }
 
       const rendered = await offline.startRendering();
+      if (!isMountedRef.current) return;
       const wavBlob = encodeWavPCM16([rendered.getChannelData(0)], sr);
       const url = URL.createObjectURL(wavBlob);
       const a = document.createElement('a');
@@ -245,8 +282,14 @@ export const MusicMakerPanel: React.FC<MusicMakerPanelProps> = ({
       a.download = `SA11_Beste_${bpm}BPM.wav`;
       a.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+    } catch (e) {
+      if (isMountedRef.current) {
+        alert(e instanceof Error ? `WAV dışa aktarma hatası: ${e.message}` : 'WAV dışa aktarma başarısız oldu.');
+      }
     } finally {
-      setExporting(false);
+      if (isMountedRef.current) {
+        setExporting(false);
+      }
     }
   };
 

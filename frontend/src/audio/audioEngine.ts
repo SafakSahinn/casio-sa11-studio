@@ -87,6 +87,9 @@ export function detectKeySpectralComb(
   tuningCents = 0
 ): { key: SA11Key | null; freqHz: number | null; confidence: number } {
   const N = buffer.length;
+  if (N < 2 || !Number.isFinite(sampleRate) || sampleRate <= 0) {
+    return { key: null, freqHz: null, confidence: 0 };
+  }
   const xw = new Float32Array(N);
   const win = N === 4096 ? SPECTRAL_WIN_4096 : null;
   let rmsSq = 0;
@@ -171,6 +174,9 @@ export function detectChordSpectralComb(
   maxNotes = 4
 ): { keys: SA11Key[]; midis: number[]; confidence: number } {
   const N = buffer.length;
+  if (N < 2 || !Number.isFinite(sampleRate) || sampleRate <= 0) {
+    return { keys: [], midis: [], confidence: 0 };
+  }
   const xw = new Float32Array(N);
   const win = N === 4096 ? HANN_WIN_4096 : null;
   let rmsSq = 0;
@@ -312,10 +318,16 @@ export function detectPitchYIN(
   sampleRate: number,
   threshold = 0.12
 ): { freq: number | null; confidence: number } {
+  if (buffer.length < 4 || !Number.isFinite(sampleRate) || sampleRate <= 0) {
+    return { freq: null, confidence: 0 };
+  }
   const halfLen = Math.floor(buffer.length / 2);
   // Wide range covering F2 (87 Hz) to C7 (2093 Hz) with margin
   const minTau = Math.max(2, Math.floor(sampleRate / 2300));
   const maxTau = Math.min(halfLen - 1, Math.ceil(sampleRate / 80));
+  if (maxTau <= minTau) {
+    return { freq: null, confidence: 0 };
+  }
 
   const yin = new Float32Array(maxTau + 1);
   let runningSum = 0;
@@ -448,8 +460,13 @@ export class SA11AudioEngine {
     return devices.filter((d) => d.kind === 'audioinput');
   }
 
+  private connectSeq = 0;
+  private noteOffTimers = new Map<number, number>();
+  private static readonly MAX_RECORD_SECONDS = 600; // 10-minute memory safety cap
+
   public async connectLineIn(deviceId?: string): Promise<void> {
     this.disconnectLineIn();
+    const seq = ++this.connectSeq;
     const ctx = this.ensureContext();
 
     const constraints: MediaStreamConstraints = {
@@ -464,7 +481,14 @@ export class SA11AudioEngine {
       video: false,
     };
 
-    this.stream = await navigator.mediaDevices.getUserMedia(constraints);
+    const acquiredStream = await navigator.mediaDevices.getUserMedia(constraints);
+    // Abort cleanly if disconnectLineIn() or another connectLineIn() raced while waiting for permission
+    if (seq !== this.connectSeq) {
+      acquiredStream.getTracks().forEach((t) => t.stop());
+      return;
+    }
+
+    this.stream = acquiredStream;
     this.sourceNode = ctx.createMediaStreamSource(this.stream);
 
     this.rawAnalyser = ctx.createAnalyser();
@@ -478,10 +502,15 @@ export class SA11AudioEngine {
     this.monitorGain = ctx.createGain();
     this.monitorGain.gain.value = this.filterConfig.monitorOutput ? this.filterConfig.monitorGain : 0.0;
 
-    // PCM Recorder tap (captures clean audio post-filter or raw)
+    // PCM Recorder tap (captures clean audio post-filter or raw, capped at MAX_RECORD_SECONDS)
+    const maxChunks = Math.ceil((ctx.sampleRate * SA11AudioEngine.MAX_RECORD_SECONDS) / 2048);
     this.recorderNode = ctx.createScriptProcessor(2048, 1, 1);
     this.recorderNode.onaudioprocess = (ev) => {
       if (this.isRecording) {
+        if (this.recordedChunks.length >= maxChunks) {
+          this.isRecording = false;
+          return;
+        }
         const input = ev.inputBuffer.getChannelData(0);
         this.recordedChunks.push(new Float32Array(input));
       }
@@ -491,13 +520,22 @@ export class SA11AudioEngine {
   }
 
   public disconnectLineIn(): void {
+    this.connectSeq++;
     this.isRecording = false;
+    this.recordedChunks = [];
+    if (this.recorderNode) {
+      this.recorderNode.onaudioprocess = null;
+    }
     this.teardownGraph();
     if (this.stream) {
       this.stream.getTracks().forEach((t) => t.stop());
       this.stream = null;
     }
     this.sourceNode = null;
+    this.rawAnalyser = null;
+    this.filteredAnalyser = null;
+    this.monitorGain = null;
+    this.recorderNode = null;
   }
 
   private teardownGraph(): void {
@@ -515,8 +553,7 @@ export class SA11AudioEngine {
   public updateFilterConfig(partial: Partial<LiveFilterConfig>): void {
     const needsRebuild =
       partial.enabled !== undefined ||
-      partial.notch50Hz !== undefined ||
-      partial.sos !== undefined;
+      partial.notch50Hz !== undefined;
 
     this.filterConfig = { ...this.filterConfig, ...partial };
 
@@ -721,24 +758,50 @@ export class SA11AudioEngine {
   // Built-in Realistic Multi-Instrument Synth (virtual clicks, lessons, maker)
   // =========================================================================
   public noteOn(midi: number, tone?: SA11Tone, velocity = 0.58): void {
+    const existingTimer = this.noteOffTimers.get(midi);
+    if (existingTimer !== undefined) {
+      window.clearTimeout(existingTimer);
+      this.noteOffTimers.delete(midi);
+    }
     const ctx = this.ensureContext();
     synthEngine.noteOn(ctx, midi, tone, velocity);
   }
 
   public noteOff(midi: number): void {
+    const existingTimer = this.noteOffTimers.get(midi);
+    if (existingTimer !== undefined) {
+      window.clearTimeout(existingTimer);
+      this.noteOffTimers.delete(midi);
+    }
     synthEngine.noteOff(midi);
+  }
+
+  public allNotesOff(): void {
+    for (const timerId of this.noteOffTimers.values()) {
+      window.clearTimeout(timerId);
+    }
+    this.noteOffTimers.clear();
+    synthEngine.allNotesOff();
   }
 
   public playShortNote(midi: number, tone?: SA11Tone, durationMs = 360): void {
     this.noteOn(midi, tone, 0.55);
-    window.setTimeout(() => this.noteOff(midi), durationMs);
+    const id = window.setTimeout(() => {
+      this.noteOffTimers.delete(midi);
+      synthEngine.noteOff(midi);
+    }, durationMs);
+    this.noteOffTimers.set(midi, id);
   }
 
   public playChord(midis: number[], tone?: SA11Tone, durationMs = 700): void {
     const vel = Math.max(0.28, 0.62 / Math.sqrt(Math.max(1, midis.length)));
     for (const m of midis) {
       this.noteOn(m, tone, vel);
-      window.setTimeout(() => this.noteOff(m), durationMs);
+      const id = window.setTimeout(() => {
+        this.noteOffTimers.delete(m);
+        synthEngine.noteOff(m);
+      }, durationMs);
+      this.noteOffTimers.set(m, id);
     }
   }
 

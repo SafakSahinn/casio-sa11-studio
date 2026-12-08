@@ -30,18 +30,46 @@ interface DailyStats {
   streakDays: number;
 }
 
-function getTodayStr(): string {
-  return new Date().toISOString().slice(0, 10);
+function getLocalDateStr(d = new Date()): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function getYesterdayStr(): string {
+  const d = new Date();
+  d.setDate(d.getDate() - 1);
+  return getLocalDateStr(d);
 }
 
 function loadDailyStats(): DailyStats {
-  const today = getTodayStr();
+  const today = getLocalDateStr();
   try {
     const raw = localStorage.getItem(DAILY_STORAGE_KEY);
     if (!raw) return { date: today, seconds: 0, streakDays: 1 };
-    const parsed = JSON.parse(raw) as DailyStats;
-    if (parsed.date === today) return parsed;
-    return { date: today, seconds: 0, streakDays: (parsed.streakDays ?? 0) + 1 };
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return { date: today, seconds: 0, streakDays: 1 };
+    }
+    const obj = parsed as Record<string, unknown>;
+    const savedDate = typeof obj.date === 'string' ? obj.date : '';
+    const savedSecs =
+      typeof obj.seconds === 'number' && Number.isFinite(obj.seconds) && obj.seconds >= 0
+        ? Math.floor(obj.seconds)
+        : 0;
+    const savedStreak =
+      typeof obj.streakDays === 'number' && Number.isFinite(obj.streakDays) && obj.streakDays >= 1
+        ? Math.floor(obj.streakDays)
+        : 1;
+
+    if (savedDate === today) {
+      return { date: today, seconds: savedSecs, streakDays: savedStreak };
+    }
+    if (savedDate === getYesterdayStr()) {
+      return { date: today, seconds: 0, streakDays: savedStreak + 1 };
+    }
+    return { date: today, seconds: 0, streakDays: 1 };
   } catch {
     return { date: today, seconds: 0, streakDays: 1 };
   }
@@ -131,19 +159,46 @@ export const DailyCoachPanel: React.FC<DailyCoachPanelProps> = ({
   const [timingMsg, setTimingMsg] = useState<string>('Metronomu başlatın ve her vuruşta klavyeden herhangi bir tuşa (veya Boşluk tuşuna) basın.');
   const [timingQuality, setTimingQuality] = useState<'idle' | 'ok' | 'warn'>('idle');
   const lastBeatTimeRef = useRef<number>(0);
-  const prevPlayedRef = useRef<number>(0);
+  const prevPlayedSetRef = useRef<Set<number>>(new Set());
+  const rhythmBpmRef = useRef<number>(rhythmBpm);
+  rhythmBpmRef.current = rhythmBpm;
+  const previewTimersRef = useRef<number[]>([]);
+  const onPreviewNoteRef = useRef(onPreviewNote);
+  onPreviewNoteRef.current = onPreviewNote;
+
+  const clearPreviewTimers = () => {
+    for (const id of previewTimersRef.current) {
+      window.clearTimeout(id);
+    }
+    previewTimersRef.current = [];
+  };
+
+  useEffect(() => {
+    return () => {
+      clearPreviewTimers();
+      onPreviewNoteRef.current(null);
+    };
+  }, []);
 
   const selectedTone = useMemo(
     () => SA11_TONES.find((t) => t.code === selectedToneCode) ?? SA11_TONES[0],
     [selectedToneCode]
   );
 
-  // Daily timer tick
+  // Daily timer tick (handles local midnight rollover accurately)
   useEffect(() => {
     if (!timerRunning) return;
     const id = window.setInterval(() => {
       setStats((prev) => {
-        const next = { ...prev, date: getTodayStr(), seconds: prev.seconds + 1 };
+        const today = getLocalDateStr();
+        const isSameDay = prev.date === today;
+        const next: DailyStats = isSameDay
+          ? { ...prev, seconds: prev.seconds + 1 }
+          : {
+              date: today,
+              seconds: 1,
+              streakDays: prev.date === getYesterdayStr() ? prev.streakDays + 1 : 1,
+            };
         try { localStorage.setItem(DAILY_STORAGE_KEY, JSON.stringify(next)); } catch {}
         return next;
       });
@@ -155,6 +210,7 @@ export const DailyCoachPanel: React.FC<DailyCoachPanelProps> = ({
   useEffect(() => {
     if (!rhythmOn) {
       setRhythmBeat(0);
+      prevPlayedSetRef.current = new Set();
       return;
     }
     let beat = 0;
@@ -173,8 +229,8 @@ export const DailyCoachPanel: React.FC<DailyCoachPanelProps> = ({
   }, [rhythmOn, rhythmBpm]);
 
   const evaluateTapTiming = () => {
-    if (!rhythmOn || lastBeatTimeRef.current === 0) return;
-    const beatMs = (60 / rhythmBpm) * 1000;
+    if (lastBeatTimeRef.current === 0) return;
+    const beatMs = (60 / rhythmBpmRef.current) * 1000;
     const elapsed = performance.now() - lastBeatTimeRef.current;
     // Signed error relative to nearest beat
     const err = elapsed > beatMs / 2 ? elapsed - beatMs : elapsed;
@@ -191,15 +247,51 @@ export const DailyCoachPanel: React.FC<DailyCoachPanelProps> = ({
     }
   };
 
-  // Trigger rhythm timing evaluation on real SA-11 key press
+  // Trigger rhythm timing evaluation on rising-edge key press (supports legato & overlapping keys)
+  useEffect(() => {
+    const prevSet = prevPlayedSetRef.current;
+    const newlyPressed = userPlayedMidis.filter((m) => !prevSet.has(m));
+    prevPlayedSetRef.current = new Set(userPlayedMidis);
+    if (!rhythmOn || newlyPressed.length === 0) return;
+    evaluateTapTiming();
+  }, [userPlayedMidis, rhythmOn]);
+
+  // Spacebar tap shortcut for Rhythm Trainer (capture-phase preventDefault stops scrolling & stray button activation)
   useEffect(() => {
     if (!rhythmOn) return;
-    const count = userPlayedMidis.length;
-    if (count > 0 && prevPlayedRef.current === 0) {
-      evaluateTapTiming();
-    }
-    prevPlayedRef.current = count;
-  }, [userPlayedMidis, rhythmOn, rhythmBpm]);
+    const isEditable = (tgt: EventTarget | null) => {
+      const el = tgt as HTMLElement | null;
+      return (
+        el instanceof HTMLInputElement ||
+        el instanceof HTMLSelectElement ||
+        el instanceof HTMLTextAreaElement ||
+        Boolean(el?.isContentEditable)
+      );
+    };
+    const onSpaceDown = (ev: KeyboardEvent) => {
+      if (ev.code !== 'Space' && ev.key !== ' ') return;
+      if (isEditable(ev.target)) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      if (!ev.repeat) {
+        evaluateTapTiming();
+      }
+    };
+    const onSpaceSuppress = (ev: KeyboardEvent) => {
+      if (ev.code !== 'Space' && ev.key !== ' ') return;
+      if (isEditable(ev.target)) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+    };
+    window.addEventListener('keydown', onSpaceDown, { capture: true });
+    window.addEventListener('keypress', onSpaceSuppress, { capture: true });
+    window.addEventListener('keyup', onSpaceSuppress, { capture: true });
+    return () => {
+      window.removeEventListener('keydown', onSpaceDown, { capture: true });
+      window.removeEventListener('keypress', onSpaceSuppress, { capture: true });
+      window.removeEventListener('keyup', onSpaceSuppress, { capture: true });
+    };
+  }, [rhythmOn]);
 
   // Compute chord / scale MIDI notes strictly inside Casio SA-11 range (53..84)
   const formulaNotes = useMemo(() => {
@@ -210,12 +302,15 @@ export const DailyCoachPanel: React.FC<DailyCoachPanelProps> = ({
   }, [rootMidi, formulaKey]);
 
   const playArpeggio = (notes: number[]) => {
+    clearPreviewTimers();
     notes.forEach((m, i) => {
-      window.setTimeout(() => {
-        audioEngine.playShortNote(m, selectedTone, 380);
+      const startId = window.setTimeout(() => {
+        audioEngine.playShortNote(m, selectedTone, 360);
         onPreviewNote(m);
-        window.setTimeout(() => onPreviewNote(null), 350);
+        const clearId = window.setTimeout(() => onPreviewNote(null), 220);
+        previewTimersRef.current.push(clearId);
       }, i * 260);
+      previewTimersRef.current.push(startId);
     });
   };
 
@@ -268,7 +363,10 @@ export const DailyCoachPanel: React.FC<DailyCoachPanelProps> = ({
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
             <button
               className={`btn btn-sm ${rhythmOn ? 'btn-danger' : 'btn-primary'}`}
-              onClick={() => setRhythmOn((v) => !v)}
+              onClick={(e) => {
+                e.currentTarget.blur();
+                setRhythmOn((v) => !v);
+              }}
             >
               {rhythmOn ? <><Square size={12} /> Durdur</> : <><Play size={12} /> Başlat</>}
             </button>
@@ -445,9 +543,11 @@ export const DailyCoachPanel: React.FC<DailyCoachPanelProps> = ({
           showNoteNames={true}
           compact={true}
           onNoteClick={(m) => {
+            clearPreviewTimers();
             audioEngine.playShortNote(m, selectedTone, 400);
             onPreviewNote(m);
-            window.setTimeout(() => onPreviewNote(null), 400);
+            const cid = window.setTimeout(() => onPreviewNote(null), 400);
+            previewTimersRef.current.push(cid);
           }}
         />
 

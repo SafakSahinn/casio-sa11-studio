@@ -84,10 +84,36 @@ const isLocalHost =
   typeof window !== 'undefined' &&
   (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
 
+async function fetchWithTimeout(
+  url: string,
+  init: RequestInit = {},
+  timeoutMs = 3000,
+  externalSignal?: AbortSignal
+): Promise<Response> {
+  const controller = new AbortController();
+  const onExternalAbort = () => controller.abort();
+  if (externalSignal) {
+    if (externalSignal.aborted) {
+      controller.abort();
+    } else {
+      externalSignal.addEventListener('abort', onExternalAbort, { once: true });
+    }
+  }
+  const timer = globalThis.setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } finally {
+    globalThis.clearTimeout(timer);
+    if (externalSignal) {
+      externalSignal.removeEventListener('abort', onExternalAbort);
+    }
+  }
+}
+
 export async function checkBackendHealth(): Promise<boolean> {
   if (!isLocalHost) return false;
   try {
-    const res = await fetch('/api/health');
+    const res = await fetchWithTimeout('/api/health', {}, 2500);
     return res.ok;
   } catch {
     return false;
@@ -97,7 +123,7 @@ export async function checkBackendHealth(): Promise<boolean> {
 export async function fetchFilterPresets(): Promise<FilterPreset[]> {
   if (isLocalHost) {
     try {
-      const res = await fetch('/api/dsp/presets');
+      const res = await fetchWithTimeout('/api/dsp/presets', {}, 2500);
       if (res.ok) {
         const json = await res.json();
         return json.presets as FilterPreset[];
@@ -109,18 +135,27 @@ export async function fetchFilterPresets(): Promise<FilterPreset[]> {
   return LOCAL_SA11_PRESETS;
 }
 
-export async function requestFilterDesign(params: FilterDesignParams): Promise<FilterDesignResult> {
+export async function requestFilterDesign(
+  params: FilterDesignParams,
+  signal?: AbortSignal
+): Promise<FilterDesignResult> {
   if (isLocalHost) {
     try {
-      const res = await fetch('/api/dsp/design-filter', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(params),
-      });
+      const res = await fetchWithTimeout(
+        '/api/dsp/design-filter',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(params),
+        },
+        4000,
+        signal
+      );
       if (res.ok) {
         return (await res.json()) as FilterDesignResult;
       }
     } catch {
+      if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
       // fall back to browser DSP
     }
   }
@@ -141,7 +176,8 @@ export async function requestWavProcessing(
     remove_dc_offset: boolean;
     noise_gate_db: number;
     normalize_peak: boolean;
-  }
+  },
+  signal?: AbortSignal
 ): Promise<WavProcessResult> {
   if (isLocalHost) {
     try {
@@ -151,7 +187,9 @@ export async function requestWavProcessing(
       form.append('ftype', opts.ftype);
       form.append('order', String(opts.order));
       form.append('fc', String(opts.fc));
-      if (opts.fc_high) form.append('fc_high', String(opts.fc_high));
+      if (opts.fc_high != null && Number.isFinite(opts.fc_high)) {
+        form.append('fc_high', String(opts.fc_high));
+      }
       form.append('rp', String(opts.rp ?? 0.5));
       form.append('rs', String(opts.rs ?? 40.0));
       form.append('remove_50hz_hum', String(opts.remove_50hz_hum));
@@ -159,14 +197,20 @@ export async function requestWavProcessing(
       form.append('noise_gate_db', String(opts.noise_gate_db));
       form.append('normalize_peak', String(opts.normalize_peak));
 
-      const res = await fetch('/api/dsp/process-wav', {
-        method: 'POST',
-        body: form,
-      });
+      const res = await fetchWithTimeout(
+        '/api/dsp/process-wav',
+        {
+          method: 'POST',
+          body: form,
+        },
+        30000,
+        signal
+      );
       if (res.ok) {
         return (await res.json()) as WavProcessResult;
       }
     } catch {
+      if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
       // fall back to browser zero-phase DSP
     }
   }
