@@ -784,8 +784,8 @@ export class SA11AudioEngine {
     synthEngine.allNotesOff();
   }
 
-  public playShortNote(midi: number, tone?: SA11Tone, durationMs = 360): void {
-    this.noteOn(midi, tone, 0.55);
+  public playShortNote(midi: number, tone?: SA11Tone, durationMs = 360, velocity = 0.55): void {
+    this.noteOn(midi, tone, velocity);
     const id = window.setTimeout(() => {
       this.noteOffTimers.delete(midi);
       synthEngine.noteOff(midi);

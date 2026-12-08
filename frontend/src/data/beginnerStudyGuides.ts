@@ -296,7 +296,7 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
     commonMistake:
       '2’li ve 3’lü grubun sağındaki tuşu Do veya Fa sanmak. Kural net: İkisi de grubun hemen SOLUNDAKİ beyaz tuştur.',
     sa11Tip:
-      '3D klavyede üstteki "Etiketleri Gizle" butonunu kapatıp sadece siyah tuş gruplarına bakarak Orta Do’yu bulma alıştırması yap!',
+      '3D klavyede üstteki "Nota Adları" butonunu kapatıp sadece siyah tuş gruplarına bakarak Orta Do’yu bulma alıştırması yap!',
     recommendedBookId: 'beyer-op101',
     bookChapterHint: 'İlk Sayfalar · Klavye Tanıtımı (s. 1–6)',
     conceptCheck: [

@@ -427,6 +427,7 @@ html, body, #root {
   cursor: pointer;
   transition: all 0.14s ease;
   white-space: nowrap;
+  text-decoration: none;
 }
 
 .btn:hover:not(:disabled) {
@@ -464,6 +465,11 @@ html, body, #root {
   background: var(--ok);
   border-color: var(--ok);
   color: #fff;
+}
+
+.btn-ok:hover:not(:disabled) {
+  background: #188557;
+  border-color: #188557;
 }
 
 .btn-sm {

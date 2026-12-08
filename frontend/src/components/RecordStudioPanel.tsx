@@ -166,6 +166,7 @@ export const RecordStudioPanel: React.FC<RecordStudioPanelProps> = ({
   const [remove50Hz, setRemove50Hz] = useState(true);
   const [removeDc, setRemoveDc] = useState(true);
   const [gateDb, setGateDb] = useState(-48);
+  const [gateDbInput, setGateDbInput] = useState('-48');
   const [normalize, setNormalize] = useState(true);
 
   // Live filter design result for the Full-Width Engineering Panel (Bode + SOS stages)
@@ -225,6 +226,7 @@ export const RecordStudioPanel: React.FC<RecordStudioPanelProps> = ({
     setRp(p.rp);
     setRs(p.rs);
     setGateDb(p.gateDb);
+    setGateDbInput(String(p.gateDb));
     setRemove50Hz(p.remove50Hz);
     setRemoveDc(p.removeDc);
     setNormalize(p.normalize);
@@ -237,6 +239,10 @@ export const RecordStudioPanel: React.FC<RecordStudioPanelProps> = ({
     } else {
       const { blob, durationSec } = audioEngine.stopRecording();
       setIsRecording(false);
+      if (durationSec <= 0.02) {
+        alert('Kayıt çok kısa olduğu için kaydedilmedi. En az 1 saniye çalıp tekrar deneyin.');
+        return;
+      }
       const id = `take-${Date.now()}`;
       const take: RecordedTake = {
         id,
@@ -379,10 +385,12 @@ export const RecordStudioPanel: React.FC<RecordStudioPanelProps> = ({
             </g>
           );
         })}
-        {/* Cutoff marker */}
-        <line x1={xOf(fc)} y1={padT} x2={xOf(fc)} y2={padT + plotH} stroke="#3d5afe" strokeWidth="1.2" strokeDasharray="3 3" />
-        {isBandFilter && (
-          <line x1={xOf(fcHigh)} y1={padT} x2={xOf(fcHigh)} y2={padT + plotH} stroke="#3d5afe" strokeWidth="1.2" strokeDasharray="3 3" />
+        {/* Cutoff marker (always uses sanitized design.params to match plotted curve) */}
+        {Number.isFinite(design.params.fc) && (
+          <line x1={xOf(design.params.fc)} y1={padT} x2={xOf(design.params.fc)} y2={padT + plotH} stroke="#3d5afe" strokeWidth="1.2" strokeDasharray="3 3" />
+        )}
+        {isBandFilter && design.params.fc_high != null && Number.isFinite(design.params.fc_high) && (
+          <line x1={xOf(design.params.fc_high)} y1={padT} x2={xOf(design.params.fc_high)} y2={padT + plotH} stroke="#3d5afe" strokeWidth="1.2" strokeDasharray="3 3" />
         )}
         <path d={magPath} fill="none" stroke="#3d5afe" strokeWidth="2.4" />
       </svg>
@@ -400,16 +408,23 @@ export const RecordStudioPanel: React.FC<RecordStudioPanelProps> = ({
     const plotH = H - padT - padB;
 
     const logMin = Math.log10(25);
-    const logMax = Math.log10(16000);
-    const xOf = (f: number) => padL + ((Math.log10(Math.max(25, f)) - logMin) / (logMax - logMin)) * plotW;
+    const logMax = Math.log10(18000);
+    const xOf = (f: number) =>
+      padL + ((Math.log10(Math.max(25, Math.min(18000, f))) - logMin) / (logMax - logMin)) * plotW;
     const yOf = (db: number) => padT + ((0 - Math.max(-95, Math.min(0, db))) / 95) * plotH;
 
-    const pathBefore = res.spectrum_before.freqs
-      .map((f, i) => `${i === 0 ? 'M' : 'L'}${xOf(f).toFixed(1)},${yOf(res.spectrum_before.mag_db[i]).toFixed(1)}`)
-      .join(' ');
-    const pathAfter = res.spectrum_after.freqs
-      .map((f, i) => `${i === 0 ? 'M' : 'L'}${xOf(f).toFixed(1)},${yOf(res.spectrum_after.mag_db[i]).toFixed(1)}`)
-      .join(' ');
+    const pathBefore =
+      res.spectrum_before.freqs.length > 0
+        ? res.spectrum_before.freqs
+            .map((f, i) => `${i === 0 ? 'M' : 'L'}${xOf(f).toFixed(1)},${yOf(res.spectrum_before.mag_db[i] ?? -95).toFixed(1)}`)
+            .join(' ')
+        : '';
+    const pathAfter =
+      res.spectrum_after.freqs.length > 0
+        ? res.spectrum_after.freqs
+            .map((f, i) => `${i === 0 ? 'M' : 'L'}${xOf(f).toFixed(1)},${yOf(res.spectrum_after.mag_db[i] ?? -95).toFixed(1)}`)
+            .join(' ')
+        : '';
 
     return (
       <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 185 }}>
@@ -534,7 +549,9 @@ export const RecordStudioPanel: React.FC<RecordStudioPanelProps> = ({
                   step={2}
                   value={gateDb}
                   onChange={(e) => {
-                    setGateDb(Number(e.target.value));
+                    const val = Number(e.target.value);
+                    setGateDb(val);
+                    setGateDbInput(String(val));
                     setActivePresetId('custom');
                   }}
                   style={{ width: '100%' }}
@@ -545,15 +562,36 @@ export const RecordStudioPanel: React.FC<RecordStudioPanelProps> = ({
             {/* 3 Plain Musical Toggles */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 7, fontSize: 12.8 }}>
               <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
-                <input type="checkbox" checked={remove50Hz} onChange={(e) => setRemove50Hz(e.target.checked)} />
+                <input
+                  type="checkbox"
+                  checked={remove50Hz}
+                  onChange={(e) => {
+                    setRemove50Hz(e.target.checked);
+                    setActivePresetId('custom');
+                  }}
+                />
                 Priz / Kablo Uğultusunu Temizle
               </label>
               <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
-                <input type="checkbox" checked={removeDc} onChange={(e) => setRemoveDc(e.target.checked)} />
+                <input
+                  type="checkbox"
+                  checked={removeDc}
+                  onChange={(e) => {
+                    setRemoveDc(e.target.checked);
+                    setActivePresetId('custom');
+                  }}
+                />
                 Alt Bas Patlamalarını Yumuşat
               </label>
               <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
-                <input type="checkbox" checked={normalize} onChange={(e) => setNormalize(e.target.checked)} />
+                <input
+                  type="checkbox"
+                  checked={normalize}
+                  onChange={(e) => {
+                    setNormalize(e.target.checked);
+                    setActivePresetId('custom');
+                  }}
+                />
                 Ses Seviyesini Otomatik Dengele
               </label>
             </div>
@@ -794,13 +832,30 @@ export const RecordStudioPanel: React.FC<RecordStudioPanelProps> = ({
               <input
                 className="input mono"
                 style={{ width: '100%', minWidth: 0 }}
-                type="number"
-                min={-90}
-                max={-20}
-                value={gateDb}
+                type="text"
+                inputMode="numeric"
+                value={gateDbInput}
                 onChange={(e) => {
-                  setGateDb(Number(e.target.value));
-                  setActivePresetId('custom');
+                  const raw = e.target.value;
+                  setGateDbInput(raw);
+                  if (raw !== '' && raw !== '-') {
+                    const num = Number(raw);
+                    if (Number.isFinite(num) && num >= -96 && num <= -10) {
+                      setGateDb(num);
+                      setActivePresetId('custom');
+                    }
+                  }
+                }}
+                onBlur={() => {
+                  const trimmed = gateDbInput.trim();
+                  const num = Number(trimmed);
+                  const clamped =
+                    trimmed !== '' && trimmed !== '-' && Number.isFinite(num)
+                      ? Math.max(-96, Math.min(-10, num))
+                      : gateDb;
+                  setGateDb(clamped);
+                  setGateDbInput(String(clamped));
+                  if (clamped !== gateDb) setActivePresetId('custom');
                 }}
               />
             </div>
@@ -849,7 +904,8 @@ export const RecordStudioPanel: React.FC<RecordStudioPanelProps> = ({
                     📈 Canlı Bode Genlik Tepkisi |H(jω)| (dB)
                   </span>
                   <span className="chip accent mono" style={{ fontSize: 11 }}>
-                    {approx.toUpperCase()} · {ftype.toUpperCase()} · N={order} · fc={fc} Hz
+                    {designPreview.params.approx.toUpperCase()} · {designPreview.params.ftype.toUpperCase()} · N={designPreview.params.order} · fc={designPreview.params.fc}
+                    {isBandFilter && designPreview.params.fc_high != null ? `–${designPreview.params.fc_high}` : ''} Hz
                   </span>
                 </div>
                 {renderBodePreview(designPreview)}

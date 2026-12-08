@@ -315,7 +315,9 @@ export const DailyCoachPanel: React.FC<DailyCoachPanelProps> = ({
   };
 
   const playTogether = (notes: number[]) => {
-    notes.slice(0, 4).forEach((m) => audioEngine.playShortNote(m, selectedTone, 700));
+    clearPreviewTimers();
+    onPreviewNote(null);
+    audioEngine.playChord(notes.slice(0, 4), selectedTone, 700);
   };
 
   const mins = Math.floor(stats.seconds / 60);
@@ -468,6 +470,8 @@ export const DailyCoachPanel: React.FC<DailyCoachPanelProps> = ({
                   className="btn btn-sm btn-primary"
                   style={{ flex: 1 }}
                   onClick={() => {
+                    clearPreviewTimers();
+                    onPreviewNote(null);
                     setTimerRunning(true);
                     onStartCustomPractice(rt.id, rt.seq, rt.title, rt.tone);
                   }}
@@ -498,13 +502,15 @@ export const DailyCoachPanel: React.FC<DailyCoachPanelProps> = ({
             )}
             <button
               className="btn btn-sm btn-primary"
-              onClick={() =>
+              onClick={() => {
+                clearPreviewTimers();
+                onPreviewNote(null);
                 onStartCustomPractice(
                   `dict-${rootMidi}-${formulaKey}`,
                   formulaNotes,
                   `${ROOTS.find((r) => r.midi === rootMidi)?.label} ${FORMULAS[formulaKey].label}`
-                )
-              }
+                );
+              }}
             >
               <Sparkles size={13} /> 3D Klavyede Pratik Yap
             </button>

@@ -478,6 +478,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
       chordAdvanceTimerRef.current = null;
     }
     clearMeasureAndQuizTimers();
+    audioEngine.noteOff(60);
     onPreviewChord?.([]);
     onPreviewNote(null);
     setIsDemoPlaying(false);
@@ -561,12 +562,8 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
       playNoteWithVisual(60, 140);
       schedule(() => playNoteWithVisual(60, 1100), 340);
     } else if (action === 'dyn_pf') {
-      audioEngine.noteOn(60, selectedTone, 0.14);
-      schedule(() => audioEngine.noteOff(60), 420);
-      schedule(() => {
-        audioEngine.noteOn(60, selectedTone, 0.85);
-        schedule(() => audioEngine.noteOff(60), 480);
-      }, 550);
+      audioEngine.playShortNote(60, selectedTone, 420, 0.14);
+      schedule(() => audioEngine.playShortNote(60, selectedTone, 480, 0.85), 550);
     } else if (action === 'timbre_cmp') {
       audioEngine.playShortNote(60, SA11_TONES[0], 420);
       schedule(() => audioEngine.playShortNote(60, SA11_TONES[23], 420), 520);
@@ -1654,6 +1651,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
                       <button
                         className={`btn btn-sm ${examMode === 'sight' ? 'btn-primary' : ''}`}
                         onClick={() => {
+                          clearMeasureAndQuizTimers();
                           setExamMode('sight');
                           setQuizFeedback('idle');
                         }}

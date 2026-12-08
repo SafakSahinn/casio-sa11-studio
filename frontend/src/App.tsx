@@ -96,14 +96,20 @@ export function App() {
   // Real-time pitch / chord detection & active keys (RED on 3D keyboard!)
   const [detectedMidi, setDetectedMidi] = useState<number | null>(null);
   const [detectedChordMidis, setDetectedChordMidis] = useState<number[]>([]);
-  const [userPolyphonicPref, setUserPolyphonicPref] = useState<boolean>(false);
+  const [userPolyphonicOverride, setUserPolyphonicOverride] = useState<boolean | null>(null);
   const [lessonChordMode, setLessonChordMode] = useState<boolean>(false);
   const [detectedNoteLabel, setDetectedNoteLabel] = useState<string | null>(null);
   const [detectedFreqHz, setDetectedFreqHz] = useState<number | null>(null);
   const [detectedCents, setDetectedCents] = useState<number | null>(null);
   const [rmsLevelPct, setRmsLevelPct] = useState(0);
 
-  const effectivePolyphonicMode = userPolyphonicPref || (activeTab === 'basics' && lessonChordMode);
+  // Reset manual Akor Modu override whenever lesson chord-practice mode changes so lessons auto-enable cleanly
+  useEffect(() => {
+    setUserPolyphonicOverride(null);
+  }, [lessonChordMode, activeTab]);
+
+  const effectivePolyphonicMode =
+    userPolyphonicOverride !== null ? userPolyphonicOverride : activeTab === 'basics' && lessonChordMode;
 
   // Virtual clicks / PC keyboard / Sequencer active notes
   const [virtualMidiNotes, setVirtualMidiNotes] = useState<number[]>([]);
@@ -231,6 +237,9 @@ export function App() {
       setDetectedMidi(null);
       setDetectedChordMidis([]);
       setRmsLevelPct(0);
+      setIsCalibrating(false);
+      setCalibrationProgress(0);
+      calibSamplesRef.current = [];
       return;
     }
     let pendingMidi: number | null = null;
@@ -441,9 +450,10 @@ export function App() {
   };
 
   const handleVirtualKeyRelease = (k: SA11Key) => {
-    const sounded = activeVirtualMidisRef.current.get(k.midi);
+    if (!activeVirtualMidisRef.current.has(k.midi)) return;
+    const sounded = activeVirtualMidisRef.current.get(k.midi)!;
     activeVirtualMidisRef.current.delete(k.midi);
-    audioEngine.noteOff(sounded ?? (k.midi + octaveShiftRef.current * 12));
+    audioEngine.noteOff(sounded);
     setVirtualMidiNotes((prev) => prev.filter((m) => m !== k.midi));
   };
 
@@ -495,8 +505,12 @@ export function App() {
   const handleConnectLineIn = async () => {
     try {
       await audioEngine.connectLineIn(selectedDeviceId || undefined);
-      setIsLineInConnected(true);
-      await refreshDevices();
+      if (audioEngine.isConnected()) {
+        setIsLineInConnected(true);
+        await refreshDevices();
+      } else {
+        setIsLineInConnected(false);
+      }
     } catch (e) {
       alert('Line-In ses girişine erişilemedi. Tarayıcı mikrofon/ses iznini onaylayın.\n' + String(e));
     }
@@ -505,6 +519,9 @@ export function App() {
   const handleDisconnectLineIn = () => {
     audioEngine.disconnectLineIn();
     setIsLineInConnected(false);
+    setIsCalibrating(false);
+    setCalibrationProgress(0);
+    calibSamplesRef.current = [];
     setDetectedMidi(null);
     setDetectedChordMidis([]);
     setDetectedNoteLabel(null);
@@ -736,7 +753,7 @@ export function App() {
                 isPinned={isStagePinned}
                 onTogglePin={() => setIsStagePinned((p) => !p)}
                 polyphonicMode={effectivePolyphonicMode}
-                onTogglePolyphonicMode={() => setUserPolyphonicPref((v) => !v)}
+                onTogglePolyphonicMode={() => setUserPolyphonicOverride(!effectivePolyphonicMode)}
                 onToggleKeyLabels={() => setShowKeyLabels((v) => !v)}
                 onOctaveShiftChange={(s) => {
                   setOctaveShift(s);

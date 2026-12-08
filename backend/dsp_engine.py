@@ -410,6 +410,8 @@ def process_wav_audio(
         sampwidth = wf.getsampwidth()
         fs = wf.getframerate()
         n_frames = wf.getnframes()
+        if sampwidth not in (2, 4):
+            raise ValueError(f"Unsupported WAV sample width: {sampwidth} bytes (use 16-bit or 32-bit PCM)")
         if n_channels < 1 or n_channels > 8:
             raise ValueError(f"Unsupported WAV channel count: {n_channels}")
         if fs < 8000 or fs > 192000:
@@ -466,9 +468,9 @@ def process_wav_audio(
         raise ValueError("Filter configuration became numerically unstable for this audio signal.")
 
     # 4. Soft Noise Gate (envelope follower)
-    if noise_gate_db > -90.0:
+    if noise_gate_db > -90.0 and len(y) > 0:
         thresh = 10.0 ** (noise_gate_db / 20.0)
-        win = max(1, int(fs * 0.015))
+        win = max(1, min(len(y), int(fs * 0.015)))
         env = np.sqrt(np.convolve(y**2, np.ones(win) / win, mode="same") + 1e-12)
         gate_gain = np.clip((env - thresh * 0.6) / (thresh * 0.4 + 1e-9), 0.0, 1.0)
         y = y * gate_gain

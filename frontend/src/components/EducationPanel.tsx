@@ -89,28 +89,28 @@ export const EducationPanel: React.FC<EducationPanelProps> = ({
   );
 
   const filteredSongs = useMemo(() => {
-    const q = songSearch.trim().toLowerCase();
+    const q = songSearch.trim().toLocaleLowerCase('tr-TR');
     return FAMOUS_SONGS.filter((s) => {
       if (songGenre !== 'Tümü' && s.genre !== songGenre) return false;
       if (songDiff !== 'Tümü' && s.difficulty !== songDiff) return false;
       if (!q) return true;
       return (
-        s.title.toLowerCase().includes(q) ||
-        s.composer.toLowerCase().includes(q) ||
-        s.genre.toLowerCase().includes(q)
+        s.title.toLocaleLowerCase('tr-TR').includes(q) ||
+        s.composer.toLocaleLowerCase('tr-TR').includes(q) ||
+        s.genre.toLocaleLowerCase('tr-TR').includes(q)
       );
     });
   }, [songGenre, songDiff, songSearch]);
 
   const filteredTones = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = search.trim().toLocaleLowerCase('tr-TR');
     return SA11_TONES.filter((t) => {
       if (category !== 'Tümü' && t.category !== category) return false;
       if (!q) return true;
       return (
         t.code.includes(q) ||
-        t.name.toLowerCase().includes(q) ||
-        t.category.toLowerCase().includes(q)
+        t.name.toLocaleLowerCase('tr-TR').includes(q) ||
+        t.category.toLocaleLowerCase('tr-TR').includes(q)
       );
     });
   }, [search, category]);
@@ -131,10 +131,10 @@ export const EducationPanel: React.FC<EducationPanelProps> = ({
     };
   }, []);
 
-  const playSequencePreview = (seq: number[], tone: SA11Tone, bpm = 110) => {
+  const playSequencePreview = (seq: number[], tone: SA11Tone, bpm = 110, speed = 1.0) => {
     stopPreview();
     setIsPreviewing(true);
-    const effectiveBpm = Math.max(40, bpm * previewSpeed);
+    const effectiveBpm = Math.max(40, bpm * speed);
     const stepMs = Math.round((60 / effectiveBpm) * 1000 * 0.72);
     const noteMs = Math.max(160, Math.round(stepMs * 0.82));
 
@@ -642,7 +642,7 @@ export const EducationPanel: React.FC<EducationPanelProps> = ({
                       className="btn btn-sm"
                       onClick={() => {
                         const t = SA11_TONES.find((x) => x.code === selectedSong.recommendedToneCode) ?? SA11_TONES[0];
-                        playSequencePreview(selectedSong.midiSequence, t, selectedSong.bpm);
+                        playSequencePreview(selectedSong.midiSequence, t, selectedSong.bpm, previewSpeed);
                       }}
                     >
                       <Play size={13} /> Eseri Dinle (3D İzle)
