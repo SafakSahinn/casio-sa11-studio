@@ -316,9 +316,11 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
   const prevPlayedSetRef = useRef<Set<number>>(new Set());
   const demoTimersRef = useRef<number[]>([]);
   const previewTimerRef = useRef<number | null>(null);
+  const earAudioTimerRef = useRef<number | null>(null);
   const chordAdvanceTimerRef = useRef<number | null>(null);
   const measureAdvanceTimerRef = useRef<number | null>(null);
   const quizAdvanceTimerRef = useRef<number | null>(null);
+  const chordEarArmedRef = useRef<boolean>(true);
   const [isDemoPlaying, setIsDemoPlaying] = useState<boolean>(false);
   const selectedTone = useMemo(
     () => SA11_TONES.find((t) => t.code === selectedToneCode) ?? SA11_TONES[0],
@@ -378,20 +380,28 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
   };
 
   useEffect(() => {
-    if (!rhythmActive || !activeRhythm || viewMode !== 'course') {
-      setRhythmTickBeat(0);
+    const practiceVisible = studyTab === 'all' || studyTab === 'practice';
+    if (!rhythmActive || !activeRhythm || viewMode !== 'course' || !practiceVisible) {
+      setRhythmTickBeat(-1);
       return;
     }
     rhythmStartRef.current = performance.now();
-    let beat = 0;
+    const totalHalfBeats = activeRhythm.totalBeats * 2;
+    let halfBeat = 0;
     playMetronomeClick(true);
-    setRhythmTickBeat(1);
-    const beatMs = Math.round((60 / activeRhythm.bpm) * 1000);
+    setRhythmTickBeat(0);
+    const halfBeatMs = Math.round(((60 / activeRhythm.bpm) * 1000) / 2);
     const id = window.setInterval(() => {
-      beat = (beat + 1) % activeRhythm.totalBeats;
-      playMetronomeClick(beat === 0);
-      setRhythmTickBeat(beat + 1);
-    }, beatMs);
+      halfBeat = (halfBeat + 1) % totalHalfBeats;
+      if (halfBeat === 0) {
+        // Re-sync bar downbeat to prevent cumulative setInterval clock drift!
+        rhythmStartRef.current = performance.now();
+      }
+      if (halfBeat % 2 === 0) {
+        playMetronomeClick(halfBeat === 0);
+      }
+      setRhythmTickBeat(halfBeat);
+    }, halfBeatMs);
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.code === 'Space' || e.key === ' ') {
@@ -418,7 +428,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
       window.removeEventListener('keypress', blockSpaceScroll, true);
       window.removeEventListener('keyup', blockSpaceScroll, true);
     };
-  }, [rhythmActive, activeRhythm, viewMode]);
+  }, [rhythmActive, activeRhythm, viewMode, studyTab]);
 
   // Live Metronome loop
   useEffect(() => {
@@ -504,15 +514,23 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
   ]);
 
   const playIntervalQuestionAudio = (q: { root: number; item: typeof EAR_INTERVALS[number] }) => {
+    if (earAudioTimerRef.current !== null) {
+      window.clearTimeout(earAudioTimerRef.current);
+      earAudioTimerRef.current = null;
+    }
     const second = Math.min(84, q.root + q.item.semitones);
     audioEngine.playShortNote(q.root, selectedToneRef.current, 420);
-    const id = window.setTimeout(() => {
+    earAudioTimerRef.current = window.setTimeout(() => {
+      earAudioTimerRef.current = null;
       audioEngine.playShortNote(second, selectedToneRef.current, 520);
     }, 480);
-    demoTimersRef.current.push(id);
   };
 
   const playChordQuestionAudio = (q: { root: number; item: typeof EAR_CHORDS[number] }) => {
+    if (earAudioTimerRef.current !== null) {
+      window.clearTimeout(earAudioTimerRef.current);
+      earAudioTimerRef.current = null;
+    }
     const midis = q.item.intervals.map((iv) => q.root + iv).filter((m) => m >= 53 && m <= 84);
     audioEngine.playChord(midis, selectedToneRef.current, 850);
   };
@@ -532,7 +550,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
   };
 
   const submitEarChoice = (pickedId: string) => {
-    if (quizFeedback === 'ok') return;
+    if (!quizActive || quizFeedback === 'ok' || quizAdvanceTimerRef.current !== null) return;
     setEarPickedId(pickedId);
     const expectedId = examMode === 'interval' ? intervalQuestion.item.id : chordQuestion.item.id;
     if (pickedId === expectedId) {
@@ -542,19 +560,22 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
       setStreak(nextStreak);
       setBestStreak((b) => Math.max(b, nextStreak));
       if (nextStreak >= 5) onUpdateStepProgressRef.current('read-10-quiz', 1);
-      if (quizAdvanceTimerRef.current !== null) window.clearTimeout(quizAdvanceTimerRef.current);
+      chordEarArmedRef.current = false;
+      const modeAtSubmit = examMode;
+      const prevIntId = intervalQuestion.item.id;
+      const prevChId = chordQuestion.item.id;
       quizAdvanceTimerRef.current = window.setTimeout(() => {
         quizAdvanceTimerRef.current = null;
         setEarPickedId(null);
         setQuizFeedback('idle');
-        if (examMode === 'interval') {
-          const nextQ = nextIntervalQuestion(intervalQuestion.item.id);
+        if (modeAtSubmit === 'interval') {
+          const nextQ = nextIntervalQuestion(prevIntId);
           setIntervalQuestion(nextQ);
-          if (quizActive) playIntervalQuestionAudio(nextQ);
+          playIntervalQuestionAudio(nextQ);
         } else {
-          const nextQ = nextChordQuestion(chordQuestion.item.id);
+          const nextQ = nextChordQuestion(prevChId);
           setChordQuestion(nextQ);
-          if (quizActive) playChordQuestionAudio(nextQ);
+          playChordQuestionAudio(nextQ);
         }
       }, 650);
     } else {
@@ -572,18 +593,33 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
     }
   }, [viewMode, quizTargetMidi, quizActive, examMode, currentLesson.kind]);
 
-  // Allow answering Chord Quality Ear Training directly by playing the exact chord on Casio SA-11!
+  // Allow answering Chord Quality Ear Training directly by playing the EXACT chord on Casio SA-11!
   useEffect(() => {
-    if (viewMode !== 'course' || currentLesson.kind !== 'quiz' || !quizActive || examMode !== 'chord' || quizFeedback === 'ok') {
+    if (userPlayedMidis.length === 0) {
+      chordEarArmedRef.current = true;
+      return;
+    }
+    if (
+      viewMode !== 'course' ||
+      currentLesson.kind !== 'quiz' ||
+      !quizActive ||
+      examMode !== 'chord' ||
+      quizFeedback === 'ok' ||
+      !chordEarArmedRef.current
+    ) {
       return;
     }
     const expectedMidis = chordQuestion.item.intervals.map((iv) => chordQuestion.root + iv);
-    if (expectedMidis.length > 0 && expectedMidis.every((m) => userPlayedMidis.includes(m))) {
+    if (
+      expectedMidis.length > 0 &&
+      userPlayedMidis.length === expectedMidis.length &&
+      expectedMidis.every((m) => userPlayedMidis.includes(m))
+    ) {
       submitEarChoice(chordQuestion.item.id);
     }
   }, [viewMode, currentLesson.kind, quizActive, examMode, quizFeedback, chordQuestion, userPlayedMidis]);
 
-  // Evaluate simultaneous chord presses in Chord Practice Mode (Steps 22–23)
+  // Evaluate simultaneous chord presses in Chord Practice Mode (Steps 22–23 & 26–42)
   useEffect(() => {
     if (viewMode !== 'course' || !isChordPractice || !isDrilling || !activeChordItem || chordJustMatched) {
       return;
@@ -600,7 +636,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
         setChordStepIdx(nextIdx);
         setChordJustMatched(false);
         if (nextIdx >= chordDrills.length) {
-          onUpdateStepProgress(currentLesson.id, currentLesson.midis.length);
+          onUpdateStepProgressRef.current(currentLesson.id, currentLesson.midis.length);
         }
       }, 480);
     }
@@ -615,7 +651,6 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
     chordDrills.length,
     currentLesson.id,
     currentLesson.midis.length,
-    onUpdateStepProgress,
   ]);
 
   // Evaluate user key presses using exact new key-on edge detection (handles overlapping keys & repeated notes!)
@@ -628,8 +663,8 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
       return;
     }
 
-    // If lesson Rhythm Tapping Trainer is running, any SA-11/PC key press registers as a tap!
-    if (rhythmActive && activeRhythm) {
+    // If lesson Rhythm Tapping Trainer is running (and visible), any SA-11/PC key press registers as a tap!
+    if (rhythmActive && activeRhythm && (studyTab === 'all' || studyTab === 'practice')) {
       handleRhythmTapRef.current();
       return;
     }
@@ -637,7 +672,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
     if (isStepDrillKind) {
       if (isChordPractice || !isDrilling || currentDrillTarget === null) return;
       if (newlyPressed.includes(currentDrillTarget)) {
-        onUpdateStepProgress(currentLesson.id, drillStep + 1);
+        onUpdateStepProgressRef.current(currentLesson.id, drillStep + 1);
       }
       return;
     }
@@ -709,6 +744,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
     examMode,
     rhythmActive,
     activeRhythm,
+    studyTab,
   ]);
 
   const completedSteps = useMemo(
@@ -722,13 +758,23 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
   );
 
   const clearMeasureAndQuizTimers = () => {
+    if (earAudioTimerRef.current !== null) {
+      window.clearTimeout(earAudioTimerRef.current);
+      earAudioTimerRef.current = null;
+    }
     if (measureAdvanceTimerRef.current !== null) {
       window.clearTimeout(measureAdvanceTimerRef.current);
       measureAdvanceTimerRef.current = null;
+      // Avoid leaving Step 17 locked at measureIdx === 4 if cancelled mid-transition
+      setMeasureNotes(generateMeasure(QUIZ_POOLS[measureLevel].midis));
+      setMeasureIdx(0);
     }
     if (quizAdvanceTimerRef.current !== null) {
       window.clearTimeout(quizAdvanceTimerRef.current);
       quizAdvanceTimerRef.current = null;
+      // Avoid leaving Step 18 locked at quizFeedback === 'ok' if cancelled mid-transition
+      setQuizFeedback('idle');
+      setEarPickedId(null);
     }
   };
 
@@ -744,6 +790,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
     if (chordAdvanceTimerRef.current !== null) {
       window.clearTimeout(chordAdvanceTimerRef.current);
       chordAdvanceTimerRef.current = null;
+      setChordJustMatched(false);
     }
     clearMeasureAndQuizTimers();
     audioEngine.noteOff(60);
@@ -757,6 +804,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
     return () => {
       for (const id of demoTimersRef.current) window.clearTimeout(id);
       if (previewTimerRef.current !== null) window.clearTimeout(previewTimerRef.current);
+      if (earAudioTimerRef.current !== null) window.clearTimeout(earAudioTimerRef.current);
       if (chordAdvanceTimerRef.current !== null) window.clearTimeout(chordAdvanceTimerRef.current);
       if (measureAdvanceTimerRef.current !== null) window.clearTimeout(measureAdvanceTimerRef.current);
       if (quizAdvanceTimerRef.current !== null) window.clearTimeout(quizAdvanceTimerRef.current);
@@ -839,9 +887,9 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
     }
   };
 
-  const playLessonDemo = (midis: number[], durs?: Array<4 | 2 | 1 | 0.5>) => {
-    // If already playing, clicking again cleanly stops instead of stacking overlapping notes!
-    if (isDemoPlaying) {
+  const playLessonDemo = (midis: number[], durs?: Array<4 | 2 | 1 | 0.5>, forcePlay = false) => {
+    // If already playing and not forcePlay, clicking again cleanly stops instead of stacking overlapping notes!
+    if (isDemoPlaying && !forcePlay) {
       stopLessonDemo();
       return;
     }
@@ -883,6 +931,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
 
   const openBookInReader = (bookId: string, useFull = false, targetPage: number | null = null) => {
     stopLessonDemo();
+    setRhythmActive(false);
     const found = ACADEMIC_BOOKS.find((b) => b.id === bookId) ?? ACADEMIC_BOOKS[0];
     const fastCap = FAST_PDF_MAX_PAGES[found.id];
     const needsFullForPage =
@@ -935,6 +984,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
               className={`seg-btn ${viewMode === 'library' ? 'active' : ''}`}
               onClick={() => {
                 stopLessonDemo();
+                setRhythmActive(false);
                 setViewMode('library');
               }}
             >
@@ -997,7 +1047,10 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
 
           <button
             className={`btn btn-sm ${metroOn ? 'btn-danger' : ''}`}
-            onClick={() => setMetroOn((v) => !v)}
+            onClick={() => {
+              if (!metroOn) setRhythmActive(false);
+              setMetroOn((v) => !v);
+            }}
           >
             {metroOn ? <><Square size={11} /> {metroBpm} BPM</> : <><Gauge size={13} /> Metronom</>}
           </button>
@@ -1082,7 +1135,13 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
                   {activePdfBook.fastFilename && (
                     <button
                       className={`btn btn-sm ${!activePdfUseFull ? 'btn-primary' : ''}`}
-                      onClick={() => setActivePdfUseFull(false)}
+                      onClick={() => {
+                        const fastCap = FAST_PDF_MAX_PAGES[activePdfBook.id];
+                        if (activePdfPage !== null && typeof fastCap === 'number' && activePdfPage > fastCap) {
+                          setActivePdfPage(null);
+                        }
+                        setActivePdfUseFull(false);
+                      }}
                     >
                       ⚡ Hızlı Sürüm ({activePdfBook.fastSizeLabel})
                     </button>
@@ -1101,7 +1160,14 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
                   <a className="btn btn-sm btn-ok" href={`./books/${activePdfBook.filename}`} download>
                     <Download size={12} /> İndir (Yerel)
                   </a>
-                  <button className="btn btn-sm" onClick={() => setActivePdfBook(null)} title="Okuyucuyu Kapat">
+                  <button
+                    className="btn btn-sm"
+                    onClick={() => {
+                      setActivePdfBook(null);
+                      setActivePdfPage(null);
+                    }}
+                    title="Okuyucuyu Kapat"
+                  >
                     <X size={14} /> Kapat
                   </button>
                 </div>
@@ -1363,6 +1429,10 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
                     key={tab.id}
                     className={`btn btn-sm ${studyTab === tab.id ? 'btn-primary' : ''}`}
                     onClick={() => {
+                      if (tab.id !== 'all' && tab.id !== 'practice') {
+                        setRhythmActive(false);
+                        clearMeasureAndQuizTimers();
+                      }
                       setStudyTab(tab.id);
                       if (tab.id === 'practice' && onEnsureKeyboardVisible) onEnsureKeyboardVisible();
                     }}
@@ -1529,7 +1599,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
                     <CuriosityVisualLab
                       visualType={getVisualTypeForLesson(currentLesson.id)}
                       onPreviewChord={(midis) => playChordWithVisual(midis, 780)}
-                      onPreviewScale={(midis) => playLessonDemo(midis)}
+                      onPreviewScale={(midis) => playLessonDemo(midis, undefined, true)}
                     />
 
                     {/* Deep Physics / Music-Math Analysis + Formula Box */}
@@ -1697,6 +1767,8 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
                           onClick={(e) => {
                             e.currentTarget.blur();
                             if (!rhythmActive) {
+                              setMetroOn(false);
+                              setIsDrilling(false);
                               setRhythmLastGrade(null);
                               setRhythmScores([]);
                             }
@@ -1721,8 +1793,8 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
 
                     <div style={{ display: 'grid', gridTemplateColumns: `repeat(${activeRhythm.labels.length}, minmax(0, 1fr))`, gap: 8 }}>
                       {activeRhythm.labels.map((lbl, idx) => {
-                        const beatBucket = Math.floor(activeRhythm.beatOffsets[idx]) + 1;
-                        const isLit = rhythmActive && rhythmTickBeat === beatBucket;
+                        const targetHalfBeat = Math.round(activeRhythm.beatOffsets[idx] * 2);
+                        const isLit = rhythmActive && rhythmTickBeat === targetHalfBeat;
                         return (
                           <div
                             key={`${lbl}-${idx}`}
@@ -1881,7 +1953,10 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
                           className={`btn btn-sm ${isDrilling ? 'btn-danger' : 'btn-primary'}`}
                           onClick={() => {
                             stopLessonDemo();
-                            if (!isDrilling && onEnsureKeyboardVisible) onEnsureKeyboardVisible();
+                            if (!isDrilling) {
+                              setRhythmActive(false);
+                              if (onEnsureKeyboardVisible) onEnsureKeyboardVisible();
+                            }
                             if (isChordPractice) {
                               if (chordFinished) setChordStepIdx(0);
                               setChordJustMatched(false);
@@ -2297,8 +2372,14 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
                     {examMode === 'interval' ? (
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                         <div style={{ fontSize: 13, color: 'var(--muted)', background: 'var(--side)', padding: '10px 12px', borderRadius: 9, border: '1px solid var(--border)' }}>
-                          🎧 İki nota art arda çalınır — aradaki aralığı kulaktan seç! (Referans kök:{' '}
-                          <strong>{SA11_KEYS.find((k) => k.midi === intervalQuestion.root)?.solfege}</strong>)
+                          {quizActive ? (
+                            <>
+                              🎧 İki nota art arda çalınır — aradaki aralığı kulaktan seç! (Referans kök:{' '}
+                              <strong>{SA11_KEYS.find((k) => k.midi === intervalQuestion.root)?.solfege}</strong>)
+                            </>
+                          ) : (
+                            <>🎧 Aralık Kulak sınavını başlatmak için yukarıdaki <strong>Sınavı Başlat</strong> düğmesine tıklayın.</>
+                          )}
                         </div>
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(175px, 1fr))', gap: 8 }}>
                           {EAR_INTERVALS.map((iv) => {
@@ -2307,12 +2388,14 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
                             return (
                               <button
                                 key={iv.id}
+                                disabled={!quizActive}
                                 onClick={() => submitEarChoice(iv.id)}
                                 style={{
                                   textAlign: 'left',
                                   padding: '10px 12px',
                                   borderRadius: 9,
-                                  cursor: 'pointer',
+                                  cursor: quizActive ? 'pointer' : 'not-allowed',
+                                  opacity: quizActive ? 1 : 0.6,
                                   border: `1.5px solid ${isCorrectAns ? 'var(--ok)' : isWrongPick ? 'var(--danger)' : 'var(--border)'}`,
                                   background: isCorrectAns ? 'var(--ok-soft)' : isWrongPick ? 'var(--danger-soft)' : '#fff',
                                   color: 'var(--text-h)',
@@ -2328,8 +2411,14 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
                     ) : examMode === 'chord' ? (
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                         <div style={{ fontSize: 13, color: 'var(--muted)', background: 'var(--side)', padding: '10px 12px', borderRadius: 9, border: '1px solid var(--border)' }}>
-                          🎹 Çalınan akorun rengini kulaktan seç veya Casio SA-11’de aynı akoru basarak yanıtla! (Kök:{' '}
-                          <strong>{SA11_KEYS.find((k) => k.midi === chordQuestion.root)?.solfege}</strong>)
+                          {quizActive ? (
+                            <>
+                              🎹 Çalınan akorun rengini kulaktan seç veya Casio SA-11’de aynı akoru basarak yanıtla! (Kök:{' '}
+                              <strong>{SA11_KEYS.find((k) => k.midi === chordQuestion.root)?.solfege}</strong>)
+                            </>
+                          ) : (
+                            <>🎹 Akor Rengi sınavını başlatmak için yukarıdaki <strong>Sınavı Başlat</strong> düğmesine tıklayın.</>
+                          )}
                         </div>
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(175px, 1fr))', gap: 8 }}>
                           {EAR_CHORDS.map((ch) => {
@@ -2338,12 +2427,14 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
                             return (
                               <button
                                 key={ch.id}
+                                disabled={!quizActive}
                                 onClick={() => submitEarChoice(ch.id)}
                                 style={{
                                   textAlign: 'left',
                                   padding: '10px 12px',
                                   borderRadius: 9,
-                                  cursor: 'pointer',
+                                  cursor: quizActive ? 'pointer' : 'not-allowed',
+                                  opacity: quizActive ? 1 : 0.6,
                                   border: `1.5px solid ${isCorrectAns ? 'var(--ok)' : isWrongPick ? 'var(--danger)' : 'var(--border)'}`,
                                   background: isCorrectAns ? 'var(--ok-soft)' : isWrongPick ? 'var(--danger-soft)' : '#fff',
                                   color: 'var(--text-h)',

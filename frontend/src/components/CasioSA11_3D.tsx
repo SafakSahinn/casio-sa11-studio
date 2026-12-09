@@ -836,7 +836,7 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = ({
       }
     >
       <div className="stage-toolbar">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', minWidth: 0 }}>
           <span style={{ fontWeight: 750, fontSize: 13.5, color: 'var(--text-h)', letterSpacing: '-0.2px' }}>
             Casio SA-11
           </span>

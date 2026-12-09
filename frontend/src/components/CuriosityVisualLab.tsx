@@ -74,7 +74,7 @@ const VOICE_LEADING_PRESETS: Array<{
     desc: 'Bas hattı Do → Do♯ → Re diye kromatik tırmanır; üst sesler en kısa adımla akıcı bağlanır.',
     chords: [
       { symbol: 'C', voices: [60, 64, 67] },
-      { symbol: 'C♯°7', voices: [61, 64, 67] },
+      { symbol: 'C♯°', voices: [61, 64, 67] },
       { symbol: 'Dm', voices: [62, 65, 69] },
       { symbol: 'G/B', voices: [59, 62, 67] },
       { symbol: 'C', voices: [60, 64, 67] },
@@ -317,11 +317,12 @@ export const CuriosityVisualLab: React.FC<CuriosityVisualLabProps> = ({
           {notes.map((n) => {
             const cx = mapX(n.midi);
             const cy = mapY(n.hz);
+            const placeBelow = n.midi === 69; // Avoid overlapping A4 (440Hz) with C5 (523Hz)
             return (
               <g key={n.name}>
                 <line x1={cx} y1={cy} x2={cx} y2={122} stroke="rgba(61,90,254,0.2)" strokeDasharray="3 3" />
                 <circle cx={cx} cy={cy} r="4.5" fill="#3d5afe" />
-                <text x={cx} y={cy - 8} textAnchor="middle" fontSize="10" fontWeight="700" fill="#191919">
+                <text x={cx} y={placeBelow ? cy + 15 : cy - 8} textAnchor="middle" fontSize="9.8" fontWeight="700" fill="#191919">
                   {n.name} ({Math.round(n.hz)}Hz)
                 </text>
                 <text x={cx} y={137} textAnchor="middle" fontSize="9.5" fill="#64748b">
@@ -543,16 +544,16 @@ export const CuriosityVisualLab: React.FC<CuriosityVisualLabProps> = ({
                   <circle
                     cx={p.x}
                     cy={p.y}
-                    r={active ? 15 : 12}
+                    r={active ? 16 : 14}
                     fill={isRoot ? '#3d5afe' : active ? '#2f9e6e' : '#ffffff'}
                     stroke={active ? 'none' : '#cbd5e1'}
                     strokeWidth="1.2"
                   />
                   <text
                     x={p.x}
-                    y={p.y + 3.5}
+                    y={p.y + 3}
                     textAnchor="middle"
-                    fontSize={active ? 9.5 : 8.5}
+                    fontSize={active ? 8.8 : 7.8}
                     fontWeight="700"
                     fill={active ? '#ffffff' : '#475569'}
                   >
@@ -623,8 +624,8 @@ export const CuriosityVisualLab: React.FC<CuriosityVisualLabProps> = ({
           ))}
         </div>
 
-        <svg viewBox="0 0 600 108" style={{ width: '100%', height: 'auto', display: 'block' }}>
-          <rect x="2" y="4" width="596" height="100" rx="8" fill="#f8faff" stroke="rgba(61,90,254,0.18)" />
+        <svg viewBox="0 0 600 84" style={{ width: '100%', height: 'auto', display: 'block' }}>
+          <rect x="2" y="4" width="596" height="76" rx="8" fill="#f8faff" stroke="rgba(61,90,254,0.18)" />
           {Array.from({ length: 13 }, (_, s) => {
             const inMode = activeMode.semitones.includes(s);
             const isChar = s === activeMode.characteristicPc;
@@ -635,26 +636,27 @@ export const CuriosityVisualLab: React.FC<CuriosityVisualLabProps> = ({
               <g key={s}>
                 <rect
                   x={x}
-                  y={18}
+                  y={14}
                   width={36}
                   height={56}
                   rx={6}
                   fill={isChar ? '#d97706' : isRoot ? '#3d5afe' : inMode ? '#2f9e6e' : '#e2e8f0'}
                   opacity={inMode ? 1 : 0.45}
                 />
-                <text x={x + 18} y={44} textAnchor="middle" fontSize="10.5" fontWeight="800" fill={inMode ? '#fff' : '#64748b'}>
+                <text x={x + 18} y={40} textAnchor="middle" fontSize="10.5" fontWeight="800" fill={inMode ? '#fff' : '#64748b'}>
                   {noteLabel}
                 </text>
-                <text x={x + 18} y={62} textAnchor="middle" fontSize="9" fontWeight="700" fill={inMode ? '#f8fafc' : '#94a3b8'}>
+                <text x={x + 18} y={58} textAnchor="middle" fontSize="9" fontWeight="700" fill={inMode ? '#f8fafc' : '#94a3b8'}>
                   +{s}
                 </text>
               </g>
             );
           })}
-          <text x="18" y="94" fontSize="10.5" fontWeight="700" fill="#1e293b">
-            {activeMode.name} ({activeMode.brightness}) · Karakteristik Renk: {activeMode.alteration} — {activeMode.mood}
-          </text>
         </svg>
+        <div style={{ fontSize: 12.2, fontWeight: 600, color: 'var(--text-h)', marginTop: 8, lineHeight: 1.5 }}>
+          <strong style={{ color: 'var(--accent)' }}>{activeMode.name}</strong> ({activeMode.brightness}) · Karakteristik Renk:{' '}
+          <strong style={{ color: 'var(--warn)' }}>{activeMode.alteration}</strong> — {activeMode.mood}
+        </div>
       </div>
     );
   }

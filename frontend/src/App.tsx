@@ -125,6 +125,12 @@ export function App() {
   const [volEventLabel, setVolEventLabel] = useState<string | null>(null);
   const [isLearningBeep, setIsLearningBeep] = useState(false);
   const [isCalibratingVolMax, setIsCalibratingVolMax] = useState(false);
+  const isCalibratingRef = useRef<boolean>(false);
+  isCalibratingRef.current = isCalibrating;
+  const isLearningBeepRef = useRef<boolean>(false);
+  isLearningBeepRef.current = isLearningBeep;
+  const isCalibratingVolMaxRef = useRef<boolean>(false);
+  isCalibratingVolMaxRef.current = isCalibratingVolMax;
   const volFlashTimerRef = useRef<number | null>(null);
   const volEventTimerRef = useRef<number | null>(null);
   const volRefMaxDbRef = useRef<number>(volRefMaxDb);
@@ -322,13 +328,24 @@ export function App() {
     let noteOnsetPeakDb = -96;
     let framesSinceNoteEnd = 20;
 
+    // 5-frame peak accumulator for "Max Ses (5/5)" calibration
+    let maxVolCalibFrames = 0;
+    let maxVolCalibPeakDb = -96;
+
+    // Post-calibration wait-for-silence latch so decaying tail of calibration note/beep never re-triggers!
+    let waitForSilenceAfterCalib = false;
+    let postCalibQuietFrames = 0;
+
     // Casio SA-11 VOLUME button confirmation beep burst state
     let beepBurstFrames = 0;
     let beepPeakDb = -96;
     let beepMatchedFreq: number | null = null;
+    let beepSuppressed = false;
 
     const finalizeNoteVolume = (peakDb: number) => {
       if (!Number.isFinite(peakDb) || peakDb < -56) return;
+      // Drive Monitor AGC cleanly from note onset peak (never chasing piano decay tails!)
+      audioEngine.applyOnsetAgc(peakDb);
       if (peakDb > volRefMaxDbRef.current + 1.5 && peakDb <= -3.0) {
         const adapted = Number(peakDb.toFixed(1));
         volRefMaxDbRef.current = adapted;
@@ -351,7 +368,7 @@ export function App() {
     };
 
     const finalizeBeepBurst = () => {
-      if (beepBurstFrames >= 1 && beepBurstFrames <= 11 && beepPeakDb > -54) {
+      if (!beepSuppressed && beepBurstFrames >= 2 && beepBurstFrames <= 11 && beepPeakDb > -54) {
         const prevBeep = lastBeepPeakDbRef.current;
         const est = estimateSa11VolumeLevel(beepPeakDb, volRefMaxDbRef.current);
         if (prevBeep !== null) {
@@ -387,6 +404,29 @@ export function App() {
       beepBurstFrames = 0;
       beepPeakDb = -96;
       beepMatchedFreq = null;
+      beepSuppressed = false;
+    };
+
+    const feedBeepCandidate = (beep: ReturnType<typeof audioEngine.analyzeVolumeBeep>) => {
+      if (beep.detected) {
+        if (beepSuppressed) return;
+        beepBurstFrames += 1;
+        beepPeakDb = Math.max(beepPeakDb, beep.rmsDb);
+        if (beep.freqHz) beepMatchedFreq = beep.freqHz;
+        // Guard against sustained non-key hum (>240ms is not a confirmation beep) — latch until silence!
+        if (beepBurstFrames > 12) {
+          beepSuppressed = true;
+          beepBurstFrames = 0;
+          beepPeakDb = -96;
+          beepMatchedFreq = null;
+        }
+      } else {
+        if (beepBurstFrames > 0) {
+          finalizeBeepBurst();
+        } else {
+          beepSuppressed = false;
+        }
+      }
     };
 
     // Per-MIDI hysteresis counters for polyphonic chord mode
@@ -396,7 +436,7 @@ export function App() {
 
     const timer = window.setInterval(() => {
       // 1-Click "Bip Tanıt" learning mode: capture user's SA-11 VOLUME button beep frequency & level
-      if (isLearningBeep) {
+      if (isLearningBeepRef.current) {
         const cand = audioEngine.measureBeepCandidateHz();
         const pct = Math.max(0, Math.min(100, ((cand.rmsDb + 60) / 60) * 100));
         setRmsLevelPct(pct);
@@ -404,13 +444,57 @@ export function App() {
           setLearnedBeepHz(cand.freqHz);
           learnedBeepHzRef.current = cand.freqHz;
           lastBeepPeakDbRef.current = cand.rmsDb;
+          isLearningBeepRef.current = false;
           setIsLearningBeep(false);
+          waitForSilenceAfterCalib = true;
+          postCalibQuietFrames = 0;
           triggerVolFeedback('beep', `Bip Tanındı: ${cand.freqHz} Hz`);
         }
         return;
       }
 
-      if (effectivePolyphonicMode && !isCalibrating && !isCalibratingVolMax) {
+      // Wait until the calibration note/beep decays to silence before resuming normal detection
+      if (waitForSilenceAfterCalib && !isCalibratingRef.current && !isCalibratingVolMaxRef.current) {
+        const probe = audioEngine.analyzeLivePitch(octaveShift, tuningCents, false);
+        const rawDb = probe.rawRmsDb ?? probe.rmsDb;
+        setRmsLevelPct(Math.max(0, Math.min(100, ((rawDb + 60) / 60) * 100)));
+        if (rawDb < Math.max(audioEngine.getNoiseFloorDb() + 5, -48) && !probe.key) {
+          postCalibQuietFrames += 1;
+          if (postCalibQuietFrames >= 6) {
+            waitForSilenceAfterCalib = false;
+            postCalibQuietFrames = 0;
+            framesSinceNoteEnd = 20;
+            beepBurstFrames = 0;
+            beepSuppressed = false;
+          }
+        } else {
+          postCalibQuietFrames = 0;
+        }
+        return;
+      }
+
+      // If user explicitly taught a beep frequency and no key is currently held, check beep FIRST
+      // so an in-band learned beep (180..1080 Hz) is not hijacked as a red piano key!
+      if (
+        learnedBeepHzRef.current !== null &&
+        !isCalibratingRef.current &&
+        !isCalibratingVolMaxRef.current &&
+        stableMidi === null &&
+        stableChordSet.size === 0 &&
+        framesSinceNoteEnd >= 6
+      ) {
+        const learnedBeep = audioEngine.analyzeVolumeBeep(learnedBeepHzRef.current, octaveShift);
+        if (learnedBeep.detected && learnedBeep.matchedLearned) {
+          setRmsLevelPct(Math.max(0, Math.min(100, ((learnedBeep.rmsDb + 60) / 60) * 100)));
+          pendingMidi = null;
+          pendingCount = 0;
+          chordOnCount.clear();
+          feedBeepCandidate(learnedBeep);
+          return;
+        }
+      }
+
+      if (effectivePolyphonicMode && !isCalibratingRef.current && !isCalibratingVolMaxRef.current) {
         const chord = audioEngine.analyzeLiveChord(octaveShift, tuningCents, 4);
         const rawDb = chord.rawRmsDb ?? chord.rmsDb;
         const pct = Math.max(0, Math.min(100, ((rawDb + 60) / 60) * 100));
@@ -458,6 +542,7 @@ export function App() {
           noteOnsetPeakDb = rawDb;
           framesSinceNoteEnd = 0;
           beepBurstFrames = 0;
+          beepSuppressed = false;
         }
         if (stableChordSet.size > 0) {
           framesSinceNoteEnd = 0;
@@ -474,24 +559,10 @@ export function App() {
             finalizeNoteVolume(noteOnsetPeakDb);
             noteOnsetFramesLeft = 0;
           }
-          // Check for Casio SA-11 VOLUME button confirmation beep when idle
-          if (framesSinceNoteEnd >= 6) {
-            const beep = audioEngine.analyzeVolumeBeep(learnedBeepHzRef.current);
-            const isShortNonKeyClick =
-              !beep.detected &&
-              rawDb > Math.max(audioEngine.getNoiseFloorDb() + 9, -48);
-            if (beep.detected || isShortNonKeyClick) {
-              beepBurstFrames += 1;
-              beepPeakDb = Math.max(beepPeakDb, beep.detected ? beep.rmsDb : rawDb);
-              if (beep.freqHz) beepMatchedFreq = beep.freqHz;
-              if (beepBurstFrames > 12) {
-                beepBurstFrames = 0;
-                beepPeakDb = -96;
-                beepMatchedFreq = null;
-              }
-            } else if (beepBurstFrames > 0) {
-              finalizeBeepBurst();
-            }
+          // Check for Casio SA-11 VOLUME button confirmation beep ONLY when truly idle (no pending chord attack!)
+          if (framesSinceNoteEnd >= 6 && chordOnCount.size === 0) {
+            const beep = audioEngine.analyzeVolumeBeep(learnedBeepHzRef.current, octaveShift);
+            feedBeepCandidate(beep);
           }
         }
 
@@ -515,28 +586,51 @@ export function App() {
         return;
       }
 
-      const reading = audioEngine.analyzeLivePitch(octaveShift, tuningCents, isCalibrating);
+      const reading = audioEngine.analyzeLivePitch(octaveShift, tuningCents, isCalibratingRef.current);
       const rawDb = reading.rawRmsDb ?? reading.rmsDb;
       const pct = Math.max(0, Math.min(100, ((rawDb + 60) / 60) * 100));
       setRmsLevelPct(pct);
 
-      // 1-Click "Max Ses (5/5)" Reference Calibration
-      if (isCalibratingVolMax) {
+      // 1-Click "Max Ses (5/5)" Reference Calibration (samples peak across 5 onset frames = ~100ms!)
+      if (isCalibratingVolMaxRef.current) {
         if (reading.key && rawDb > -38) {
-          const locked = Number(Math.max(-32, Math.min(-4, rawDb)).toFixed(1));
+          maxVolCalibFrames += 1;
+          maxVolCalibPeakDb = Math.max(maxVolCalibPeakDb, rawDb);
+          if (maxVolCalibFrames >= 5) {
+            const locked = Number(Math.max(-32, Math.min(-4, maxVolCalibPeakDb)).toFixed(1));
+            setVolRefMaxDb(locked);
+            volRefMaxDbRef.current = locked;
+            lastNotePeakDbRef.current = locked;
+            lastVolLevelRef.current = 5;
+            setPhysicalVolEstimate(estimateSa11VolumeLevel(locked, locked));
+            maxVolCalibFrames = 0;
+            maxVolCalibPeakDb = -96;
+            isCalibratingVolMaxRef.current = false;
+            setIsCalibratingVolMax(false);
+            waitForSilenceAfterCalib = true;
+            postCalibQuietFrames = 0;
+            triggerVolFeedback('up', `Max Referans: ${locked} dB (5/5)`);
+          }
+        } else if (maxVolCalibFrames >= 2) {
+          const locked = Number(Math.max(-32, Math.min(-4, maxVolCalibPeakDb)).toFixed(1));
           setVolRefMaxDb(locked);
           volRefMaxDbRef.current = locked;
           lastNotePeakDbRef.current = locked;
           lastVolLevelRef.current = 5;
           setPhysicalVolEstimate(estimateSa11VolumeLevel(locked, locked));
+          maxVolCalibFrames = 0;
+          maxVolCalibPeakDb = -96;
+          isCalibratingVolMaxRef.current = false;
           setIsCalibratingVolMax(false);
+          waitForSilenceAfterCalib = true;
+          postCalibQuietFrames = 0;
           triggerVolFeedback('up', `Max Referans: ${locked} dB (5/5)`);
         }
         return;
       }
 
       // Stable 10-frame median calibration: user holds leftmost white key (F) for ~0.5s
-      if (isCalibrating) {
+      if (isCalibratingRef.current) {
         if (reading.freqHz && reading.confidence >= 0.85) {
           const buf = calibSamplesRef.current;
           if (buf.length > 0 && Math.abs(reading.freqHz - buf[buf.length - 1]) / buf[buf.length - 1] > 0.04) {
@@ -558,9 +652,12 @@ export function App() {
 
             setOctaveShift(oct);
             setTuningCents(centsOffset);
+            isCalibratingRef.current = false;
             setIsCalibrating(false);
             setCalibrationProgress(0);
             calibSamplesRef.current = [];
+            waitForSilenceAfterCalib = true;
+            postCalibQuietFrames = 0;
             setDetectedMidi(53);
             setDetectedNoteLabel(`Kalibre: F${3 + oct}`);
             setDetectedFreqHz(medianFreq);
@@ -576,6 +673,7 @@ export function App() {
         if (m === stableMidi) {
           framesSinceNoteEnd = 0;
           beepBurstFrames = 0;
+          beepSuppressed = false;
           pendingMidi = null;
           pendingCount = 0;
           setDetectedFreqHz(reading.freqHz);
@@ -594,6 +692,7 @@ export function App() {
             stableMidi = m;
             framesSinceNoteEnd = 0;
             beepBurstFrames = 0;
+            beepSuppressed = false;
             pendingMidi = null;
             pendingCount = 0;
             noteOnsetFramesLeft = 5;
@@ -626,23 +725,8 @@ export function App() {
           framesSinceNoteEnd += 1;
           // Detect Casio SA-11 VOLUME button confirmation beep when no musical key is held!
           if (framesSinceNoteEnd >= 6) {
-            const beep = audioEngine.analyzeVolumeBeep(learnedBeepHzRef.current);
-            const isShortNonKeyClick =
-              !beep.detected &&
-              rawDb > Math.max(audioEngine.getNoiseFloorDb() + 9, -48);
-            if (beep.detected || isShortNonKeyClick) {
-              beepBurstFrames += 1;
-              beepPeakDb = Math.max(beepPeakDb, beep.detected ? beep.rmsDb : rawDb);
-              if (beep.freqHz) beepMatchedFreq = beep.freqHz;
-              // Guard against sustained non-key hum (>220ms is not a confirmation beep)
-              if (beepBurstFrames > 12) {
-                beepBurstFrames = 0;
-                beepPeakDb = -96;
-                beepMatchedFreq = null;
-              }
-            } else if (beepBurstFrames > 0) {
-              finalizeBeepBurst();
-            }
+            const beep = audioEngine.analyzeVolumeBeep(learnedBeepHzRef.current, octaveShift);
+            feedBeepCandidate(beep);
           }
         }
       }
@@ -653,7 +737,7 @@ export function App() {
       setDetectedMidi(null);
       setDetectedChordMidis([]);
     };
-  }, [isLineInConnected, octaveShift, tuningCents, isCalibrating, isLearningBeep, isCalibratingVolMax, effectivePolyphonicMode]);
+  }, [isLineInConnected, octaveShift, tuningCents, effectivePolyphonicMode]);
 
   // User-played notes ONLY (real SA-11 + mouse/PC clicks) — preview playback must NOT auto-complete lessons!
   const userPlayedMidis = useMemo(() => {
@@ -760,16 +844,30 @@ export function App() {
     };
   }, []);
 
-  const handleConnectLineIn = async () => {
+  const handleConnectLineIn = async (overrideDeviceId?: string) => {
     try {
-      await audioEngine.connectLineIn(selectedDeviceId || undefined);
+      const targetId = overrideDeviceId !== undefined ? overrideDeviceId : selectedDeviceId;
+      await audioEngine.connectLineIn(targetId || undefined);
       if (audioEngine.isConnected()) {
         setIsLineInConnected(true);
-        await refreshDevices();
+        const list = await audioEngine.listInputDevices();
+        setDevices(list);
+        const activeId = audioEngine.getActiveInputDeviceId();
+        const lineIn = list.find((d) => /line|hat/i.test(d.label));
+        // If user connected before permission revealed labels and OS default wasn't Line-In, switch to real Line-In automatically!
+        if (!targetId && lineIn && activeId && lineIn.deviceId !== activeId) {
+          setSelectedDeviceId(lineIn.deviceId);
+          await audioEngine.connectLineIn(lineIn.deviceId);
+        } else if (activeId) {
+          setSelectedDeviceId(activeId);
+        } else if (lineIn && !selectedDeviceId) {
+          setSelectedDeviceId(lineIn.deviceId);
+        }
       } else {
         setIsLineInConnected(false);
       }
     } catch (e) {
+      setIsLineInConnected(false);
       alert('Line-In ses girişine erişilemedi. Tarayıcı mikrofon/ses iznini onaylayın.\n' + String(e));
     }
   };
@@ -1152,7 +1250,12 @@ export function App() {
               devices={devices}
               selectedDeviceId={selectedDeviceId}
               isLineInConnected={isLineInConnected}
-              onSelectDevice={setSelectedDeviceId}
+              onSelectDevice={(id) => {
+                setSelectedDeviceId(id);
+                if (isLineInConnected) {
+                  void handleConnectLineIn(id);
+                }
+              }}
               onRefreshDevices={() => void refreshDevices()}
               onConnect={() => void handleConnectLineIn()}
               onDisconnect={handleDisconnectLineIn}

@@ -341,14 +341,19 @@ export const GrandStaffSVG: React.FC<GrandStaffSVGProps> = ({
   const cols = Math.max(trebleMidis.length, bassMidis.length);
   const lineGap = 11;
   const halfStep = lineGap / 2;
-  const trebleTopY = 34;
-  const bassTopY = 126;
+  const maxTrebleDiatonic =
+    trebleMidis.length > 0
+      ? Math.max(10, ...trebleMidis.map((m) => midiToStaffPosition(m).diatonic))
+      : 10;
+  const extraTop = Math.max(0, (maxTrebleDiatonic - 10) * halfStep);
+  const trebleTopY = 36 + extraTop;
+  const bassTopY = trebleTopY + 92;
   const yTreble = (d: number) => trebleTopY + (10 - d) * halfStep;
   const yBass = (d: number) => bassTopY + (-2 - d) * halfStep;
   const noteSpacing = 54;
   const startX = 88;
   const svgW = Math.max(540, startX + cols * noteSpacing + 30);
-  const svgH = 210;
+  const svgH = Math.ceil(bassTopY + 84);
 
   const trebleLines = [2, 4, 6, 8, 10];
   const bassLines = [-10, -8, -6, -4, -2];

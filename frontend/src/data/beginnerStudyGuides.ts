@@ -1154,7 +1154,7 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
     sa11Tip:
       'Aşama 1–5 (ilk 24 adım) tamamlandı! Şimdi Aşama 6–7 (Adım 25–36) ile ileri ritim, akor çevrimleri, 7’li akorlar, pentatonik/blues, kilise modları, PLR matematiği ve Beyer/Hanon tekniklerine geçerek tüm 4 kitabı eksiksiz bitirebilirsin.',
     recommendedBookId: 'mount-fundamentals',
-    bookChapterHint: 'Chapter 22 & Part IV · Phrases, Cadences & Musical Form',
+    bookChapterHint: 'Chapter 22 & Part IV · Phrases, Cadences & Musical Form (s. 270)',
     conceptCheck: [
       {
         q: 'Bir notanın üstünde veya altında küçük bir nokta varsa (Staccato) o nota nasıl çalınır?',
@@ -1259,7 +1259,7 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
     sa11Tip:
       'Casio SA-11’in 32 tuşluk kompakt alanında çevrimler süper güçtür; elini klavyenin ortasında tutup 01 (Elec Piano) veya 30 (Strings) tonuyla çok zengin eşlikler çalabilirsin.',
     recommendedBookId: 'mount-fundamentals',
-    bookChapterHint: 'Chapter 13 & 20 · Triad Inversions & Voice Leading',
+    bookChapterHint: 'Chapter 13 & 20 · Triad Inversions & Voice Leading (s. 142)',
     conceptCheck: [
       {
         q: 'Do Majör akoru (Do–Mi–Sol) en altta Mi notası olacak şekilde (Mi–Sol–Do) basılırsa ne ad verilir?',
@@ -1309,7 +1309,7 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
     sa11Tip:
       'SA-11’de 01 (Elec Piano) veya 36 (Jazz Guitar) tonunu seçip C → G → Am → F akorlarını kendi seçtiğin bir ritimle çalarak ilk şarkı eşliğini hemen üretebilirsin!',
     recommendedBookId: 'mount-fundamentals',
-    bookChapterHint: 'Chapter 15 & 19 · Diatonic Chords & Roman Numerals',
+    bookChapterHint: 'Chapter 15 & 19 · Diatonic Chords & Roman Numerals (s. 176)',
     conceptCheck: [
       {
         q: 'Herhangi bir Majör gamda hangi dereceler doğal olarak MAJÖR akordur?',
@@ -1355,7 +1355,7 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
     sa11Tip:
       'SA-11’de 01 (Elec Piano) veya 80 (Vibraphone) tonunu seçip Cmaj7 ve Cm7 akorlarını yavaşça bastığında anında profesyonel bir lo-fi / caz ambiyansı duyarsın!',
     recommendedBookId: 'mount-fundamentals',
-    bookChapterHint: 'Chapter 18 · Seventh Chords (Quality & Function)',
+    bookChapterHint: 'Chapter 18 · Seventh Chords — Quality & Function (s. 210)',
     conceptCheck: [
       {
         q: 'Cmaj7 (Do–Mi–Sol–Si) ile C7 (Do–Mi–Sol–Si♭) arasındaki tek nota farkı nedir?',
@@ -1405,7 +1405,7 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
     sa11Tip:
       'SA-11’de 04 (Jazz Organ) veya 35 (Elec Guitar) tonunu seç, Music Maker’da bir ritim aç ve La Blues gamının 6 tuşuyla kendi ilk canlı solonu at!',
     recommendedBookId: 'mount-fundamentals',
-    bookChapterHint: 'Chapter 16 · Pentatonic & Blues Scales',
+    bookChapterHint: 'Chapter 16 · Pentatonic & Blues Scales (s. 192)',
     conceptCheck: [
       {
         q: 'Do Majör gamından hangi 2 nota çıkarıldığında 5 notalık Do Majör Pentatonik elde edilir?',
@@ -1451,7 +1451,7 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
     sa11Tip:
       'SA-11’de 23 (Flute) veya 45 (Sitar) tonuyla Phrygian (Mi–Fa–Sol–La–Si) çal, sonra 61 (Fantasy) veya 30 (Strings) tonuyla Lydian (Fa–Sol–La–Si–Do) çal — fark inanılmazdır!',
     recommendedBookId: 'mount-fundamentals',
-    bookChapterHint: 'Chapter 16 · Diatonic Modes (Ionian – Locrian)',
+    bookChapterHint: 'Chapter 16 · Diatonic Modes: Ionian – Locrian (s. 198)',
     conceptCheck: [
       {
         q: 'Sadece beyaz tuşlarla Mi’den Mi’ye çalınan ve Mi–Fa yarım adımıyla Flamenko/Kürdi rengi veren mod hangisidir?',
@@ -1498,7 +1498,7 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
     sa11Tip:
       'Aşağıdaki "Akor (Aynı Anda Bas)" modunda 3 kadansı (G7→C, F→C, G→Am) 00 (Piano) veya 06 (Pipe Organ) tonuyla art arda çalıp farklarını kulak hafızana kaydet!',
     recommendedBookId: 'mount-fundamentals',
-    bookChapterHint: 'Chapter 22 & 24 · Cadences, Periods & Phrases',
+    bookChapterHint: 'Chapter 22 & 24 · Cadences, Periods & Phrases (s. 272)',
     conceptCheck: [
       {
         q: 'Do Majör bir parçada G (V) akorundan sonra beklenen C (I) yerine Am (vi) akoruna gidilmesine ne ad verilir?',
@@ -1544,7 +1544,7 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
     sa11Tip:
       'SA-11’de 30 (Strings) veya 00 (Piano) tonuyla F → Fm → C geçişini yavaşça basıp tut — o "sinema finali" hissini anında tanıyacaksın!',
     recommendedBookId: 'mount-fundamentals',
-    bookChapterHint: 'Chapter 26–28 · Secondary Dominants, Mode Mixture & Modulation',
+    bookChapterHint: 'Chapter 26–28 · Secondary Dominants, Mode Mixture & Modulation (s. 350)',
     conceptCheck: [
       {
         q: 'Do Majör tonunda Sol (V) akoruna güçlü şekilde çekilen İkincil Dominant (V/V) akoru hangisidir?',
@@ -1590,7 +1590,7 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
     sa11Tip:
       'SA-11’de 06 (Pipe Organ) veya 00 (Piano) ile Csus4 → C → Gsus4 → G çaldığında anında kilise koralı ve modern piyano baladı havasını yakalarsın!',
     recommendedBookId: 'mount-fundamentals',
-    bookChapterHint: 'Chapter 21 & 23 · Non-Chord Tones, Suspensions & Counterpoint',
+    bookChapterHint: 'Chapter 21 & 23 · Non-Chord Tones, Suspensions & Counterpoint (s. 255)',
     conceptCheck: [
       {
         q: 'Csus4 (Do–Fa–Sol) akoru klasik 4–3 süspansiyonuyla C Majör’e çözülürken hangi nota hareket eder?',
@@ -1629,12 +1629,12 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
     howToStudy: [
       'C (Do4–Mi4–Sol4) bas; sadece orta parmağını Mi♭4’e kaydırarak P(C)=Cm değişimini duy.',
       'Tekrar C’ye dön; sadece Sol4’ü La3/La4’e taşıyarak R(C)=Am, sonra C’den Do4’ü Si3’e indirerek L(C)=Em’nin büyüleyici geçişini dinle.',
-      'Aşağıdaki "Akor (Aynı Anda Bas)" pratiğinde C → Cm → Am → Em → C zincirini uygula ve kütüphanedeki Thomas Fiore PDF’ine göz at!',
+      'Aşağıdaki "Akor (Aynı Anda Bas)" pratiğinde C merkezinden tek parmaklı C → P(Cm) → C → R(Am) → C → L(Em) → C dönüşümlerini uygula ve Meraklısına panelindeki ℤ₁₂ saatinde canlı dene!',
     ],
     commonMistake:
       'Grup teorisi adını görünce bunun sadece kağıt üstü matematik olduğunu sanmak. Oysa P, L, R klavyede fiziksel olarak mümkün olan en kolay (tek parmaklı!) akor hareketleridir.',
     sa11Tip:
-      'SA-11’de 30 (Strings) veya 31 (Warm Strings) tonunu açıp C → Em (L) → C → Cm (P) → Am (R) zincirini yavaşça çal — anında epik bir film sahnesi duyacaksın!',
+      'SA-11’de 30 (Strings) veya 31 (Warm Strings) tonunu açıp C → L(Em) → R(G) → P(Gm) veya C → P(Cm) → C → R(Am) → C → L(Em) geçişlerini yavaşça çal — anında epik bir film sahnesi duyacaksın!',
     recommendedBookId: 'fiore-math-music',
     bookChapterHint: 'Sections 1–4 · Z₁₂, Transposition/Inversion & PLR Group (s. 1–28)',
     conceptCheck: [

@@ -510,8 +510,15 @@ export const AUDIO_ENGINE_TEST_CASES: UnitTestCase[] = [
       // 3) Normal Casio SA-11 musical keys (F3, C4, A4, C6 with harmonics) must NOT trigger high-band beep
       for (const keyMidi of [53, 60, 69, 84]) {
         const buf = synthSingleNote(midiToFreq(keyMidi), [1.0, 0.55, 0.3, 0.12]);
-        const res = detectVolumeBeep(buf, SAMPLE_RATE, -62, null);
+        const res = detectVolumeBeep(buf, SAMPLE_RATE, -62, null, 0);
         assert(!res.detected, `Normal musical key MIDI ${keyMidi} must NOT falsely trigger detectVolumeBeep (got ${res.freqHz} Hz)`);
+      }
+
+      // 3b) When octaveShift = +1 (F4–C7), high musical keys (e.g. F6=1396 Hz, C7=2093 Hz) must NOT trigger high-band beep!
+      for (const highHz of [1396.9, 1760.0, 2093.0]) {
+        const buf = synthSingleNote(highHz, [1.0, 0.45, 0.2]);
+        const res = detectVolumeBeep(buf, SAMPLE_RATE, -62, null, 1);
+        assert(!res.detected, `octaveShift=+1 musical note ${highHz} Hz must NOT falsely trigger high-band beep (got ${res.freqHz} Hz)`);
       }
 
       // 4) White noise and silence must NOT trigger beep or dominant tone

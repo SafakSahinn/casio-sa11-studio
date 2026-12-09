@@ -489,7 +489,8 @@ export function detectVolumeBeep(
   buffer: Float32Array,
   sampleRate: number,
   noiseFloorDb = -60,
-  learnedBeepHz: number | null = null
+  learnedBeepHz: number | null = null,
+  octaveShift = 0
 ): VolumeBeepReading {
   const len = Math.min(buffer.length, 1024);
   if (len < 128 || !Number.isFinite(sampleRate) || sampleRate <= 0) {
@@ -539,18 +540,26 @@ export function detectVolumeBeep(
     }
   }
 
-  // Path 2: Automatic high-band confirmation beep (1150–4400 Hz, cleanly above C6 = 1046.5 Hz)
+  // Path 2: Automatic high-band confirmation beep (cleanly above highest SA-11 key at current octaveShift)
+  const pitchScale = Math.pow(2, octaveShift);
+  const keyBandMin = Math.max(80, Math.round(175 * pitchScale));
+  const keyBandMaxHz = Math.min(sampleRate * 0.40, Math.round(1060 * pitchScale));
+  const keyBandStep = Math.max(30, Math.round((keyBandMaxHz - keyBandMin) / 16));
   let keyBandMax = 0;
-  for (let f = 175; f <= 1060; f += 58) {
+  for (let f = keyBandMin; f <= keyBandMaxHz; f += keyBandStep) {
     const m = goertzelMag(xw, f, sampleRate);
     if (m > keyBandMax) keyBandMax = m;
   }
 
+  const highBandStart = Math.max(1150, keyBandMaxHz + 90);
   const maxHighHz = Math.min(4400, sampleRate * 0.42);
+  if (highBandStart >= maxHighHz - 100) {
+    return { detected: false, freqHz: null, rmsDb, confidence: 0, matchedLearned: false };
+  }
   const highMags: number[] = [];
   let bestHighF = 0;
   let bestHighMag = 0;
-  for (let f = 1150; f <= maxHighHz; f += 65) {
+  for (let f = highBandStart; f <= maxHighHz; f += 65) {
     const m = goertzelMag(xw, f, sampleRate);
     highMags.push(m);
     if (m > bestHighMag) {
@@ -569,7 +578,7 @@ export function detectVolumeBeep(
   if (bestHighMag > keyBandMax * 1.55 && tonalRatio >= 4.0 && prominence >= 0.22) {
     let refinedF = bestHighF;
     let refinedMag = bestHighMag;
-    for (let f = Math.max(1130, bestHighF - 60); f <= Math.min(maxHighHz, bestHighF + 60); f += 10) {
+    for (let f = Math.max(highBandStart - 20, bestHighF - 60); f <= Math.min(maxHighHz, bestHighF + 60); f += 10) {
       const m = goertzelMag(xw, f, sampleRate);
       if (m > refinedMag) {
         refinedMag = m;
@@ -670,6 +679,11 @@ export class SA11AudioEngine {
 
   public isConnected(): boolean {
     return this.stream !== null;
+  }
+
+  public getActiveInputDeviceId(): string | null {
+    const track = this.stream?.getAudioTracks()[0];
+    return track?.getSettings?.().deviceId ?? null;
   }
 
   public async listInputDevices(): Promise<MediaDeviceInfo[]> {
@@ -784,6 +798,10 @@ export class SA11AudioEngine {
 
     this.filterConfig = { ...this.filterConfig, ...partial };
 
+    if (this.filterConfig.autoGainEnabled === false) {
+      this.currentAgcGain = 1.0;
+    }
+
     if (!this.sourceNode) return;
 
     if (needsRebuild) {
@@ -793,7 +811,6 @@ export class SA11AudioEngine {
       const target = this.filterConfig.monitorOutput ? this.filterConfig.monitorGain : 0.0;
       this.monitorGain.gain.setTargetAtTime(target, this.ctx.currentTime, 0.015);
       if (this.agcGainNode && this.filterConfig.autoGainEnabled === false) {
-        this.currentAgcGain = 1.0;
         this.agcGainNode.gain.setTargetAtTime(1.0, this.ctx.currentTime, 0.04);
       }
     }
@@ -868,9 +885,14 @@ export class SA11AudioEngine {
     this.filterNodes.push(silentGain);
 
     // Optional live monitoring (crisp full-range sound + smooth AGC compensation when enabled!)
-    this.monitorGain.gain.value = this.filterConfig.monitorOutput ? this.filterConfig.monitorGain : 0.0;
+    const now = this.ctx.currentTime;
+    const monVal = this.filterConfig.monitorOutput ? this.filterConfig.monitorGain : 0.0;
+    this.monitorGain.gain.cancelScheduledValues(now);
+    this.monitorGain.gain.setValueAtTime(monVal, now);
     if (this.agcGainNode) {
-      this.agcGainNode.gain.value = this.filterConfig.autoGainEnabled ? this.currentAgcGain : 1.0;
+      const agcVal = this.filterConfig.autoGainEnabled ? this.currentAgcGain : 1.0;
+      this.agcGainNode.gain.cancelScheduledValues(now);
+      this.agcGainNode.gain.setValueAtTime(agcVal, now);
       audioTail.connect(this.agcGainNode);
       this.agcGainNode.connect(this.monitorGain);
     } else {
@@ -878,6 +900,8 @@ export class SA11AudioEngine {
     }
     this.monitorGain.connect(this.ctx.destination);
   }
+
+  private agcSilentFrames = 0;
 
   private readRawRmsDb(): number {
     if (!this.rawAnalyser) return -96;
@@ -896,10 +920,28 @@ export class SA11AudioEngine {
     return 20 * Math.log10(Math.max(rms, 1e-5));
   }
 
-  private updateNoiseFloorAndAgc(rawRmsDb: number, hasActiveSignal: boolean): void {
+  // Update AGC ONLY from verified note-onset peaks (never chasing piano decay tails!)
+  public applyOnsetAgc(onsetPeakDb: number): void {
+    if (!this.agcGainNode || !this.ctx || !this.filterConfig.autoGainEnabled) return;
+    if (!Number.isFinite(onsetPeakDb) || onsetPeakDb <= this.noiseFloorDb + 6) return;
+    const targetDb = -16;
+    const neededGain = Math.pow(10, (targetDb - onsetPeakDb) / 20);
+    // Cap boost safely at +10.5 dB (3.35x) so Line-In hiss stays clean
+    const clamped = Math.max(0.65, Math.min(3.35, neededGain));
+    const tc = clamped < this.currentAgcGain ? 0.03 : 0.14;
+    this.currentAgcGain = this.currentAgcGain * 0.35 + clamped * 0.65;
+    this.agcSilentFrames = 0;
+    this.agcGainNode.gain.setTargetAtTime(this.currentAgcGain, this.ctx.currentTime, tc);
+  }
+
+  private updateNoiseFloorAndIdleAgc(rawRmsDb: number, hasActiveSignal: boolean): void {
+    // Track ambient Line-In noise floor ONLY during quiet non-burst frames (prevents quiet beeps from raising floor!)
     if (!hasActiveSignal && rawRmsDb < -42) {
-      const alpha = rawRmsDb < this.noiseFloorDb ? 0.12 : 0.025;
-      this.noiseFloorDb = Math.max(-78, Math.min(-42, this.noiseFloorDb * (1 - alpha) + rawRmsDb * alpha));
+      if (rawRmsDb < this.noiseFloorDb) {
+        this.noiseFloorDb = Math.max(-78, this.noiseFloorDb * 0.88 + rawRmsDb * 0.12);
+      } else if (rawRmsDb < this.noiseFloorDb + 6) {
+        this.noiseFloorDb = Math.min(-42, this.noiseFloorDb * 0.98 + rawRmsDb * 0.02);
+      }
     }
     if (!this.agcGainNode || !this.ctx) return;
     if (!this.filterConfig.autoGainEnabled) {
@@ -909,13 +951,20 @@ export class SA11AudioEngine {
       }
       return;
     }
-    if (hasActiveSignal && rawRmsDb > this.noiseFloorDb + 6) {
-      const targetDb = -16;
-      const neededGain = Math.pow(10, (targetDb - rawRmsDb) / 20);
-      const clamped = Math.max(0.65, Math.min(5.0, neededGain));
-      const tc = clamped < this.currentAgcGain ? 0.035 : 0.12;
-      this.currentAgcGain = clamped;
-      this.agcGainNode.gain.setTargetAtTime(clamped, this.ctx.currentTime, tc);
+    if (hasActiveSignal) {
+      this.agcSilentFrames = 0;
+      // Fast protective pull-down if a sudden loud burst arrives while AGC is boosted
+      if (rawRmsDb > -8 && this.currentAgcGain > 1.05) {
+        this.currentAgcGain = 1.0;
+        this.agcGainNode.gain.setTargetAtTime(1.0, this.ctx.currentTime, 0.02);
+      }
+    } else {
+      this.agcSilentFrames += 1;
+      // After ~2s of silence (100 frames at 50 Hz), gently relax boosted gain back toward 1.0 so idle hiss stays quiet
+      if (this.agcSilentFrames > 100 && this.currentAgcGain > 1.05) {
+        this.currentAgcGain = 1.0 + (this.currentAgcGain - 1.0) * 0.96;
+        this.agcGainNode.gain.setTargetAtTime(this.currentAgcGain, this.ctx.currentTime, 0.2);
+      }
     }
   }
 
@@ -934,12 +983,12 @@ export class SA11AudioEngine {
     return Number((20 * Math.log10(Math.max(this.currentAgcGain, 0.1))).toFixed(1));
   }
 
-  public analyzeVolumeBeep(learnedBeepHz: number | null = null): VolumeBeepReading {
+  public analyzeVolumeBeep(learnedBeepHz: number | null = null, octaveShift = 0): VolumeBeepReading {
     if (!this.rawAnalyser || !this.ctx) {
       return { detected: false, freqHz: null, rmsDb: -96, confidence: 0, matchedLearned: false };
     }
     this.rawAnalyser.getFloatTimeDomainData(this.rawTimeBuf);
-    return detectVolumeBeep(this.rawTimeBuf, this.ctx.sampleRate, this.noiseFloorDb, learnedBeepHz);
+    return detectVolumeBeep(this.rawTimeBuf, this.ctx.sampleRate, this.noiseFloorDb, learnedBeepHz, octaveShift);
   }
 
   public measureBeepCandidateHz(): { freqHz: number | null; rmsDb: number } {
@@ -968,7 +1017,7 @@ export class SA11AudioEngine {
 
     const effectiveGate = this.getEffectiveGateDb();
     if (rmsDb < effectiveGate) {
-      this.updateNoiseFloorAndAgc(rawRmsDb, false);
+      this.updateNoiseFloorAndIdleAgc(rawRmsDb, false);
       return { freqHz: null, key: null, cents: null, rmsDb, rawRmsDb, confidence: 0 };
     }
 
@@ -995,7 +1044,7 @@ export class SA11AudioEngine {
       octaveShift,
       tuningCents
     );
-    this.updateNoiseFloorAndAgc(rawRmsDb, Boolean(key));
+    this.updateNoiseFloorAndIdleAgc(rawRmsDb, Boolean(key));
     return {
       freqHz,
       key,
@@ -1023,7 +1072,7 @@ export class SA11AudioEngine {
 
     const effectiveGate = this.getEffectiveGateDb();
     if (rmsDb < effectiveGate) {
-      this.updateNoiseFloorAndAgc(rawRmsDb, false);
+      this.updateNoiseFloorAndIdleAgc(rawRmsDb, false);
       return { keys: [], midis: [], rmsDb, rawRmsDb, confidence: 0 };
     }
 
@@ -1034,7 +1083,7 @@ export class SA11AudioEngine {
       tuningCents,
       maxNotes
     );
-    this.updateNoiseFloorAndAgc(rawRmsDb, midis.length > 0);
+    this.updateNoiseFloorAndIdleAgc(rawRmsDb, midis.length > 0);
     return { keys, midis, rmsDb, rawRmsDb, confidence };
   }
 

@@ -22,6 +22,9 @@ export default defineConfig({
           if (normId.includes('/node_modules/lucide-react/')) {
             return 'icons-vendor';
           }
+          if (normId.includes('/src/data/')) {
+            return 'curriculum-data';
+          }
         },
       },
     },

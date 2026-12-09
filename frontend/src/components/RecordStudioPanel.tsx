@@ -897,7 +897,7 @@ export const RecordStudioPanel: React.FC<RecordStudioPanelProps> = ({
 
           {/* Live Bode Magnitude Plot + Active Biquad / SOS Stage Breakdown */}
           {designPreview && (
-            <div className="grid-2" style={{ gap: 16, alignItems: 'start', gridTemplateColumns: 'minmax(0, 1.5fr) minmax(0, 1fr)' }}>
+            <div className="grid-study-split" style={{ gap: 16, alignItems: 'start' }}>
               <div style={{ background: '#ffffff', borderRadius: 10, padding: 14, border: '1px solid var(--border)', minWidth: 0 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, flexWrap: 'wrap', gap: 6 }}>
                   <span style={{ fontWeight: 750, fontSize: 13, color: 'var(--text-h)' }}>

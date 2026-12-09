@@ -168,6 +168,18 @@ export const MusicMakerPanel: React.FC<MusicMakerPanelProps> = ({
       const totalSec = stepSec * 16 * loops + 0.6;
       const offline = new OfflineAudioContext(1, Math.ceil(sr * totalSec), sr);
 
+      // Master bus headroom + soft limiter so simultaneous 5-track steps never hard-clip!
+      const masterGain = offline.createGain();
+      masterGain.gain.value = 0.72;
+      const masterComp = offline.createDynamicsCompressor();
+      masterComp.threshold.value = -6;
+      masterComp.knee.value = 12;
+      masterComp.ratio.value = 6;
+      masterComp.attack.value = 0.003;
+      masterComp.release.value = 0.12;
+      masterGain.connect(masterComp);
+      masterComp.connect(offline.destination);
+
       const nBuf = offline.createBuffer(1, Math.floor(sr * 0.2), sr);
       const nData = nBuf.getChannelData(0);
       for (let i = 0; i < nData.length; i++) nData[i] = Math.random() * 2 - 1;
@@ -186,7 +198,7 @@ export const MusicMakerPanel: React.FC<MusicMakerPanelProps> = ({
             g.gain.setValueAtTime(0.45, t0);
             g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.18);
             o.connect(g);
-            g.connect(offline.destination);
+            g.connect(masterGain);
             o.start(t0);
             o.stop(t0 + 0.2);
           }
@@ -201,7 +213,7 @@ export const MusicMakerPanel: React.FC<MusicMakerPanelProps> = ({
             g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.12);
             src.connect(bp);
             bp.connect(g);
-            g.connect(offline.destination);
+            g.connect(masterGain);
             src.start(t0);
             src.stop(t0 + 0.13);
           }
@@ -216,7 +228,7 @@ export const MusicMakerPanel: React.FC<MusicMakerPanelProps> = ({
             g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.12);
             src.connect(bp);
             bp.connect(g);
-            g.connect(offline.destination);
+            g.connect(masterGain);
             src.start(t0);
             src.stop(t0 + 0.13);
           }
@@ -231,7 +243,7 @@ export const MusicMakerPanel: React.FC<MusicMakerPanelProps> = ({
             g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.045);
             src.connect(hp);
             hp.connect(g);
-            g.connect(offline.destination);
+            g.connect(masterGain);
             src.start(t0);
             src.stop(t0 + 0.05);
           }
@@ -264,7 +276,7 @@ export const MusicMakerPanel: React.FC<MusicMakerPanelProps> = ({
             o2.connect(g2);
             g2.connect(lp);
             lp.connect(g);
-            g.connect(offline.destination);
+            g.connect(masterGain);
             o1.start(t0);
             o2.start(t0);
             o1.stop(t0 + dur + 0.1);
