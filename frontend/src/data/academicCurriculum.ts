@@ -135,8 +135,10 @@ export interface ReadingLesson {
   rules: string[];
   drillTitle: string;
   midis: number[];
-  durations?: Array<4 | 2 | 1 | 0.5>;
+  durations?: Array<4 | 3 | 2 | 1.5 | 1 | 0.5>;
   clef?: 'treble' | 'bass';
+  accidentalStyle?: 'sharp' | 'flat' | 'mixed';
+  timeSignature?: string;
   chordDrills?: ChordDrillItem[];
   rhythmPattern?: RhythmPattern;
   grandStaffDemo?: GrandStaffDemo;
@@ -601,9 +603,10 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
     rules: [
       'Metronomla birlikte önce "Dinle", sonra kendi elinizle süreleri koruyarak çalın.',
     ],
-    drillTitle: 'Birlik → İkilik → Dörtlük → Sekizlik ritim dizisini porteden okuyup çalın:',
+    drillTitle: '4/4 ölçüde Birlik → Noktalı İkilik (3) → Dörtlük → Noktalı Dörtlük (1.5) → Sekizlik ritim dizisini porteden okuyup çalın:',
     midis: [60, 64, 67, 65, 64, 62, 60, 60],
-    durations: [4, 2, 2, 1, 1, 0.5, 0.5, 4],
+    durations: [4, 3, 1, 1.5, 0.5, 2, 1, 1],
+    timeSignature: '4/4',
     rhythmPattern: {
       name: '4/4 Kodály Kalıbı (Ta – Ti-Ti – Ta – Ta)',
       timeSig: '4/4',
@@ -640,12 +643,12 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
     id: 'read-10-quiz',
     phase: 'Aşama 4 · Deşifre & Kulak Sınavı',
     stepNo: 18,
-    title: '18. Final Sınavı: Hızlı Deşifre & Kulak Eğitimi (Solfej)',
-    subtitle: 'Görsel nota okuma + kulaktan göreceli perde (Relative Pitch) testi',
-    badge: 'Final Sınavı',
+    title: '18. Deşifre & Kulak Sınavı Laboratuvarı (Solfej, Aralık & Akor)',
+    subtitle: 'Görsel nota okuma + tek nota, aralık (m2–P8) ve akor rengi kulak sınavı',
+    badge: 'Sınav & Kulak',
     bookRef: 'ABRSM Aural Training & Konservatuvar Solfej Sınavı',
     intro:
-      'Eğitimin final değerlendirmesi: Hem görsel deşifre hızınızı hem de işitsel (kulaktan) nota ayırt etme yeteneğinizi 4 zorluk seviyesinde test edin.',
+      'Temel nota okuma ve kulak reflekslerini 4 canlı sınav modunda test et: Gözle Deşifre (Sol & Fa Anahtarı), Tek Nota Kulak, Aralık Kulak (m2–P8) ve Akor Rengi (Maj/Min/7’li/sus4)!',
     deepTheory: [
       'Gözle Deşifre modu görsel korteks → motor korteks (porte → parmak) yolunu; Kulak Eğitimi modu ise işitsel korteks → motor korteks (frekans → parmak) yolunu güçlendirir. İkisini günde 5’er dakika çalışmak müzikal gelişimi katlar.',
     ],
@@ -798,6 +801,7 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
     ],
     drillTitle: 'Do Majör (C), Do Minör (Cm) ve La Minör (Am) üçlü akorlarını arpejle veya aynı anda 3 tuşa basarak çalışın:',
     midis: [60, 64, 67, 60, 63, 67, 69, 72, 76],
+    accidentalStyle: 'flat',
     chordDrills: [
       { symbol: 'C', name: 'Do Majör', midis: [60, 64, 67], hint: 'Do4 + Mi4 + Sol4 (PC: A + D + G)' },
       { symbol: 'Cm', name: 'Do Minör', midis: [60, 63, 67], hint: 'Do4 + Mi♭4 + Sol4 (PC: A + E + G)' },
@@ -859,36 +863,36 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
     id: 'read-16-expression-form',
     phase: 'Aşama 5 · Eksiksiz Teori: Bas Anahtarı, Minör, Akorlar & Armoni',
     stepNo: 24,
-    title: '24. Müzikal İfade (Dinamik, Artikülasyon) & Şarkı Formu',
-    subtitle: 'Notaları robot gibi değil müzisyen gibi çalmak + şarkıların mimarisi',
-    badge: 'İfade & Form',
-    bookRef: 'Andre Mount — Ch. 22 & Part IV (Phrases, Binary/Ternary & Song Form)',
+    title: '24. Müzikal İfade, Nota Yol İşaretleri (Tie/Slur/Tekrar) & Şarkı Formu',
+    subtitle: 'Dinamikler, artikülasyon, bağlar, tekrar/dolap/Coda işaretleri ve şarkı mimarisi',
+    badge: 'İfade & İşaretler',
+    bookRef: 'Andre Mount — Ch. 22 & Part IV (Articulation, Repeats, D.C./Coda & Song Form)',
     intro:
-      'Artık notaları, ritimleri, gamları ve akorları biliyorsun! Son adım, bunları mekanik bir bilgisayar gibi değil, nefes alan canlı bir müzik gibi çalmayı (İfade) ve büyük şarkıların mimarisini (Form) anlamaktır.',
+      'Artık notaları, ritimleri, gamları ve akorları biliyorsun! Bu adımda bunları robot gibi değil nefes alan bir müzisyen gibi çalmayı (İfade), gerçek piyano notalarındaki tekrar/bağ işaretlerini (Tie, Slur, ||:, D.C./Coda, Fermata) okumayı ve şarkı formunu öğreniyoruz.',
     deepTheory: [
-      'Artikülasyon (Notaları Birbirine Nasıl Bağlarsın?):\n• Legato (Bağlı): Bir tuşu bırakırken diğerine geçerek notaları kesintisiz, şarkı söyler gibi bağlamak.\n• Staccato (Kesik / Noktalı): Nota başının üstünde/altında küçük nokta vardır; tuşa sıcak bir sobaya dokunur gibi kısa ve zıplayarak basıp çekmek.\n• Accent (>): O notayı diğerlerinden biraz daha vurgulu çalmak.',
-      'Dinamikler (Ses Gürlüğü Değişimleri): pp (çok hafif) < p (hafif) < mp < mf < f (güçlü) < ff (çok güçlü). Crescendo (<) giderek güçlenmek, Decrescendo (>) giderek yumuşamak demektir.',
-      'Müzikal Form (Şarkıların Mimari Planı): Şarkılar harflerle etiketlenen bölümlerden oluşur:\n• İkili Form (A–B): İki farklı tema.\n• Üçlü Form (A–B–A): Başlangıç teması → kontrast orta bölüm → tekrar başlangıç temasına dönüş.\n• Pop Şarkı Formu: Giriş (Intro) – Kıta (Verse) – Nakarat (Chorus) – Köprü (Bridge) – Bitiş (Outro).',
+      'Artikülasyon & Bağ Farkı (Tie vs. Slur):\n• Legato / İfade Bağı (Slur): Farklı notaların üstündeki kavisli çizgidir — notaları kesintisiz, şarkı söyler gibi birbirine bağla demektir.\n• Uzatma Bağı (Tie): AYNI notanın iki kez yan yana yazılıp kavisle birleştirilmesidir — 2. notaya tekrar basma, ilk notanın süresini ikincisi kadar uzat!\n• Staccato (Kesik / Noktalı): Nota başının üstünde/altında nokta vardır; kısa ve zıplayarak çal.\n• Fermata (𝄐): Notayı veya es’i müziksel hissinle normal süresinden biraz daha uzun tut.',
+      'Dinamikler & Nota Yol İşaretleri (Repeat / D.C. / D.S. / Coda):\n• Dinamikler: pp < p < mp < mf < f < ff · Crescendo (<) güçlen, Decrescendo (>) yumuşa.\n• Tekrar İşareti (||: … :||) ve 1./2. Dolap: İki noktalı kalın çizgi arasındaki bölümü başa dönüp bir kez daha çal; 2. turda 1. dolabı atlayıp 2. dolaptan devam et!\n• D.C. al Fine (Da Capo): En başa dön ve "Fine" (Son) yazan yerde bitir. D.S. al Coda (Dal Segno): "𝄋" (Segno) işaretine dön, "To Coda"ya gelince "⊕" (Coda) bitiş bölümüne atla!',
+      'Müzikal Form (Şarkıların Mimari Planı): İkili Form (A–B), Üçlü Form (A–B–A), Rondo (A–B–A–C–A) ve Pop Formu (Intro – Kıta/Verse – Nakarat/Chorus – Köprü/Bridge – Outro).',
     ],
     formulaBox: {
-      title: 'Klasik & Modern Form Şemaları',
-      equation: 'Ternary: A – B – A   |   Rondo: A – B – A – C – A   |   Pop: Intro – A (Verse) – B (Chorus) – C (Bridge) – B',
+      title: 'Klasik Formlar & Nota Yol Haritası Sembolleri',
+      equation: 'Tie (Aynı nota: süre ekle) ≠ Slur (Farklı nota: bağlı çal)   |   ||: A :||  ·  D.C. al Fine  ·  D.S. al Coda (⊕)  ·  𝄐',
       explanation:
-        'Tekrar (A) dinleyiciye aşinalık ve güven verir; kontrast (B, C) ise merakı canlı tutar. Tüm büyük eserler tekrar ile yeniliğin dengesidir.',
+        'Gerçek piyano notalarını (ör. Beyer Op. 101) açtığında bu işaretler sayesinde sayfalarca tekrarı tek bakışta takip edebilirsin.',
     },
     rules: [
-      'Legato = Bağlı ve akıcı · Staccato = Kısa, kesik ve zıplak.',
+      'Uzatma Bağı (Tie) = Aynı iki notayı tek uzun ses olarak tut · İfade Bağı (Slur) = Farklı notaları kesintisiz (legato) bağla.',
+      '||: … :|| = Bölümü tekrarla · D.C. al Fine = En başa dön, Fine’da bitir · 𝄐 (Fermata) = Zevkle biraz uzat.',
       'Crescendo (<) = Yavaşça sesini yükselt · Decrescendo (>) = Yavaşça yumuşat.',
-      'Dinlediğin her şarkıyı artık A (kıta) – B (nakarat) – C (köprü) şeklinde analiz edebilirsin!',
     ],
-    drillTitle: 'Üçlü Form (A–B–A) mini melodisini çalın: A (Do–Mi–Sol) → B (Fa–La–Sol–Fa) → A (Do–Mi–Sol–Do):',
+    drillTitle: 'Üçlü Form (A–B–A) mini melodisini önce legato (bağlı), sonra staccato (kesik) çalın:',
     midis: [60, 64, 67, 65, 69, 67, 65, 60, 64, 67, 72],
     kind: 'guided',
     visualCards: [
-      { big: 'Legato', title: 'Bağlı Çalım', sub: 'Kesintisiz, şarkı söyler gibi', midi: 60 },
-      { big: 'Staccato', title: 'Kesik (Noktalı)', sub: 'Kısa, canlı dokunuş', demoAction: 'dur_sl' },
-      { big: 'p → f', title: 'Crescendo (<)', sub: 'Hafiften kuvvetliye yükseliş', demoAction: 'dyn_pf' },
-      { big: 'A–B–A', title: 'Üçlü Form', sub: 'Tema → Kontrast → Dönüş', midi: 72 },
+      { big: 'Tie ≠ Slur', title: 'Uzatma vs İfade Bağı', sub: 'Aynı nota = tut · Farklı = legato', midi: 60 },
+      { big: '||: :||', title: 'Tekrar & D.C./Coda', sub: '1./2. Dolap, Fine & Segno (𝄋)', midi: 64 },
+      { big: '𝄐', title: 'Fermata & Staccato', sub: 'Uzatarak dur · Noktalı kesik çal', demoAction: 'dur_sl' },
+      { big: 'p → f', title: 'Crescendo (<) & A–B–A', sub: 'Dinamik yükseliş & Üçlü Form', demoAction: 'dyn_pf' },
     ],
   },
 
@@ -897,33 +901,34 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
     id: 'read-17-meters-syncopation',
     phase: 'Aşama 6 · İleri Ritim, Akor Çevrimleri, Modlar & Yedili Armoni',
     stepNo: 25,
-    title: '25. Ölçü Birimleri (2/4, 3/4, 4/4, 6/8), Üçleme & Senkop',
-    subtitle: 'Marş, vals, salınım hissi ve modern müziğin ritmik nabzı',
+    title: '25. Ölçü Birimleri (2/4, 3/4, 4/4, 6/8), Aksak Usuller (7/8, 9/8), Üçleme & Senkop',
+    subtitle: 'Marş, vals, 6/8 salınım, Anadolu aksak ritimleri ve modern groove nabzı',
     badge: 'İleri Ritim',
-    bookRef: 'Andre Mount — Ch. 3–4 (Simple & Compound Meter, Triplets, Syncopation) · Beyer Op. 101',
+    bookRef: 'Andre Mount — Ch. 3–4 (Simple & Compound Meter, Triplets, Syncopation) · Türk Müziği Aksak Usuller',
     intro:
-      'Şimdiye kadar hep 4’lük (1–2–3–4) saydık. Oysa müziğin yürüyüş karakterini belirleyen şey ölçü birimidir: 2/4 marş gibi yürür, 3/4 vals gibi döner, 6/8 ninni ve balad gibi sallanır; senkop ise vurguyu beklenmedik zayıf ana taşıyarak ritmi dans ettirir.',
+      'Şimdiye kadar hep 4’lük (1–2–3–4) saydık. Oysa müziğin yürüyüş karakterini belirleyen şey ölçü birimidir: 2/4 marş gibi yürür, 3/4 vals gibi döner, 6/8 ninni gibi sallanır, 7/8 ve 9/8 ise Anadolu/Balkan aksak ritimlerinin topallayan büyüsünü yaratır!',
     deepTheory: [
-      'Basit Ölçüler (2/4, 3/4, 4/4): Her ana vuruş doğal olarak 2 eşit parçaya (iki sekizliğe) bölünür. Üstteki rakam ölçüdeki vuruş sayısını, alttaki rakam (4 = dörtlük) vuruş birimini gösterir.',
-      'Bileşik Ölçüler (6/8, 9/8, 12/8): 6/8’te 6 tane sekizlik, "1–2–3 · 4–5–6" şeklinde 2 büyük üçlü grup halinde hissedilir (her büyük vuruş 3’e bölünür). Klasik baladlar ve halk türkülerinin birçoğu bu akıcı salınımla yazılır.',
-      'Üçleme (Triplet) & Senkop (Syncopation): 2’lik zamanın içine 3 eşit nota sığdırmaya üçleme denir. Güçlü vuruş yerine "ve" (zayıf) vuruşa vurgu koymak veya zayıf vuruştan güçlüye bağlamak ise caz, pop ve funk müziğe enerjisini veren senkoptur.',
+      'Basit (2/4, 3/4, 4/4) & Bileşik (6/8) Ölçüler: Basit ölçülerde her ana vuruş 2 eşit parçaya bölünür. 6/8 bileşik ölçüde ise 6 sekizlik, "1–2–3 · 4–5–6" şeklinde 2 büyük üçlü salınım halinde hissedilir.',
+      'Aksak (Asimetrik) Ölçüler — 5/8, 7/8 ve 9/8 (Anadolu & Balkan Ritimleri): İkili (2) ve üçlü (3) grupların birleşiminden doğar! Karadeniz horonu ve pek çok türkü 7/8 (2+2+3: "bir-iki · bir-iki · bir-iki-üç"), Ege zeybeği ve Roman havası ise 9/8 (2+2+2+3: "bir-iki · bir-iki · bir-iki · bir-iki-üç") aksak kalıbıyla akar!',
+      'Üçleme (Triplet) & Senkop (Syncopation): 2’lik zamanın içine 3 eşit nota sığdırmaya üçleme denir. Güçlü vuruş yerine aradaki "ve" (zayıf) ana vurgu koymak ise caz, pop ve funk müziğe enerjisini veren senkoptur.',
     ],
     formulaBox: {
-      title: 'Basit & Bileşik Ölçü Bölünmesi',
-      equation: '3/4 (Vals): [1-ve] [2-ve] [3-ve]   |   6/8 (Salınım): [1-2-3] [4-5-6]   |   Senkop: zayıf vuruşta aksan',
+      title: 'Basit, Bileşik & Aksak Ölçü Gruplamaları',
+      equation: '3/4: [2+2+2]  |  6/8: [3+3]  |  7/8 Aksak: [2+2+3]  |  9/8 Aksak: [2+2+2+3]',
       explanation:
-        'Aynı 6 sekizlik nota 3/4’te 3×2 (ikişerli), 6/8’te ise 2×3 (üçerli) gruplanır; ritmik vurgu değişince eserin tüm karakteri değişir.',
+        'Aksak usullerdeki son "3"lü uzama, kulağa karakteristik enerjik bir salınım verir; 7/8 = iki kısa + bir uzun adım, 9/8 = üç kısa + bir uzun adım!',
     },
     rules: [
-      '3/4 (Vals) = KUVVETLİ – hafif – hafif (1–2–3, 1–2–3).',
-      '6/8 (Bileşik) = İki büyük salınım: BİR-iki-üç, DÖRT-beş-altı.',
-      'Senkop, müziği tekdüzelikten kurtarıp ileri doğru iten ritmik sürprizdir.',
+      '3/4 (Vals) = BİR–iki–üç · 6/8 (Salınım) = BİR-2-3 · DÖRT-5-6.',
+      '7/8 Aksak = [2+2+3] (kısa–kısa–uzun) · 9/8 Aksak = [2+2+2+3] (kısa–kısa–kısa–uzun).',
+      'Senkop, vurguyu zayıf vuruşa taşıyarak ritme enerjik sürpriz kazandırır.',
     ],
-    drillTitle: '3/4 Vals (1–2–3) salınımını ve ardından senkoplu ritmik figürü porte üzerinden çalın:',
+    drillTitle: '3/4 Vals ölçüsünde noktalı nota ve senkoplu ritmik figürü porte üzerinden çalın:',
     midis: [60, 64, 67, 62, 65, 69, 64, 67, 72],
-    durations: [1, 1, 1, 1, 1, 1, 0.5, 1, 2],
+    durations: [1.5, 0.5, 1, 1, 1, 1, 0.5, 1, 1.5],
+    timeSignature: '3/4',
     rhythmPattern: {
-      name: 'Senkop & Salınım (1 – 2-ve – 4)',
+      name: 'Senkop & Salınım (1 – 2-ve – 3-ve – 4)',
       timeSig: '4/4 Senkop',
       bpm: 80,
       beatOffsets: [0, 1.5, 2.5, 3],
@@ -932,10 +937,10 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
     },
     kind: 'durations',
     visualCards: [
-      { big: '2/4', title: 'Marş Ölçüsü', sub: 'BİR–iki, BİR–iki (dinamik yürüyüş)', midi: 60 },
-      { big: '3/4', title: 'Vals Ölçüsü', sub: 'BİR–iki–üç (dönen dans hissi)', midi: 64 },
-      { big: '6/8', title: 'Bileşik Salınım', sub: 'BİR-2-3 · DÖRT-5-6 (akıcı balad)', midi: 67 },
-      { big: 'Sync', title: 'Senkop', sub: 'Zayıf vuruşa sürpriz vurgu', demoAction: 'dur_sl' },
+      { big: '3/4', title: 'Vals Ölçüsü', sub: 'BİR–iki–üç (dönen dans)', midi: 60 },
+      { big: '6/8', title: 'Bileşik Salınım', sub: 'BİR-2-3 · DÖRT-5-6 (balad)', midi: 64 },
+      { big: '7/8 · 9/8', title: 'Aksak Usuller', sub: '2+2+3 & 2+2+2+3 (Anadolu)', midi: 67 },
+      { big: 'Sync', title: 'Senkop & Üçleme', sub: 'Zayıf vuruşa sürpriz vurgu', demoAction: 'dur_sl' },
     ],
   },
   {
@@ -1048,6 +1053,7 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
     ],
     drillTitle: '5 temel 4-sesli yedili akoru (Cmaj7, C7, Cm7, Bm7♭5, C°7) arpejle veya 4 tuşa aynı anda basarak keşfedin:',
     midis: [60, 64, 67, 71, 60, 64, 67, 70, 60, 63, 67, 70],
+    accidentalStyle: 'flat',
     chordDrills: [
       { symbol: 'Cmaj7', name: 'Do Majör 7 (Lo-Fi / Sıcak)', midis: [60, 64, 67, 71], hint: 'Do4 + Mi4 + Sol4 + Si4 (PC: A + D + G + J)' },
       { symbol: 'C7', name: 'Do Dominant 7 (Blues / Gerilim)', midis: [60, 64, 67, 70], hint: 'Do4 + Mi4 + Sol4 + Si♭4 (PC: A + D + G + U)' },
@@ -1091,6 +1097,7 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
     ],
     drillTitle: 'La Blues Gamını (La3 → Do4 → Re4 → Re♯4 → Mi4 → Sol4 → La4 ve dönüş) ritmik olarak çalın:',
     midis: [57, 60, 62, 63, 64, 67, 69, 67, 64, 63, 62, 60, 57],
+    accidentalStyle: 'flat',
     kind: 'guided',
     visualCards: [
       { big: '5 Nota', title: 'C Majör Pentatonik', sub: 'Do–Re–Mi–Sol–La (uyumlu)', midi: 60 },
@@ -1205,6 +1212,7 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
     ],
     drillTitle: 'Kromatik renk yolculuğunu (C → D [V/V] → G → Fm [Ödünç] → C) akorlarla çalıp siyah tuş büyüsünü duyun:',
     midis: [60, 64, 67, 62, 66, 69, 55, 59, 62, 65, 68, 72, 60],
+    accidentalStyle: 'mixed',
     chordDrills: [
       { symbol: 'I · C', name: 'Do Majör (Ev)', midis: [60, 64, 67], hint: 'Do4 + Mi4 + Sol4 (PC: A + D + G)' },
       { symbol: 'V/V · D', name: 'İkincil Dominant (Fa♯!)', midis: [62, 66, 69], hint: 'Re4 + Fa♯4 + La4 (PC: S + T + H)' },
@@ -1287,6 +1295,7 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
     ],
     drillTitle: 'Thomas Fiore’nin P, R ve L dönüşümlerini Do Majör merkezinden tek parmak hareketiyle deneyimleyin (C → P: Cm → C → R: Am → C → L: Em → C):',
     midis: [60, 64, 67, 60, 63, 67, 60, 64, 67, 57, 60, 64, 60, 64, 67, 59, 64, 67, 60],
+    accidentalStyle: 'flat',
     chordDrills: [
       { symbol: 'C (Merkez)', name: 'Do Majör [0, 4, 7]', midis: [60, 64, 67], hint: 'Do4 + Mi4 + Sol4 (PC: A + D + G)' },
       { symbol: 'P(C) → Cm', name: 'Paralel (Mi → Mi♭, 1 adım)', midis: [60, 63, 67], hint: 'Do4 + Mi♭4 + Sol4 (PC: A + E + G)' },
@@ -1333,6 +1342,7 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
     drillTitle: 'Fa (Bas) Anahtarında sol el Alberti Bası kalıbını (Fa3–Do4–La3–Do4 → Sol3–Do4–Si♭3–Do4 → Fa3) çalın:',
     midis: [53, 60, 57, 60, 53, 60, 57, 60, 55, 60, 58, 60, 53],
     clef: 'bass',
+    accidentalStyle: 'flat',
     grandStaffDemo: {
       caption: 'Beyer Op. 101 Çift Porte Örneği: Altta Sol El Alberti Bası (Fa3–Do4–La3–Do4 → Sol3–Do4–Si♭3–Do4) + Üstte Sağ El Melodisi (La4–Do5–Si♭4–Sol4–La4)',
       trebleMidis: [69, 69, 72, 72, 70, 70, 67, 69],
@@ -1446,6 +1456,7 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
     ],
     drillTitle: 'Caz ii7–V7–Imaj7 yürüyüşünü, Cadd9 rengini ve Triton İkamesini (D♭7 → C6) aynı anda 4 tuşla çalın:',
     midis: [62, 65, 69, 72, 55, 59, 62, 65, 60, 64, 67, 71, 61, 65, 68, 71, 60],
+    accidentalStyle: 'flat',
     chordDrills: [
       { symbol: 'ii7 · Dm7', name: 'Re Minör 7 (Hazırlık)', midis: [62, 65, 69, 72], hint: 'Re4 + Fa4 + La4 + Do5 (PC: S + F + H + K)' },
       { symbol: 'V7 · G7', name: 'Sol Dominant 7 (Gerilim)', midis: [55, 59, 62, 65], hint: 'Sol3 + Si3 + Re4 + Fa4 (PC: X + V + S + F)' },
@@ -1530,6 +1541,7 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
     ],
     drillTitle: 'Sinematik kromatik yürüyüşü (C → C♯°7 → Dm → D♭/F [Neapolitan] → G → C) çalın:',
     midis: [60, 64, 67, 61, 64, 67, 70, 62, 65, 69, 65, 68, 73, 55, 59, 62, 60],
+    accidentalStyle: 'flat',
     chordDrills: [
       { symbol: 'I · C', name: 'Do Majör (Başlangıç)', midis: [60, 64, 67], hint: 'Do4 + Mi4 + Sol4 (PC: A + D + G)' },
       { symbol: 'C♯°7', name: 'Eksik Yedili Geçiş (vii°7/ii)', midis: [61, 64, 67, 70], hint: 'Do♯4 + Mi4 + Sol4 + Si♭4 (PC: W + D + G + U)' },
@@ -1573,6 +1585,7 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
     ],
     drillTitle: 'Re Hicaz dizisini çıkıp inerek (Re4–Mi♭4–Fa♯4–Sol4–La4–Si♭4–Do5–Re5 → iniş) çalın:',
     midis: [62, 63, 66, 67, 69, 70, 72, 74, 72, 70, 69, 67, 66, 63, 62],
+    accidentalStyle: 'mixed',
     kind: 'guided',
     visualCards: [
       { big: 'Hicaz', title: 'Re Hicaz [1,3,1,2]', sub: 'Re–Mi♭–Fa♯–Sol (3 ys sıçrama!)', midi: 66 },

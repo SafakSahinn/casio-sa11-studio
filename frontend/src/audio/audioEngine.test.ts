@@ -13,7 +13,7 @@ import { designActiveFilterLocal, processWavLocal, sosFiltFilt } from './localDs
 import { SA11_KEYS, SA11_TONES, MUSIC_LESSONS, FAMOUS_SONGS, midiToFreq } from '../data/sa11Data';
 import { ACADEMIC_CURRICULUM, ACADEMIC_BOOKS } from '../data/academicCurriculum';
 import { BEGINNER_STUDY_GUIDES } from '../data/beginnerStudyGuides';
-import { midiToStaffPosition } from '../components/MusicStaffSVG';
+import { midiToStaffPosition, formatStaffNoteLabel } from '../components/MusicStaffSVG';
 
 export interface UnitTestCase {
   name: string;
@@ -271,6 +271,21 @@ export const AUDIO_ENGINE_TEST_CASES: UnitTestCase[] = [
       // Non-integer / NaN safety guard
       const safePos = midiToStaffPosition(Number.NaN);
       assert(safePos.diatonic === 0 && !safePos.sharp, 'NaN MIDI should fall back cleanly to C4');
+
+      // Flat & Mixed (Re Hicaz: Eb4 + F#4 + Bb4) accidental spelling verification
+      const bb3Flat = midiToStaffPosition(58, 'flat');
+      assert(bb3Flat.diatonic === -1 && bb3Flat.accidental === 'flat', `Bb3 flat expected (-1, flat), got (${bb3Flat.diatonic}, ${bb3Flat.accidental})`);
+      assert(formatStaffNoteLabel(58, 'flat').solfege === 'Si♭' && formatStaffNoteLabel(58, 'flat').note === 'Bb3', 'Bb3 label mismatch');
+
+      const eb4Mix = midiToStaffPosition(63, 'mixed');
+      const fs4Mix = midiToStaffPosition(66, 'mixed');
+      const bb4Mix = midiToStaffPosition(70, 'mixed');
+      assert(eb4Mix.diatonic === 2 && eb4Mix.accidental === 'flat', 'Hicaz Eb4 must be E line with flat');
+      assert(fs4Mix.diatonic === 3 && fs4Mix.accidental === 'sharp', 'Hicaz F#4 must be F space with sharp');
+      assert(bb4Mix.diatonic === 6 && bb4Mix.accidental === 'flat', 'Hicaz Bb4 must be B line with flat');
+      assert(formatStaffNoteLabel(63, 'mixed').solfege === 'Mi♭', 'Hicaz Eb4 solfege must be Mi♭');
+      assert(formatStaffNoteLabel(66, 'mixed').solfege === 'Fa♯', 'Hicaz F#4 solfege must be Fa♯');
+      assert(formatStaffNoteLabel(70, 'mixed').solfege === 'Si♭', 'Hicaz Bb4 solfege must be Si♭');
     },
   },
   {

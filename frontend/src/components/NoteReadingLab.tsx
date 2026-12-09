@@ -11,7 +11,7 @@ import {
 } from '../data/academicCurriculum';
 import { BEGINNER_STUDY_GUIDES } from '../data/beginnerStudyGuides';
 import { audioEngine } from '../audio/audioEngine';
-import { MusicStaffSVG, GrandStaffSVG } from './MusicStaffSVG';
+import { MusicStaffSVG, GrandStaffSVG, formatStaffNoteLabel } from './MusicStaffSVG';
 import { CuriosityVisualLab, CuriosityVisualType } from './CuriosityVisualLab';
 
 function getVisualTypeForLesson(id: string): CuriosityVisualType {
@@ -201,7 +201,9 @@ const QUIZ_POOLS: Record<QuizLevel, { label: string; desc: string; midis: number
 
 const NOTE_DURATIONS = [
   { symbol: '𝅝', name: 'Birlik Nota', beats: '4 Vuruş', desc: 'İçi boş, sapsız (1–2–3–4).', durationMs: 1600 },
+  { symbol: '𝅗𝅥.', name: 'Noktalı İkilik', beats: '3 Vuruş', desc: '2 + 1 = 3 vuruş (3/4’ü doldurur).', durationMs: 1200 },
   { symbol: '𝅗𝅥', name: 'İkilik Nota', beats: '2 Vuruş', desc: 'İçi boş, saplı (1–2).', durationMs: 800 },
+  { symbol: '♩.', name: 'Noktalı Dörtlük', beats: '1.5 Vuruş', desc: '1 + ½ = 1.5 vuruş (sık sekizlikle eşleşir).', durationMs: 600 },
   { symbol: '♩', name: 'Dörtlük Nota', beats: '1 Vuruş', desc: 'İçi dolu, saplı (1 vuruş).', durationMs: 400 },
   { symbol: '♪', name: 'Sekizlik Nota', beats: '½ Vuruş', desc: 'İçi dolu, çengelli (hızlı).', durationMs: 200 },
   { symbol: '𝄽', name: 'Dörtlük Sus', beats: '1 Vuruş Es', desc: '1 vuruş sessiz bekleme.', durationMs: 0 },
@@ -887,7 +889,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
     }
   };
 
-  const playLessonDemo = (midis: number[], durs?: Array<4 | 2 | 1 | 0.5>, forcePlay = false) => {
+  const playLessonDemo = (midis: number[], durs?: Array<4 | 3 | 2 | 1.5 | 1 | 0.5>, forcePlay = false) => {
     // If already playing and not forcePlay, clicking again cleanly stops instead of stacking overlapping notes!
     if (isDemoPlaying && !forcePlay) {
       stopLessonDemo();
@@ -1841,6 +1843,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
                   <GrandStaffSVG
                     trebleMidis={currentLesson.grandStaffDemo.trebleMidis}
                     bassMidis={currentLesson.grandStaffDemo.bassMidis}
+                    accidentalStyle={currentLesson.accidentalStyle ?? 'sharp'}
                     caption={currentLesson.grandStaffDemo.caption}
                     onPlayColumn={(midis) => playChordWithVisual(midis, 650)}
                   />
@@ -2028,7 +2031,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
                                 <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-h)' }}>{ch.name}</div>
                                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
                                   {ch.midis.map((m) => {
-                                    const k = SA11_KEYS.find((x) => x.midi === m);
+                                    const lbl = formatStaffNoteLabel(m, currentLesson.accidentalStyle ?? 'sharp');
                                     const heldNow = isCurrent && userPlayedMidis.includes(m);
                                     return (
                                       <span
@@ -2044,7 +2047,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
                                           color: heldNow || isDone ? '#ffffff' : 'var(--text-h)',
                                         }}
                                       >
-                                        {k?.solfege.replace(/\d/, '')} ({k?.note})
+                                        {lbl.solfege} ({lbl.note})
                                       </span>
                                     );
                                   })}
@@ -2087,6 +2090,8 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
                       <MusicStaffSVG
                         midiSequence={currentLesson.midis}
                         clef={currentLesson.clef ?? 'treble'}
+                        accidentalStyle={currentLesson.accidentalStyle ?? 'sharp'}
+                        timeSignature={currentLesson.timeSignature}
                         durations={currentLesson.durations}
                         currentIndex={isDrilling && !drillFinished ? drillStep : -1}
                         completedCount={drillStep}

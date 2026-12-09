@@ -5,11 +5,15 @@ import React from 'react';
 import { SA11_KEYS } from '../data/sa11Data';
 
 export type StaffClef = 'treble' | 'bass';
+export type AccidentalStyle = 'sharp' | 'flat' | 'mixed';
+export type NoteDuration = 4 | 3 | 2 | 1.5 | 1 | 0.5;
 
 interface MusicStaffSVGProps {
   midiSequence: number[];
   clef?: StaffClef;                // 'treble' (Sol Anahtarı) or 'bass' (Fa Anahtarı)
-  durations?: Array<4 | 2 | 1 | 0.5>; // Optional note durations: whole(4), half(2), quarter(1), eighth(0.5)
+  accidentalStyle?: AccidentalStyle; // 'sharp' (♯), 'flat' (♭), or 'mixed' (E♭/A♭/B♭ + F♯/C♯)
+  timeSignature?: string;          // Optional e.g. '4/4', '3/4', '6/8'
+  durations?: NoteDuration[];      // Whole(4), dotted-half(3), half(2), dotted-quarter(1.5), quarter(1), eighth(0.5)
   currentIndex?: number;           // Active target note index (highlighted blue)
   completedCount?: number;         // Notes < completedCount highlighted green
   livePlayedMidi?: number | null;  // Optional live-played note highlight
@@ -19,35 +23,95 @@ interface MusicStaffSVGProps {
 }
 
 // Diatonic step relative to C4 (MIDI 60 = step 0, D4 = 1, E4 = 2 [bottom line], ..., F5 = 10 [top line])
-const PC_TO_DIATONIC: Record<number, { step: number; sharp: boolean }> = {
-  0:  { step: 0, sharp: false }, // C
-  1:  { step: 0, sharp: true  }, // C#
-  2:  { step: 1, sharp: false }, // D
-  3:  { step: 1, sharp: true  }, // D#
-  4:  { step: 2, sharp: false }, // E
-  5:  { step: 3, sharp: false }, // F
-  6:  { step: 3, sharp: true  }, // F#
-  7:  { step: 4, sharp: false }, // G
-  8:  { step: 4, sharp: true  }, // G#
-  9:  { step: 5, sharp: false }, // A
-  10: { step: 5, sharp: true  }, // A#
-  11: { step: 6, sharp: false }, // B
+const PC_TO_DIATONIC_SHARP: Record<number, { step: number; acc: 'sharp' | 'flat' | null }> = {
+  0:  { step: 0, acc: null },    // C
+  1:  { step: 0, acc: 'sharp' }, // C♯
+  2:  { step: 1, acc: null },    // D
+  3:  { step: 1, acc: 'sharp' }, // D♯
+  4:  { step: 2, acc: null },    // E
+  5:  { step: 3, acc: null },    // F
+  6:  { step: 3, acc: 'sharp' }, // F♯
+  7:  { step: 4, acc: null },    // G
+  8:  { step: 4, acc: 'sharp' }, // G♯
+  9:  { step: 5, acc: null },    // A
+  10: { step: 5, acc: 'sharp' }, // A♯
+  11: { step: 6, acc: null },    // B
 };
 
-export function midiToStaffPosition(midi: number): { diatonic: number; sharp: boolean } {
+const PC_TO_DIATONIC_FLAT: Record<number, { step: number; acc: 'sharp' | 'flat' | null }> = {
+  0:  { step: 0, acc: null },   // C
+  1:  { step: 1, acc: 'flat' }, // D♭
+  2:  { step: 1, acc: null },   // D
+  3:  { step: 2, acc: 'flat' }, // E♭
+  4:  { step: 2, acc: null },   // E
+  5:  { step: 3, acc: null },   // F
+  6:  { step: 4, acc: 'flat' }, // G♭
+  7:  { step: 4, acc: null },   // G
+  8:  { step: 5, acc: 'flat' }, // A♭
+  9:  { step: 5, acc: null },   // A
+  10: { step: 6, acc: 'flat' }, // B♭
+  11: { step: 6, acc: null },   // B
+};
+
+// Mixed harmonic/Hicaz spelling: F♯ & C♯ as sharps; E♭, A♭, B♭ as flats (e.g. D Hicaz, V/V + iv)
+const PC_TO_DIATONIC_MIXED: Record<number, { step: number; acc: 'sharp' | 'flat' | null }> = {
+  ...PC_TO_DIATONIC_FLAT,
+  1: { step: 0, acc: 'sharp' }, // C♯
+  6: { step: 3, acc: 'sharp' }, // F♯
+};
+
+const FLAT_NOTE_NAMES: Record<number, { note: string; solfege: string }> = {
+  1:  { note: 'Db', solfege: 'Re♭' },
+  3:  { note: 'Eb', solfege: 'Mi♭' },
+  6:  { note: 'Gb', solfege: 'Sol♭' },
+  8:  { note: 'Ab', solfege: 'La♭' },
+  10: { note: 'Bb', solfege: 'Si♭' },
+};
+
+export function formatStaffNoteLabel(
+  midi: number,
+  accidentalStyle: AccidentalStyle = 'sharp'
+): { note: string; solfege: string } {
+  const keyObj = SA11_KEYS.find((k) => k.midi === midi);
+  const { accidental } = midiToStaffPosition(midi, accidentalStyle);
+  if (accidental === 'flat') {
+    const pc = ((Math.round(midi) % 12) + 12) % 12;
+    const oct = Math.floor(Math.round(midi) / 12) - 1;
+    const fl = FLAT_NOTE_NAMES[pc];
+    if (fl) return { note: `${fl.note}${oct}`, solfege: fl.solfege };
+  }
+  return {
+    note: keyObj?.note ?? String(midi),
+    solfege: keyObj ? keyObj.solfege.replace(/\d/, '') : String(midi),
+  };
+}
+
+export function midiToStaffPosition(
+  midi: number,
+  accidentalStyle: AccidentalStyle = 'sharp'
+): { diatonic: number; sharp: boolean; accidental: 'sharp' | 'flat' | null } {
   const safeMidi = Number.isFinite(midi) ? Math.round(midi) : 60;
   const octave = Math.floor(safeMidi / 12) - 1;
   const pc = ((safeMidi % 12) + 12) % 12;
-  const info = PC_TO_DIATONIC[pc];
+  const table =
+    accidentalStyle === 'flat'
+      ? PC_TO_DIATONIC_FLAT
+      : accidentalStyle === 'mixed'
+      ? PC_TO_DIATONIC_MIXED
+      : PC_TO_DIATONIC_SHARP;
+  const info = table[pc];
   return {
     diatonic: (octave - 4) * 7 + info.step,
-    sharp: info.sharp,
+    sharp: info.acc === 'sharp',
+    accidental: info.acc,
   };
 }
 
 export const MusicStaffSVG: React.FC<MusicStaffSVGProps> = ({
   midiSequence,
   clef = 'treble',
+  accidentalStyle = 'sharp',
+  timeSignature,
   durations,
   currentIndex = -1,
   completedCount = 0,
@@ -70,13 +134,15 @@ export const MusicStaffSVG: React.FC<MusicStaffSVGProps> = ({
   const yOfDiatonic = (d: number) => yTop + (topLine - d) * halfStep;
 
   const noteSpacing = compact ? 44 : 52;
-  const startX = 76;
+  const tsParts = timeSignature ? timeSignature.split('/') : null;
+  const hasTimeSig = Boolean(tsParts && tsParts.length === 2);
+  const startX = hasTimeSig ? 102 : 76;
   const minW = 540;
   const svgW = Math.max(minW, startX + midiSequence.length * noteSpacing + 32);
   // Dynamically expand bottom padding when low notes (e.g. F3/G3 on Treble Clef) need lower ledger lines
   const minDiatonic =
     midiSequence.length > 0
-      ? Math.min(...midiSequence.map((m) => midiToStaffPosition(m).diatonic))
+      ? Math.min(...midiSequence.map((m) => midiToStaffPosition(m, accidentalStyle).diatonic))
       : bottomLine;
   const lowestNoteY = yOfDiatonic(minDiatonic);
   const baseH = compact ? 136 : 156;
@@ -154,6 +220,34 @@ export const MusicStaffSVG: React.FC<MusicStaffSVGProps> = ({
           </text>
         )}
 
+        {/* Optional Time Signature (e.g. 4/4, 3/4, 6/8) */}
+        {hasTimeSig && tsParts && (
+          <g aria-label={`Ölçü Birimi ${timeSignature}`} style={{ userSelect: 'none' }}>
+            <text
+              x={68}
+              y={yOfDiatonic(midLine) - 2}
+              textAnchor="middle"
+              fontSize={compact ? 18 : 21}
+              fontWeight={800}
+              fill="#2f2e2b"
+              fontFamily="Georgia, serif"
+            >
+              {tsParts[0]}
+            </text>
+            <text
+              x={68}
+              y={yOfDiatonic(bottomLine) - 1}
+              textAnchor="middle"
+              fontSize={compact ? 18 : 21}
+              fontWeight={800}
+              fill="#2f2e2b"
+              fontFamily="Georgia, serif"
+            >
+              {tsParts[1]}
+            </text>
+          </g>
+        )}
+
         {/* Subtle bar dividers every 4 notes */}
         {midiSequence.map((_, idx) => {
           if (idx === 0 || idx % 4 !== 0) return null;
@@ -173,11 +267,11 @@ export const MusicStaffSVG: React.FC<MusicStaffSVGProps> = ({
 
         {/* Notes */}
         {midiSequence.map((midi, idx) => {
-          const { diatonic, sharp } = midiToStaffPosition(midi);
+          const { diatonic, accidental } = midiToStaffPosition(midi, accidentalStyle);
           const cx = startX + idx * noteSpacing;
           const cy = yOfDiatonic(diatonic);
           const ledgers = getLedgerLines(diatonic);
-          const keyObj = SA11_KEYS.find((k) => k.midi === midi);
+          const labelInfo = formatStaffNoteLabel(midi, accidentalStyle);
 
           const isDone = idx < completedCount;
           const isCurrent = idx === currentIndex;
@@ -192,19 +286,21 @@ export const MusicStaffSVG: React.FC<MusicStaffSVGProps> = ({
             : '#191919';
 
           const dur = durations?.[idx] ?? 1;
-          const isHollow = dur === 4 || dur === 2;
+          const isHollow = dur === 4 || dur === 3 || dur === 2;
+          const isDotted = dur === 3 || dur === 1.5;
           const hasStem = dur !== 4;
           const hasFlag = dur === 0.5;
           const stemUp = diatonic < midLine;
           const stemX = stemUp ? cx + 6.2 : cx - 6.2;
           const stemY2 = stemUp ? cy - (compact ? 27 : 31) : cy + (compact ? 27 : 31);
+          const dotY = Math.abs(diatonic) % 2 === 0 ? cy - halfStep * 0.45 : cy;
 
           return (
             <g
               key={`${midi}-${idx}`}
               role={onNoteClick ? 'button' : undefined}
               tabIndex={onNoteClick ? 0 : undefined}
-              aria-label={onNoteClick ? `${keyObj?.solfege ?? midi} (${keyObj?.note ?? midi}) notasını dinle` : undefined}
+              aria-label={onNoteClick ? `${labelInfo.solfege} (${labelInfo.note}) notasını dinle` : undefined}
               style={{ cursor: onNoteClick ? 'pointer' : 'default' }}
               onClick={() => onNoteClick?.(midi, idx)}
               onKeyDown={
@@ -245,21 +341,21 @@ export const MusicStaffSVG: React.FC<MusicStaffSVGProps> = ({
                 />
               ))}
 
-              {/* Sharp accidental (♯) */}
-              {sharp && (
+              {/* Sharp (♯) or Flat (♭) accidental */}
+              {accidental && (
                 <text
                   x={cx - 16}
-                  y={cy + 4.5}
+                  y={cy + (accidental === 'flat' ? 4 : 4.5)}
                   fontSize={compact ? 14 : 16}
                   fontWeight={700}
                   fill={fill}
                   fontFamily="Inter, sans-serif"
                 >
-                  ♯
+                  {accidental === 'flat' ? '♭' : '♯'}
                 </text>
               )}
 
-              {/* Notehead (hollow for whole/half, solid for quarter/eighth) */}
+              {/* Notehead (hollow for whole/dotted-half/half, solid for dotted-quarter/quarter/eighth) */}
               <ellipse
                 cx={cx}
                 cy={cy}
@@ -270,6 +366,11 @@ export const MusicStaffSVG: React.FC<MusicStaffSVGProps> = ({
                 stroke={fill}
                 strokeWidth={isHollow ? 2.1 : 0}
               />
+
+              {/* Augmentation dot for dotted notes (3 or 1.5 beats) */}
+              {isDotted && (
+                <circle cx={cx + (compact ? 11.2 : 12.6)} cy={dotY} r={compact ? 2.1 : 2.4} fill={fill} />
+              )}
 
               {/* Stem */}
               {hasStem && (
@@ -292,7 +393,7 @@ export const MusicStaffSVG: React.FC<MusicStaffSVGProps> = ({
               )}
 
               {/* Optional Solfege & Note Name below */}
-              {showNoteNames && keyObj && (
+              {showNoteNames && (
                 <>
                   <text
                     x={cx}
@@ -303,7 +404,7 @@ export const MusicStaffSVG: React.FC<MusicStaffSVGProps> = ({
                     fill={fill}
                     fontFamily="Inter, sans-serif"
                   >
-                    {keyObj.solfege.replace(/\d/, '')}
+                    {labelInfo.solfege}
                   </text>
                   <text
                     x={cx}
@@ -313,7 +414,7 @@ export const MusicStaffSVG: React.FC<MusicStaffSVGProps> = ({
                     fill="#787774"
                     fontFamily="JetBrains Mono, monospace"
                   >
-                    {keyObj.note}
+                    {labelInfo.note}
                   </text>
                 </>
               )}
@@ -328,6 +429,7 @@ export const MusicStaffSVG: React.FC<MusicStaffSVGProps> = ({
 interface GrandStaffSVGProps {
   trebleMidis: number[];
   bassMidis: number[];
+  accidentalStyle?: AccidentalStyle;
   caption?: string;
   onPlayColumn?: (midis: number[]) => void;
 }
@@ -335,6 +437,7 @@ interface GrandStaffSVGProps {
 export const GrandStaffSVG: React.FC<GrandStaffSVGProps> = ({
   trebleMidis,
   bassMidis,
+  accidentalStyle = 'sharp',
   caption,
   onPlayColumn,
 }) => {
@@ -343,7 +446,7 @@ export const GrandStaffSVG: React.FC<GrandStaffSVGProps> = ({
   const halfStep = lineGap / 2;
   const maxTrebleDiatonic =
     trebleMidis.length > 0
-      ? Math.max(10, ...trebleMidis.map((m) => midiToStaffPosition(m).diatonic))
+      ? Math.max(10, ...trebleMidis.map((m) => midiToStaffPosition(m, accidentalStyle).diatonic))
       : 10;
   const extraTop = Math.max(0, (maxTrebleDiatonic - 10) * halfStep);
   const trebleTopY = 36 + extraTop;
@@ -430,10 +533,10 @@ export const GrandStaffSVG: React.FC<GrandStaffSVGProps> = ({
           const tm = trebleMidis[idx];
           const bm = bassMidis[idx];
           const pair = [bm, tm].filter((m): m is number => typeof m === 'number' && Number.isFinite(m));
-          const tPos = typeof tm === 'number' ? midiToStaffPosition(tm) : null;
-          const bPos = typeof bm === 'number' ? midiToStaffPosition(bm) : null;
-          const tKey = typeof tm === 'number' ? SA11_KEYS.find((k) => k.midi === tm) : null;
-          const bKey = typeof bm === 'number' ? SA11_KEYS.find((k) => k.midi === bm) : null;
+          const tPos = typeof tm === 'number' ? midiToStaffPosition(tm, accidentalStyle) : null;
+          const bPos = typeof bm === 'number' ? midiToStaffPosition(bm, accidentalStyle) : null;
+          const tLabel = typeof tm === 'number' ? formatStaffNoteLabel(tm, accidentalStyle) : null;
+          const bLabel = typeof bm === 'number' ? formatStaffNoteLabel(bm, accidentalStyle) : null;
 
           return (
             <g
@@ -473,8 +576,10 @@ export const GrandStaffSVG: React.FC<GrandStaffSVGProps> = ({
                   {getLedgers(tPos.diatonic, 2, 10).map((ld) => (
                     <line key={`tld-${ld}`} x1={cx - 11} y1={yTreble(ld)} x2={cx + 11} y2={yTreble(ld)} stroke="rgba(47,46,43,0.45)" strokeWidth={1.1} />
                   ))}
-                  {tPos.sharp && (
-                    <text x={cx - 15} y={yTreble(tPos.diatonic) + 4} fontSize={13} fontWeight={700} fill="#3d5afe">♯</text>
+                  {tPos.accidental && (
+                    <text x={cx - 15} y={yTreble(tPos.diatonic) + 4} fontSize={13} fontWeight={700} fill="#3d5afe">
+                      {tPos.accidental === 'flat' ? '♭' : '♯'}
+                    </text>
                   )}
                   <ellipse
                     cx={cx}
@@ -492,9 +597,9 @@ export const GrandStaffSVG: React.FC<GrandStaffSVGProps> = ({
                     stroke="#3d5afe"
                     strokeWidth={1.5}
                   />
-                  {tKey && (
+                  {tLabel && (
                     <text x={cx} y={18} textAnchor="middle" fontSize={9.5} fontWeight={700} fill="#3d5afe">
-                      {tKey.solfege.replace(/\d/, '')} ({tKey.note})
+                      {tLabel.solfege} ({tLabel.note})
                     </text>
                   )}
                 </>
@@ -506,8 +611,10 @@ export const GrandStaffSVG: React.FC<GrandStaffSVGProps> = ({
                   {getLedgers(bPos.diatonic, -10, -2).map((ld) => (
                     <line key={`bld-${ld}`} x1={cx - 11} y1={yBass(ld)} x2={cx + 11} y2={yBass(ld)} stroke="rgba(47,46,43,0.45)" strokeWidth={1.1} />
                   ))}
-                  {bPos.sharp && (
-                    <text x={cx - 15} y={yBass(bPos.diatonic) + 4} fontSize={13} fontWeight={700} fill="#2f9e6e">♯</text>
+                  {bPos.accidental && (
+                    <text x={cx - 15} y={yBass(bPos.diatonic) + 4} fontSize={13} fontWeight={700} fill="#2f9e6e">
+                      {bPos.accidental === 'flat' ? '♭' : '♯'}
+                    </text>
                   )}
                   <ellipse
                     cx={cx}
@@ -525,9 +632,9 @@ export const GrandStaffSVG: React.FC<GrandStaffSVGProps> = ({
                     stroke="#2f9e6e"
                     strokeWidth={1.5}
                   />
-                  {bKey && (
+                  {bLabel && (
                     <text x={cx} y={svgH - 6} textAnchor="middle" fontSize={9.5} fontWeight={700} fill="#2f9e6e">
-                      {bKey.solfege.replace(/\d/, '')} ({bKey.note})
+                      {bLabel.solfege} ({bLabel.note})
                     </text>
                   )}
                 </>
