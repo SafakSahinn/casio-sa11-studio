@@ -17,12 +17,22 @@ import { CuriosityVisualLab, CuriosityVisualType } from './CuriosityVisualLab';
 function getVisualTypeForLesson(id: string): CuriosityVisualType {
   if (id === 'read-0-0-sound-silence') return 'wave_vs_noise';
   if (id === 'read-0-0b-four-properties') return 'harmonics_adsr';
-  if (id === 'read-0-0c-pulse-kodaly' || id === 'read-8-durations') return 'rhythm_tree';
+  if (
+    id === 'read-0-0c-pulse-kodaly' ||
+    id === 'read-8-durations' ||
+    id === 'read-17-meters-syncopation'
+  ) {
+    return 'rhythm_tree';
+  }
   if (
     id === 'read-0-0d-sol-mi' ||
     id === 'read-7-intervals' ||
     id === 'read-14-triads' ||
-    id === 'read-15-harmony'
+    id === 'read-15-harmony' ||
+    id === 'read-18-chord-inversions' ||
+    id === 'read-20-seventh-chord-types' ||
+    id === 'read-23-cadences-phrases' ||
+    id === 'read-25-counterpoint-melody'
   ) {
     return 'consonance_waves';
   }
@@ -30,14 +40,19 @@ function getVisualTypeForLesson(id: string): CuriosityVisualType {
     id === 'read-0-1-low-high' ||
     id === 'read-0-2-black-groups' ||
     id === 'read-0-3-seven-notes' ||
-    id === 'read-6-accidentals'
+    id === 'read-6-accidentals' ||
+    id === 'read-21-pentatonic-blues'
   ) {
     return 'log_freq_curve';
   }
   if (
     id === 'read-4-scale-step' ||
     id === 'read-12-minor-scales' ||
-    id === 'read-13-circle-fifths'
+    id === 'read-13-circle-fifths' ||
+    id === 'read-19-diatonic-chords' ||
+    id === 'read-22-church-modes' ||
+    id === 'read-24-secondary-dominants' ||
+    id === 'read-26-math-z12-plr'
   ) {
     return 'circle_of_fifths';
   }
@@ -88,29 +103,39 @@ interface NoteReadingLabProps {
   onChordModeChange?: (active: boolean) => void;
 }
 
-type QuizLevel = 'level1' | 'level2' | 'level3' | 'level4';
+type QuizLevel = 'level1' | 'level2' | 'level3' | 'level4' | 'level5';
 type StudySubTab = 'all' | 'theory' | 'practice' | 'check';
 
-const QUIZ_POOLS: Record<QuizLevel, { label: string; desc: string; midis: number[] }> = {
+const QUIZ_POOLS: Record<QuizLevel, { label: string; desc: string; midis: number[]; clef?: 'treble' | 'bass' }> = {
   level1: {
     label: 'Seviye 1 · Orta Do–Sol (5 Tuş)',
     desc: 'C4, D4, E4, F4, G4 — İlk kez nota okuyanlar için',
     midis: [60, 62, 64, 65, 67],
+    clef: 'treble',
   },
   level2: {
     label: 'Seviye 2 · 1 Oktav Doğal (C4–C5)',
     desc: 'Do4 ile Do5 arasındaki tüm beyaz tuşlar',
     midis: [60, 62, 64, 65, 67, 69, 71, 72],
+    clef: 'treble',
   },
   level3: {
     label: 'Seviye 3 · Tüm SA-11 Beyaz Tuşlar',
     desc: 'Ek çizgili kalın (F3–B3) ve ince (D5–C6) notalar dahil',
     midis: SA11_KEYS.filter((k) => !k.isBlack).map((k) => k.midi),
+    clef: 'treble',
   },
   level4: {
     label: 'Seviye 4 · Diyezler Dahil (♯)',
     desc: 'Siyah tuşlar (C♯, D♯, F♯, G♯, A♯) dahil tam okuma',
     midis: SA11_KEYS.filter((k) => k.midi >= 60 && k.midi <= 77).map((k) => k.midi),
+    clef: 'treble',
+  },
+  level5: {
+    label: 'Seviye 5 · 𝄢 Fa (Bas) Anahtarı (F3–C4)',
+    desc: 'Sol el bölgesi: Fa3, Sol3, La3, Si3, Orta Do (C4)',
+    midis: [53, 55, 57, 59, 60],
+    clef: 'bass',
   },
 };
 
@@ -919,47 +944,73 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
         /* VIEW 2: SPACIOUS FULL-WIDTH 24-STEP STUDY WORKSPACE               */
         /* ================================================================= */
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          {/* Optional Collapsible 24-Step Roadmap Drawer */}
-          {showRoadmap && (
-            <div className="card" style={{ padding: 16 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-                <span style={{ fontWeight: 800, fontSize: 14.5, color: 'var(--text-h)' }}>
-                  {ACADEMIC_CURRICULUM.length} Adımlı 5 Aşamalı Eksiksiz Müzik Yol Haritası
-                </span>
-                <span className="chip ok mono">İlerleme: {completedSteps} / {ACADEMIC_CURRICULUM.length}</span>
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 8 }}>
-                {ACADEMIC_CURRICULUM.map((step) => {
-                  const isSel = step.id === currentLesson.id;
-                  const p = progressMap[step.id] ?? 0;
-                  const isDone = step.kind === 'quiz' || step.kind === 'measure' ? p >= 1 : p >= step.midis.length;
+          {/* Optional Collapsible Grouped Roadmap Drawer (All Phases) */}
+          {showRoadmap && (() => {
+            const phaseGroups: Array<{ phase: string; steps: typeof ACADEMIC_CURRICULUM }> = [];
+            for (const step of ACADEMIC_CURRICULUM) {
+              const existing = phaseGroups.find((g) => g.phase === step.phase);
+              if (existing) existing.steps.push(step);
+              else phaseGroups.push({ phase: step.phase, steps: [step] });
+            }
+            return (
+              <div className="card" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 14 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+                  <span style={{ fontWeight: 800, fontSize: 14.5, color: 'var(--text-h)' }}>
+                    {ACADEMIC_CURRICULUM.length} Adımlı {phaseGroups.length} Aşamalı Eksiksiz Müzik Yol Haritası
+                  </span>
+                  <span className="chip ok mono">İlerleme: {completedSteps} / {ACADEMIC_CURRICULUM.length}</span>
+                </div>
+                {phaseGroups.map((group) => {
+                  const doneInGroup = group.steps.filter((s) => {
+                    const p = progressMap[s.id] ?? 0;
+                    return s.kind === 'quiz' || s.kind === 'measure' ? p >= 1 : p >= s.midis.length;
+                  }).length;
                   return (
-                    <div
-                      key={step.id}
-                      onClick={() => {
-                        selectLesson(step.id);
-                        setShowRoadmap(false);
-                      }}
-                      style={{
-                        padding: '10px 12px',
-                        borderRadius: 9,
-                        border: `1.5px solid ${isSel ? 'var(--accent)' : 'var(--border)'}`,
-                        background: isSel ? 'var(--active-bg)' : '#fff',
-                        cursor: 'pointer',
-                      }}
-                    >
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-                        <span className="chip" style={{ fontSize: 10.5 }}>{step.badge}</span>
-                        {isDone && <span className="chip ok mono">✓ Tamam</span>}
+                    <div key={group.phase} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, paddingBottom: 4, borderBottom: '1px solid var(--border)' }}>
+                        <span style={{ fontSize: 12.2, fontWeight: 800, color: 'var(--accent)', letterSpacing: '0.2px' }}>
+                          {group.phase}
+                        </span>
+                        <span className="mono" style={{ fontSize: 11.5, color: 'var(--muted)', fontWeight: 700 }}>
+                          {doneInGroup}/{group.steps.length}
+                        </span>
                       </div>
-                      <div style={{ fontWeight: 700, fontSize: 12.8, color: 'var(--text-h)' }}>{step.title}</div>
-                      <div style={{ fontSize: 11.4, color: 'var(--muted)', marginTop: 2 }}>{step.subtitle}</div>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(235px, 1fr))', gap: 8 }}>
+                        {group.steps.map((step) => {
+                          const isSel = step.id === currentLesson.id;
+                          const p = progressMap[step.id] ?? 0;
+                          const isDone = step.kind === 'quiz' || step.kind === 'measure' ? p >= 1 : p >= step.midis.length;
+                          return (
+                            <div
+                              key={step.id}
+                              onClick={() => {
+                                selectLesson(step.id);
+                                setShowRoadmap(false);
+                              }}
+                              style={{
+                                padding: '10px 12px',
+                                borderRadius: 9,
+                                border: `1.5px solid ${isSel ? 'var(--accent)' : 'var(--border)'}`,
+                                background: isSel ? 'var(--active-bg)' : '#fff',
+                                cursor: 'pointer',
+                              }}
+                            >
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+                                <span className="chip" style={{ fontSize: 10.5 }}>{step.badge}</span>
+                                {isDone && <span className="chip ok mono">✓ Tamam</span>}
+                              </div>
+                              <div style={{ fontWeight: 700, fontSize: 12.8, color: 'var(--text-h)' }}>{step.title}</div>
+                              <div style={{ fontSize: 11.4, color: 'var(--muted)', marginTop: 2 }}>{step.subtitle}</div>
+                            </div>
+                          );
+                        })}
+                      </div>
                     </div>
                   );
                 })}
               </div>
-            </div>
-          )}
+            );
+          })()}
 
           {/* MAIN SPACIOUS LESSON CARD (Full 100% Width!) */}
           <div className="card" style={{ padding: '22px 26px', display: 'flex', flexDirection: 'column', gap: 20 }}>
@@ -1635,6 +1686,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
 
                     <MusicStaffSVG
                       midiSequence={measureNotes}
+                      clef={QUIZ_POOLS[measureLevel].clef ?? 'treble'}
                       currentIndex={measureActive ? measureIdx : -1}
                       completedCount={measureIdx}
                       livePlayedMidi={userPlayedMidis[0] ?? null}
@@ -1763,6 +1815,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
                     ) : (
                       <MusicStaffSVG
                         midiSequence={[quizTargetMidi]}
+                        clef={QUIZ_POOLS[level].clef ?? 'treble'}
                         currentIndex={0}
                         completedCount={quizFeedback === 'ok' ? 1 : 0}
                         livePlayedMidi={userPlayedMidis[0] ?? null}

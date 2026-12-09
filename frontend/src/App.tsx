@@ -6,6 +6,7 @@ import { RecordedTake, RecordStudioPanel } from './components/RecordStudioPanel'
 import { MusicMakerPanel } from './components/MusicMakerPanel';
 import { HardwareGuidePanel } from './components/HardwareGuidePanel';
 import { SA11_KEYS, SA11_TONES, SA11Key } from './data/sa11Data';
+import { ACADEMIC_CURRICULUM } from './data/academicCurriculum';
 import { audioEngine } from './audio/audioEngine';
 import { checkBackendHealth, requestFilterDesign } from './audio/dspClient';
 import {
@@ -531,8 +532,8 @@ export function App() {
 
   const tabMeta: Record<ActiveTab, { title: string; sub: string }> = {
     basics: {
-      title: 'Temel Müzik Eğitimi — Sıfırdan Eksiksiz Müzik Teorisi (24 Adım)',
-      sub: 'Ses, ritim, klavye, Sol & Fa anahtarları, majör-minör gamlar, Beşliler Çemberi, akorlar, armoni ve form',
+      title: `Temel Müzik Eğitimi — Sıfırdan Eksiksiz Müzik Teorisi (${ACADEMIC_CURRICULUM.length} Adım)`,
+      sub: 'Ses, ritim, Sol & Fa anahtarları, gamlar, modlar, çevrimler, 7’li akorlar, armoni, PLR matematiği ve Beyer/Hanon tekniği',
     },
     education: {
       title: 'Klavye Eğitimi (Casio SA-11) — Dersler, 20 Eser & 100 Ton',

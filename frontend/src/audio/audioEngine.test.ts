@@ -389,15 +389,16 @@ export const AUDIO_ENGINE_TEST_CASES: UnitTestCase[] = [
     },
   },
   {
-    name: 'SA-11 data, 24-step curriculum, study guides, lessons, and songs are 100% consistent and in range F3–C6',
+    name: 'SA-11 data, 36-step curriculum, study guides, lessons, and songs are 100% consistent and in range F3–C6',
     run: () => {
       assert(SA11_KEYS.length === 32 && SA11_KEYS[0].midi === 53 && SA11_KEYS[31].midi === 84, 'SA11_KEYS must span 53..84');
       assert(SA11_TONES.length === 100, 'SA11_TONES must contain 100 tones');
       const toneCodes = new Set(SA11_TONES.map((t) => t.code));
       assert(toneCodes.size === 100, 'SA11_TONES codes must be unique');
       const bookIds = new Set(ACADEMIC_BOOKS.map((b) => b.id));
+      const keyByMidi = new Map(SA11_KEYS.map((k) => [k.midi, k]));
 
-      assert(ACADEMIC_CURRICULUM.length === 24, 'Curriculum must have 24 steps');
+      assert(ACADEMIC_CURRICULUM.length === 36, `Curriculum must have 36 steps, got ${ACADEMIC_CURRICULUM.length}`);
       const stepIds = new Set<string>();
       ACADEMIC_CURRICULUM.forEach((step, idx) => {
         assert(step.stepNo === idx + 1, `Step ${step.id} stepNo mismatch`);
@@ -409,12 +410,32 @@ export const AUDIO_ENGINE_TEST_CASES: UnitTestCase[] = [
         if (step.durations) {
           assert(step.durations.length === step.midis.length, `durations length mismatch in ${step.id}`);
         }
+        for (const vc of step.visualCards ?? []) {
+          if (vc.midi !== undefined) {
+            assert(vc.midi >= 53 && vc.midi <= 84, `Out-of-range visualCard MIDI ${vc.midi} in ${step.id}`);
+          }
+        }
         for (const ch of step.chordDrills ?? []) {
-          for (const m of ch.midis) assert(m >= 53 && m <= 84, `Out-of-range chord MIDI ${m} in ${step.id}`);
+          for (const m of ch.midis) {
+            assert(m >= 53 && m <= 84, `Out-of-range chord MIDI ${m} in ${step.id}`);
+          }
+          // Verify any PC keyboard hint letters match actual SA11_KEYS pcKey bindings
+          const pcMatch = ch.hint.match(/PC:\s*([A-Z0-9 +]+)/);
+          if (pcMatch) {
+            const hintKeys = pcMatch[1].split('+').map((s) => s.trim().toLowerCase()).filter(Boolean);
+            const expectedKeys = ch.midis.map((m) => keyByMidi.get(m)?.pcKey ?? '');
+            assert(
+              hintKeys.length === expectedKeys.length && hintKeys.every((k, i) => k === expectedKeys[i]),
+              `PC hint mismatch in ${step.id} (${ch.symbol}): hint=[${hintKeys.join(',')}], expected=[${expectedKeys.join(',')}]`
+            );
+          }
         }
         const guide = BEGINNER_STUDY_GUIDES[step.id];
         assert(Boolean(guide), `Missing study guide for ${step.id}`);
         assert(bookIds.has(guide.recommendedBookId), `Invalid recommendedBookId in ${step.id}`);
+        assert(guide.lessonSections.length === 3, `Expected 3 lessonSections in ${step.id}`);
+        assert(guide.howToStudy.length === 3, `Expected 3 howToStudy items in ${step.id}`);
+        assert(guide.conceptCheck.length >= 2, `Expected >=2 conceptCheck questions in ${step.id}`);
         for (const q of guide.conceptCheck) {
           assert(q.correctIdx >= 0 && q.correctIdx < q.options.length, `Invalid correctIdx in ${step.id}`);
         }

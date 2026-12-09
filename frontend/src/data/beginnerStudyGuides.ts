@@ -1152,7 +1152,7 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
     commonMistake:
       'Sadece doğru tuşa basmaya odaklanıp notaları birbirine nasıl bağladığını unutmak. Aynı basit melodi bile legato ve dinamikle profesyonel duyulur!',
     sa11Tip:
-      'Artık 24 adımlı eksiksiz müzik temelini tamamladın! Şimdi Klavye Eğitimi’ndeki 20 eseri ve kütüphanedeki Beyer Op. 101 & Hanon kitaplarını tam bilinçle çalışabilirsin.',
+      'Aşama 1–5 (ilk 24 adım) tamamlandı! Şimdi Aşama 6–7 (Adım 25–36) ile ileri ritim, akor çevrimleri, 7’li akorlar, pentatonik/blues, kilise modları, PLR matematiği ve Beyer/Hanon tekniklerine geçerek tüm 4 kitabı eksiksiz bitirebilirsin.',
     recommendedBookId: 'mount-fundamentals',
     bookChapterHint: 'Chapter 22 & Part IV · Phrases, Cadences & Musical Form',
     conceptCheck: [
@@ -1175,6 +1175,588 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
         ],
         correctIdx: 0,
         explanation: 'Üçlü (Ternary) formda A teması sunulur, B bölümü kontrast yaratır ve tekrar A ile dengeye dönülür.',
+      },
+    ],
+  },
+
+  // === AŞAMA 6: İLERİ RİTİM, AKOR ÇEVRİMLERİ, MODLAR & YEDİLİ ARMONİ ===
+  'read-17-meters-syncopation': {
+    analogy:
+      'Ölçü birimi, müziğin yürüyüş adımıdır: 2/4 asker yürüyüşüdür (SOL–sağ), 3/4 dönen bir valstir (BİR–iki–üç), 6/8 beşik/salıncak sallanmasıdır (BİR-2-3 · DÖRT-5-6); senkop ise yürürken dans figürü gibi beklenmedik anda hafifçe zıplamaktır.',
+    lessonSections: [
+      {
+        heading: '1. Basit Ölçüler: 2/4, 3/4 ve 4/4',
+        body: 'Portenin en başındaki kesir gibi görünen iki sayıya "Ölçü Birimi" denir. Üstteki sayı her kutuda kaç vuruş olduğunu söyler: 2/4 marş gibi canlı yürür, 3/4 vals gibi üçlü döner ("BİR–iki–üç"), 4/4 ise pop ve rock müziğin standart nabzıdır. Her bir vuruş doğal olarak ikiye bölünür ("bir-ve, iki-ve").',
+      },
+      {
+        heading: '2. Bileşik Ölçü: 6/8’in Akıcı Salınımı',
+        body: '6/8’i "1-2-3-4-5-6" diye altı ayrı tekdüze vuruş gibi değil, iki büyük üçlü dalga gibi hissederiz: "BİR-iki-üç · DÖRT-beş-altı". Ninnilerin, duygusal baladların ve pek çok halk türküsünün o akıcı, sallanan hissi işte bu 6/8 yapısından gelir.',
+      },
+      {
+        heading: '3. Üçleme (Triplet) ve Senkop (Groove Sırrı)',
+        body: 'Normalde 1 vuruşa 2 sekizlik sığarken içine 3 eşit nota sıkıştırırsan "Üçleme" olur. Vurguyu her zamanki güçlü "1" veya "3" yerine aradaki zayıf "ve" anına kaydırdığında ise "Senkop" doğar. Modern pop, funk ve caz parçalarını yerimizde duramadan dinlememizin sırrı senkoptur.',
+      },
+    ],
+    lightMathNote:
+      '3/4 ile 6/8 aynı 6 sekizlik nota toplamına (6 × 1/8 = 3/4) sahiptir ama gruplama simetrisi farklıdır: 3/4 = 3×2 (ikişerli), 6/8 = 2×3 (üçerli). Bu küçük aksan kayması ritmik algıyı tamamen değiştirir.',
+    howToStudy: [
+      'Ayağınla "BİR–iki–üç, BİR–iki–üç" sayarak 3/4 vals hissini bedeninde kur (1. vuruş belirgin, 2 ve 3 hafif).',
+      'Şimdi "BİR-2-3 · DÖRT-5-6" diye salıncak gibi iki büyük dalga sayarak 6/8 farkını hisset.',
+      'Aşağıdaki uygulamada önce "Önce Dinle" ile 3/4’ten senkoplu bitişe geçişi dinle, sonra klavyede çal.',
+    ],
+    commonMistake:
+      '3/4 ve 6/8’i aynı sanmak. 3/4’te 3 ana vuruş vardır ("BİR-iki-üç"), 6/8’te ise 2 büyük üçlü salınım ("BİR-2-3 · DÖRT-5-6") hissedilir.',
+    sa11Tip:
+      'SA-11 klavyesindeki WALTZ (3/4) ritmiyle MARCH (2/4) veya ROCK (4/4) ritmini art arda açıp farkı kulağınla hemen kıyaslayabilirsin!',
+    recommendedBookId: 'mount-fundamentals',
+    bookChapterHint: 'Chapter 3–4 · Simple & Compound Meter, Syncopation (s. 24–52)',
+    conceptCheck: [
+      {
+        q: 'Vals müziğinin dönen "BİR–iki–üç, BİR–iki–üç" hissi hangi ölçü birimiyle yazılır?',
+        options: ['2/4', '3/4', '4/4'],
+        correctIdx: 1,
+        explanation: '3/4 ölçüsünde her ölçüde 3 dörtlük vuruş vardır ve ilk vuruş vurgulu, diğer ikisi hafiftir (Vals).',
+      },
+      {
+        q: 'Müzikte "Senkop" ne demektir?',
+        options: [
+          'Şarkıyı tamamen durdurmak',
+          'Vurguyu beklenen güçlü vuruş yerine aradaki zayıf vuruşa kaydırmak',
+          'Tüm notaları sadece kalın tuşlarda çalmak',
+        ],
+        correctIdx: 1,
+        explanation: 'Senkop, aksanı zayıf vuruşa taşıyarak ritme enerjik bir sürpriz ve akıcılık (groove) kazandırır.',
+      },
+    ],
+  },
+
+  'read-18-chord-inversions': {
+    analogy:
+      'Bir odadaki 3 koltuğu (Do, Mi, Sol) yerlerini değiştirip farklı sırayla dizsen de odada hâlâ aynı 3 koltuk vardır! Akor çevrimi de aynı 3 notayı farklı sırayla basıp elini klavyede boşuna zıplatmaktan kurtulmaktır.',
+    lessonSections: [
+      {
+        heading: '1. Kök Durum, 1. Çevrim ve 2. Çevrim',
+        body: 'Do Majör akoru her zaman Do–Mi–Sol notalarından oluşur. En altta Do varsa "Kök Durum" (Do–Mi–Sol), Do’yu bir oktav yukarı alıp en alta Mi koyarsan "1. Çevrim" (Mi–Sol–Do, yazımı: C/E), en alta Sol koyarsan "2. Çevrim" (Sol–Do–Mi, yazımı: C/G) olur. Üçü de hâlâ Do Majör akorudur!',
+      },
+      {
+        heading: '2. Elini Zıplatmadan Pürüzsüz Geçiş (Ses Yönlendirmesi)',
+        body: 'Yeni başlayanlar C (Do–Mi–Sol)’den F (Fa–La–Do)’ye geçerken tüm ellerini sağa zıplatır; ses kopar ve hata riski artar. Oysa iki akorda da DO ortak! Başparmağını Do’da sabit tut, diğer iki parmağı sadece 1 beyaz tuş sağa kaydır (Do–Fa–La = F/C). İşte buna "Ses Yönlendirmesi" (Voice Leading) denir.',
+      },
+      {
+        heading: '3. Akor Sembollerindeki "/" (Slash) İşaretini Okumak',
+        body: 'Şarkı akorlarında "G/B" veya "F/C" gördüğünde korkma! Soldaki harf akorun adıdır (G = Sol Majör), sağdaki harf ise en kalın/en altta basacağın notadır (B = Si). Yani G/B = Si3 + Re4 + Sol4 demektir.',
+      },
+    ],
+    lightMathNote:
+      'Ses yönlendirmesi bir optimizasyon problemidir: iki akor arasındaki toplam yarım ses mesafesini (L₁ normu) minimize eder. C → F kök atlamasında toplam hareket 15 yarım sesken, C → F/C çevriminde yalnızca 3 yarım sestir!',
+    howToStudy: [
+      'Önce C (Do4–Mi4–Sol4) bas; başparmağını Do4’ten HİÇ kaldırmadan diğer iki parmağı Fa4 ve La4’e kaydırarak F/C’yi duy.',
+      'Sonra Do4’ü sadece 1 tuş sola (Si3), Fa4’ü Re4’e ve La4’ü Sol4’e indirerek G/B’ye geç — elinin neredeyse hiç yer değiştirmediğini fark et!',
+      'Aşağıda "Akor (Aynı Anda Bas)" modunu açıp C → F/C → G/B → C geçişini akıcı şekilde tamamla.',
+    ],
+    commonMistake:
+      'Akor isimlerinde "F/C" görünce bunu "Fa veya Do akoru" sanmak. Hayır: F akorunu en altta C (Do) notası gelecek şekilde çal demektir.',
+    sa11Tip:
+      'Casio SA-11’in 32 tuşluk kompakt alanında çevrimler süper güçtür; elini klavyenin ortasında tutup 01 (Elec Piano) veya 30 (Strings) tonuyla çok zengin eşlikler çalabilirsin.',
+    recommendedBookId: 'mount-fundamentals',
+    bookChapterHint: 'Chapter 13 & 20 · Triad Inversions & Voice Leading',
+    conceptCheck: [
+      {
+        q: 'Do Majör akoru (Do–Mi–Sol) en altta Mi notası olacak şekilde (Mi–Sol–Do) basılırsa ne ad verilir?',
+        options: ['Kök durum', '1. Çevrim (C/E)', 'Tamamen farklı bir akor'],
+        correctIdx: 1,
+        explanation: 'Akorun 3’lüsü (Mi) en altta olduğunda buna 1. Çevrim denir ve C/E şeklinde gösterilir.',
+      },
+      {
+        q: 'Pürüzsüz akor geçişi (Voice Leading) için altın kural nedir?',
+        options: [
+          'Her akorda eli bir oktav sağa zıplatmak',
+          'Ortak notaları aynı yerde tutup diğer parmakları en yakın tuşa kaydırmak',
+          'Her zaman sadece 2 parmak kullanmak',
+        ],
+        correctIdx: 1,
+        explanation: 'Ortak sesleri sabit tutup diğer sesleri 1–2 adım kaydırmak hem çalımı kolaylaştırır hem de müziği pürüzsüzleştirir.',
+      },
+    ],
+  },
+
+  'read-19-diatonic-chords': {
+    analogy:
+      'Bir gamdaki 7 diyatonik akor, aynı renk paletinden seçilmiş 7 boya gibidir: hangisini yan yana getirirsen getir birbiriyle doğal olarak uyumlu bir tablo çıkar.',
+    lessonSections: [
+      {
+        heading: '1. Her Majör Gamdan Doğan 7 Kardeş Akor',
+        body: 'Do Majör’ün 7 beyaz tuşunun her birinden "bir atla, bir bas" kuralıyla üçlü akor kurduğunda hiç siyah tuşa basmadan 7 akor çıkar: 1: C (Maj), 2: Dm (min), 3: Em (min), 4: F (Maj), 5: G (Maj), 6: Am (min), 7: Bdim (eksik). Bu büyük-küçük düzeni TÜM majör tonlarda birebir aynıdır!',
+      },
+      {
+        heading: '2. Romen Rakamları Neden Bu Kadar Güçlü?',
+        body: 'Büyük Romen rakamları (I, IV, V) Majör akorları, küçük rakamlar (ii, iii, vi) minör akorları, "°" işareti (vii°) ise eksik akoru gösterir. Şarkıyı "C–G–Am–F" yerine "I–V–vi–IV" diye aklında tuttuğunda, aynı şarkıyı 12 farklı tonda anında çalabilirsin.',
+      },
+      {
+        heading: '3. Yüzlerce Hit Şarkının Ortak Formülü: I–V–vi–IV & ii–V–I',
+        body: 'C → G → Am → F (I–V–vi–IV) dizisini çaldığında kulağına anında onlarca ünlü pop ve film şarkısı gelecektir! Dm → G → C (ii–V–I) ise caz ve klasik müziğin en temel ve en zarif kadans yürüyüşüdür.',
+      },
+    ],
+    lightMathNote:
+      'Diyatonik akor kalitesi (Maj–min–min–Maj–Maj–min–dim) majör gamın asimetrik [2,2,1,2,2,2,1] aralık vektörünün 3’er adımlık alt-kümelerinin (mod 7) doğrudan geometrik sonucudur.',
+    howToStudy: [
+      'Do Majör’de sadece beyaz tuşlarla I (C), V (G), vi (Am) ve IV (F) akorlarını sırayla basıp o tanıdık pop akışını duy.',
+      'Ardından ii (Dm) → V (G) → I (C) üçlüsünü çalıp caz/klasik sıcaklık farkını hisset.',
+      'Aşağıdaki "Akor (Aynı Anda Bas)" pratiğinde tüm 5 diyatonik akoru arka arkaya doğru basarak bitir.',
+    ],
+    commonMistake:
+      'Majör bir şarkıda sadece majör akorlar kullanıldığını sanmak. Oysa 2., 3. ve 6. dereceler (ii, iii, vi) doğası gereği minördür ve şarkıya duygusal derinlik katar.',
+    sa11Tip:
+      'SA-11’de 01 (Elec Piano) veya 36 (Jazz Guitar) tonunu seçip C → G → Am → F akorlarını kendi seçtiğin bir ritimle çalarak ilk şarkı eşliğini hemen üretebilirsin!',
+    recommendedBookId: 'mount-fundamentals',
+    bookChapterHint: 'Chapter 15 & 19 · Diatonic Chords & Roman Numerals',
+    conceptCheck: [
+      {
+        q: 'Herhangi bir Majör gamda hangi dereceler doğal olarak MAJÖR akordur?',
+        options: ['ii, iii ve vi', 'I, IV ve V', 'Sadece I ve vii°'],
+        correctIdx: 1,
+        explanation: 'Majör gamda 1., 4. ve 5. dereceler (I, IV, V) her zaman Majör; 2., 3. ve 6. dereceler (ii, iii, vi) her zaman minördür.',
+      },
+      {
+        q: 'Do Majör tonunda "I – V – vi – IV" pop akor kalıbı hangi 4 akora karşılık gelir?',
+        options: ['C – G – Am – F', 'C – F – G – Dm', 'Am – F – C – Em'],
+        correctIdx: 0,
+        explanation: 'Do Majör’de I=C, V=G, vi=Am ve IV=F’dir; bu dörtlü modern müziğin en meşhur akor yürüyüşüdür.',
+      },
+    ],
+  },
+
+  'read-20-seventh-chord-types': {
+    analogy:
+      'Üçlü akorlar (C, Cm) temel ana renkler gibiyse, 4 sesli yedili akorlar (Cmaj7, C7, Cm7) günbatımı turuncusu, gece mavisi ve lo-fi sıcaklığı gibi ince ara tonlardır.',
+    lessonSections: [
+      {
+        heading: '1. 3 Tuştan 4 Tuşa: Yedili Akor Nasıl Kurulur?',
+        body: 'Üçlü bir akorun (1–3–5) en üstüne bir 3’lü daha eklediğinde 7. derece gelir ve 4 sesli Yedili Akor doğar. Casio SA-11’in 4-ses polifonisi tam bu 4 parmaklı akorları temizce çalmak için biçilmiş kaftandır.',
+      },
+      {
+        heading: '2. En Sık Kullanılan 3 Renk: Maj7, Dom7 ve Min7',
+        body: '• Cmaj7 (Do–Mi–Sol–Si): Huzurlu, parlak, rüya gibi (lo-fi ve bossa nova).\n• C7 / Dominant 7 (Do–Mi–Sol–Si♭): Sadece Si’yi yarım ses indir! Bir anda blues enerjisi ve "bir sonraki akora git!" gerilimi doğar.\n• Cm7 (Do–Mi♭–Sol–Si♭): Hem 3’lü hem 7’li yarım ses aşağıda; sıcak, yumuşak caz ve R&B duygusu.',
+      },
+      {
+        heading: '3. Gizemli İkili: Yarı-Eksik (Ø7) ve Tam Eksik (°7)',
+        body: 'Bm7♭5 (Si–Re–Fa–La) minör şarkılarda gerilimi zarifçe hazırlar. C°7 (Do–Mi♭–Fa♯–La) ise tüm komşu notaları tam 3’er yarım ses uzaklıkta olan kusursuz simetrik bir akordur; film müziklerinde gerilim ve gizem anlarının vazgeçilmezidir.',
+      },
+    ],
+    lightMathNote:
+      'Tam eksik 7’li akor (C°7 = [0, 3, 6, 9]) 12-TET çemberini 4 eşit parçaya böler (12 / 4 = 3 yarım ses). Bu yüzden C°7’yi her 3 yarım ses yukarı kaydırdığında aslında yine aynı 4 notanın çevrimini elde edersin!',
+    howToStudy: [
+      'Önce Cmaj7 (Do–Mi–Sol–Si) bas ve sıcak/rüya gibi sesini dinle; sonra sadece en üstteki Si’yi Si♭’ye indirip C7 gerilimini duy.',
+      'Şimdi Mi’yi de Mi♭’ye indirerek Cm7’nin yumuşak caz tınısına geç — sadece birer parmak değişimiyle 3 bambaşka ruh hali!',
+      'Aşağıdaki "Akor (Aynı Anda Bas)" modunda 5 temel 4-sesli akorun tamamını basarak tamamla.',
+    ],
+    commonMistake:
+      '"C7" ile "Cmaj7"yi karıştırmak. Müzik yazımında tek başına "7" (C7, G7) her zaman Dominant 7 (küçük 7’li = Si♭) demektir; büyük 7’li (Si) için mutlaka "maj7" yazılır.',
+    sa11Tip:
+      'SA-11’de 01 (Elec Piano) veya 80 (Vibraphone) tonunu seçip Cmaj7 ve Cm7 akorlarını yavaşça bastığında anında profesyonel bir lo-fi / caz ambiyansı duyarsın!',
+    recommendedBookId: 'mount-fundamentals',
+    bookChapterHint: 'Chapter 18 · Seventh Chords (Quality & Function)',
+    conceptCheck: [
+      {
+        q: 'Cmaj7 (Do–Mi–Sol–Si) ile C7 (Do–Mi–Sol–Si♭) arasındaki tek nota farkı nedir?',
+        options: [
+          'Kök nota değişir',
+          'En üstteki 7’li nota Si’den Si♭’ye 1 yarım ses iner',
+          '5’li nota Sol’den Fa’ya iner',
+        ],
+        correctIdx: 1,
+        explanation: 'Cmaj7 büyük 7’li (Si = 11 yarım ses), C7 (Dominant 7) ise küçük 7’li (Si♭ = 10 yarım ses) içerir.',
+      },
+      {
+        q: 'Hangi yedili akor 12 yarım seslik oktavı 3’er yarım seslik 4 eşit parçaya böler?',
+        options: ['Majör 7 (Cmaj7)', 'Minör 7 (Cm7)', 'Tam Eksik 7 (C°7)'],
+        correctIdx: 2,
+        explanation: 'C°7 [0, 3, 6, 9] tamamen 3’er yarım seslik küçük üçlülerden oluşan simetrik bir akordur.',
+      },
+    ],
+  },
+
+  'read-21-pentatonic-blues': {
+    analogy:
+      'Pentatonik gam, kenarlarında korkuluk bulunan bir bowling pisti gibidir: topu hangi açıyla atarsan at kanala düşmez! Bu 5 notayla hangi sırayla basarsan bas her zaman kulağa güzel gelen bir melodi çıkar.',
+    lessonSections: [
+      {
+        heading: '1. Neden 7 Yerine 5 Nota? (Pentatonik Sihri)',
+        body: 'Do Majör gamındaki 7 notadan birbirine çok sert sürtünen 2 notayı (Fa ve Si — yarım sesli ve tritonlu ikili) çıkardığında geriye 5 saf nota kalır: Do–Re–Mi–Sol–La. Çatışan aralıklar gittiği için doğaçlama (içinden geldiği gibi çalma) inanılmaz kolaylaşır.',
+      },
+      {
+        heading: '2. La Minör Pentatonik ve Siyah Tuş Hilesi',
+        body: 'Aynı 5 beyaz tuşu La’dan başlatıp La’da bitirirsen (La–Do–Re–Mi–Sol) rock, pop ve cazın en ünlü solo gamı olan La Minör Pentatonik’i elde edersin! Üstelik klavyedeki sadece 5 siyah tuşa rastgele basmak da otomatik olarak Fa♯ Majör Pentatonik verir.',
+      },
+      {
+        heading: '3. Sihirli 6. Nota: "Blue Note" (Blues Gamı)',
+        body: 'La Minör Pentatonik’e (La–Do–Re–Mi–Sol) Re ile Mi arasına giren tek bir siyah tuşu (Re♯ / Mi♭) eklediğinde Blues Gamı doğar! Bu nota ("Blue Note") tek başına bekletilmez; Re’den Mi’ye kayarken bir an dokunulup geçildiğinde büyüleyici bir blues ifadesi verir.',
+      },
+    ],
+    lightMathNote:
+      'Pentatonik gam (C–G–D–A–E), Beşliler Çemberi üzerinde art arda gelen 5 komşu notanın (beşli zinciri: 3:2 oranları) tek bir oktava katlanmasıyla oluşur; bu yüzden hiçbir yarım ses veya triton çatışması barındırmaz.',
+    howToStudy: [
+      'Önce sadece klavyedeki siyah tuşlara (5’li grup) özgürce basarak "yanlış notasız" 30 saniye doğaçlama yap!',
+      'Sonra La3–Do4–Re4–Mi4–Sol4–La4 (La Minör Pentatonik) dizisini yukarı-aşağı akıcı çal.',
+      'Şimdi aradaki Re♯4 (Blue Note) siyah tuşunu ekleyip aşağıdaki La Blues Gamı alıştırmasını ritmik biçimde tamamla.',
+    ],
+    commonMistake:
+      'Blue Note’u (Re♯4) uzun süre tek başına basıp orada bitirmek. Bu nota en güzel, komşuları olan Re4 veya Mi4’e hızlıca kayarak çözüldüğünde duyulur.',
+    sa11Tip:
+      'SA-11’de 04 (Jazz Organ) veya 35 (Elec Guitar) tonunu seç, Music Maker’da bir ritim aç ve La Blues gamının 6 tuşuyla kendi ilk canlı solonu at!',
+    recommendedBookId: 'mount-fundamentals',
+    bookChapterHint: 'Chapter 16 · Pentatonic & Blues Scales',
+    conceptCheck: [
+      {
+        q: 'Do Majör gamından hangi 2 nota çıkarıldığında 5 notalık Do Majör Pentatonik elde edilir?',
+        options: ['Do ve Sol', 'Fa (4.) ve Si (7.)', 'Re ve Mi'],
+        correctIdx: 1,
+        explanation: '4. derece (Fa) ve 7. derece (Si) çıkarılınca geriye çatışmasız Do–Re–Mi–Sol–La (Majör Pentatonik) kalır.',
+      },
+      {
+        q: 'La Minör Pentatonik (La–Do–Re–Mi–Sol) dizisine hangi "Blue Note" eklenince La Blues Gamı oluşur?',
+        options: ['Fa♯', 'Re♯ / Mi♭ (♭5)', 'Si'],
+        correctIdx: 1,
+        explanation: 'Re ile Mi arasındaki yarım ses (Re♯ / Mi♭) Blues Gamı’na karakteristik duygusal rengini veren Blue Note’tur.',
+      },
+    ],
+  },
+
+  'read-22-church-modes': {
+    analogy:
+      'Aynı 7 harfle farklı başlangıç noktalarından başka kelimeler yazmak gibidir: sadece beyaz tuşlara basarak bile "ev" olarak seçtiğin tuşa göre İspanyol Flamenko, caz veya uzay filmi müziği atmosferi kurabilirsin.',
+    lessonSections: [
+      {
+        heading: '1. Mod Nedir? Ev Notasını Değiştirmek!',
+        body: 'Beyaz tuşlar Do’dan Do’ya çalınınca mutlu Majör (Ionian), La’dan La’ya çalınınca hüzünlü Minör (Aeolian) duyulur. Peki aynı beyaz tuşları Re’den, Mi’den, Fa’dan veya Sol’den başlatırsan ne olur? Yarım seslerin (Mi–Fa ve Si–Do) merdivendeki sırası değişir ve 7 eşsiz Kilise Modu ortaya çıkar!',
+      },
+      {
+        heading: '2. Film & Dünya Müziklerinin En Ünlü 4 Modu',
+        body: '• Dorian (Re→Re beyaz tuşlar): Serin, modern, umutlu minör (caz ve oyun/dizi müzikleri).\n• Phrygian (Mi→Mi beyaz tuşlar): İlk adımda hemen Mi–Fa yarım sesi gelir — Flamenko, Akdeniz ve bizim Kürdi makamı tadı!\n• Lydian (Fa→Fa beyaz tuşlar): 4. adımda Si doğal (artık 4’lü) vardır — rüya gibi, mucizevi sinema hissi (E.T., Star Wars).\n• Mixolydian (Sol→Sol beyaz tuşlar): 7. adımı yarım ses alçak (Fa) olan enerjik rock & Kelt modu.',
+      },
+      {
+        heading: '3. Modları Tek Bakışta Hatırlama Formülü',
+        body: 'Her modu sadece tanıdığın Majör veya Minör’den 1 nota değiştirerek de düşünebilirsin: Lydian = Majör ama #4; Mixolydian = Majör ama ♭7; Dorian = Minör ama ♮6; Phrygian = Minör ama ♭2.',
+      },
+    ],
+    lightMathNote:
+      '7 diyatonik mod, [2,2,1,2,2,2,1] aralık dizisinin 7 dairesel kaydırmasıdır (cyclic shift). Beşliler çemberindeki parlaklık sırası (Lydian → Ionian → Mixolydian → Dorian → Aeolian → Phrygian → Locrian) her adımda tam 1 notanın yarım ses pesleşmesine karşılık gelir.',
+    howToStudy: [
+      'Sol elinle (veya kulağında) Mi’yi "ev" gibi düşünerek beyaz tuşlarda Mi→Fa→Sol→La→Sol→Fa→Mi çal — anında Akdeniz/Flamenko rengini duy!',
+      'Sonra Fa’yı ev kabul edip Fa→Sol→La→Si→Do çal — Lydian’ın rüya gibi parlaklığını kıyasla.',
+      'Aşağıdaki uygulamada Phrygian ve Lydian geçişini art arda çalıp iki zıt atmosferi deneyimle.',
+    ],
+    commonMistake:
+      'Modları sadece beyaz tuşlardan ibaret sanmak. Beyaz tuşlar öğrenmek için en kolay yoldur; aslında her mod (ör. Do Dorian, La Lydian) 12 notanın herhangi birinden kurulabilir.',
+    sa11Tip:
+      'SA-11’de 23 (Flute) veya 45 (Sitar) tonuyla Phrygian (Mi–Fa–Sol–La–Si) çal, sonra 61 (Fantasy) veya 30 (Strings) tonuyla Lydian (Fa–Sol–La–Si–Do) çal — fark inanılmazdır!',
+    recommendedBookId: 'mount-fundamentals',
+    bookChapterHint: 'Chapter 16 · Diatonic Modes (Ionian – Locrian)',
+    conceptCheck: [
+      {
+        q: 'Sadece beyaz tuşlarla Mi’den Mi’ye çalınan ve Mi–Fa yarım adımıyla Flamenko/Kürdi rengi veren mod hangisidir?',
+        options: ['Lydian', 'Phrygian', 'Mixolydian'],
+        correctIdx: 1,
+        explanation: 'Phrygian modu (Mi→Mi beyaz tuşlar) 1. ve 2. derece arasındaki yarım ses (♭2) sayesinde egzotik Akdeniz/Kürdi tınısı verir.',
+      },
+      {
+        q: 'Sinema müziklerinde sıkça kullanılan, rüya gibi parlak (#4) karaktere sahip mod hangisidir?',
+        options: ['Lydian (Fa → Fa)', 'Locrian (Si → Si)', 'Aeolian (La → La)'],
+        correctIdx: 0,
+        explanation: 'Lydian modu (Fa→Fa beyaz tuşlar) 4. derecesindeki artık dörtlü (#4) sayesinde hayalperest ve yükselen bir sinematik renk taşır.',
+      },
+    ],
+  },
+
+  // === AŞAMA 7: İLERİ ARMONİ, MODÜLASYON, MATEMATİK & KLAVYE TEKNİĞİ ===
+  'read-23-cadences-phrases': {
+    analogy:
+      'Kadanslar müziğin noktalama işaretleridir: Tam Kadans (V7→I) kesin nokta (.), Yarım Kadans (→V) virgül/soru işareti (?,), Plagal Kadans (IV→I) yumuşak "Amin", Aldatıcı Kadans (V→vi) ise filmdeki beklenmedik ters köşedir (!).',
+    lessonSections: [
+      {
+        heading: '1. Tam Kadans (Nokta) ve Yarım Kadans (Virgül)',
+        body: 'Bir müzik cümlesi V7 (G7) → I (C) ile bitiyorsa kulak "hikaye tamamlandı" der; bu Tam Kadans’tır. Cümle V (G) akorunda kalıyorsa havada asılı bir soru gibi duyulur ("devamı gelecek!"); buna da Yarım Kadans denir.',
+      },
+      {
+        heading: '2. Plagal Kadans ("Amin") ve Aldatıcı Kadans (Ters Köşe!)',
+        body: 'IV (F) → I (C) geçişi daha yumuşak, dingin ve sıcak bir kapanıştır (Plagal Kadans). En eğlencelisi ise Aldatıcı Kadans’tır (V → vi): G akorunu bastığında kulak %100 C bekler, ama sen birden Am (vi) basarsın! Şarkı bitmek yerine duygusal bir sürprizle yeniden açılır.',
+      },
+      {
+        heading: '3. Soru–Cevap Cümlesi (Müzikal Periyot)',
+        body: 'Mozart’tan modern popa kadar çoğu güzel melodi ikiz cümleler kurar: ilk 4 ölçü Yarım Kadans (V) ile soru sorar, sonraki 4 ölçü benzer melodiyle gelip Tam Kadans (V→I) ile kesin cevabı verir.',
+      },
+    ],
+    lightMathNote:
+      'Aldatıcı kadansın (G → Am) kulağa "yanlış" değil de "sürpriz" gelmesinin nedeni, beklenen C (Do–Mi–Sol) ile gelen Am (La–Do–Mi) akorlarının 3 notadan 2’sini (Do ve Mi) ortak paylaşmasıdır!',
+    howToStudy: [
+      'Önce G7 → C (Tam Kadans) çal ve kesin bitiş hissini dinle.',
+      'Hemen ardından F → C (Plagal) çal — daha yumuşak, törensel bir kapanış olduğunu fark et.',
+      'Son olarak G → Am (Aldatıcı) çal ve kulağının beklediği C yerine Am gelince nasıl şaşırdığını hisset!',
+    ],
+    commonMistake:
+      'Her müzik cümlesini her zaman I (C) akoruyla bitirmek. Ara cümlelerde V (Yarım Kadans) veya vi (Aldatıcı Kadans) kullanmak besteye nefes ve merak katar.',
+    sa11Tip:
+      'Aşağıdaki "Akor (Aynı Anda Bas)" modunda 3 kadansı (G7→C, F→C, G→Am) 00 (Piano) veya 06 (Pipe Organ) tonuyla art arda çalıp farklarını kulak hafızana kaydet!',
+    recommendedBookId: 'mount-fundamentals',
+    bookChapterHint: 'Chapter 22 & 24 · Cadences, Periods & Phrases',
+    conceptCheck: [
+      {
+        q: 'Do Majör bir parçada G (V) akorundan sonra beklenen C (I) yerine Am (vi) akoruna gidilmesine ne ad verilir?',
+        options: ['Tam Kadans', 'Plagal Kadans', 'Aldatıcı Kadans (Deceptive)'],
+        correctIdx: 2,
+        explanation: 'V → vi (G → Am) geçişi dinleyicinin V → I beklentisini şaşırtan Aldatıcı Kadans’tır.',
+      },
+      {
+        q: 'Yumuşak "Amin" kapanışı olarak da bilinen Plagal Kadans hangi iki akordan oluşur?',
+        options: ['IV → I (F → C)', 'I → V (C → G)', 'ii → V (Dm → G)'],
+        correctIdx: 0,
+        explanation: 'Subdominant’tan Toniğe doğrudan giden IV → I (F → C) geçişi Plagal Kadans’tır.',
+      },
+    ],
+  },
+
+  'read-24-secondary-dominants': {
+    analogy:
+      'Siyah-beyaz bir fotoğrafta tek bir objenin canlı kırmızı renkte parlaması gibidir: tamamen beyaz tuşlarla giden Do Majör bir şarkıda tek bir siyah tuş (Fa♯ veya La♭) devreye girdiğinde sahne birden sinematik bir derinlik kazanır.',
+    lessonSections: [
+      {
+        heading: '1. İkincil Dominant (V/V): Komşu Akora Mıknatıs Takmak',
+        body: 'Do Majör’de normalde 2. akor Dm (Re–Fa–La) minördür. Ama Fa yerine Fa♯ basıp D Majör (Re–Fa♯–La) yaparsan, D akoru Sol (G) akorunun kendi dominantı (V/V) olur! D → G → C çaldığında Sol’e doğru müthiş parlak bir çekim hissedersin.',
+      },
+      {
+        heading: '2. Ödünç Akor (Mode Mixture — Fm → C Büyüsü)',
+        body: 'Do Majör’de çalarken paralel kardeşi Do Minör’den tek bir akor ödünç alabilirsin: F Majör (Fa–La–Do) yerine Fm (Fa–La♭–Do) bas ve hemen C’ye dön! La♭’den Sol’e yarım seslik iniş, sinema ve pop tarihinin en dokunaklı nostaljik geçişidir.',
+      },
+      {
+        heading: '3. Modülasyon: Şarkının Ortada Yeni Bir Tona Taşınması',
+        body: 'D → G geçip sonra tekrar C’ye dönersen buna geçici renklendirme (tonikleştirme) denir. Ama D7 → G yaptıktan sonra artık yeni evimiz G Majör oluyorsa (artık tüm Fa’lar Fa♯!) şarkı modülasyon yapmış demektir. Final nakaratlarında coşkuyu artırmak için sıkça kullanılır.',
+      },
+    ],
+    lightMathNote:
+      'İkincil dominant (V/V), Beşliler Çemberi üzerinde 2 adım saat yönüne (C → G → D) çıkıp ardından beşlilerle eve geri yuvarlanmaktır (D → G → C). Her adımda 7 yarım seslik mükemmel 5’li düşüşü maksimum armonik çekim sağlar.',
+    howToStudy: [
+      'Önce normal C → Dm → G → C çal; sonra Dm’yi D Majör (Re–Fa♯–La) yapıp C → D → G → C farkını dinle!',
+      'Şimdi C → F → Fm → C (La → La♭ → Sol inişi!) çalıp o ünlü film müziği duygusunu kulaklarınla yakala.',
+      'Aşağıdaki "Akor (Aynı Anda Bas)" pratiğinde C → D → G → Fm → C yolculuğunu tamamla.',
+    ],
+    commonMistake:
+      'Gam dışından bir siyah tuş görünce "yanlış nota basıldı" sanmak. Müzikte gam dışı notalar (kromatik akorlar) bilinçli kullanıldığında armoniyi zenginleştiren en güçlü baharattır.',
+    sa11Tip:
+      'SA-11’de 30 (Strings) veya 00 (Piano) tonuyla F → Fm → C geçişini yavaşça basıp tut — o "sinema finali" hissini anında tanıyacaksın!',
+    recommendedBookId: 'mount-fundamentals',
+    bookChapterHint: 'Chapter 26–28 · Secondary Dominants, Mode Mixture & Modulation',
+    conceptCheck: [
+      {
+        q: 'Do Majör tonunda Sol (V) akoruna güçlü şekilde çekilen İkincil Dominant (V/V) akoru hangisidir?',
+        options: ['Dm (Re–Fa–La)', 'D Majör (Re–Fa♯–La)', 'Em (Mi–Sol–Si)'],
+        correctIdx: 1,
+        explanation: 'Sol Majör’ün 5. derecesi D Majör (Re–Fa♯–La)’dür; içindeki Fa♯ notası Sol’e güçlü yeden ses olarak çekilir.',
+      },
+      {
+        q: 'Do Majör bir şarkıda paralel Do Minör’den ödünç alınan Fm (iv) → C geçişindeki sihirli siyah tuş hangisidir?',
+        options: ['La♭ (Sol♯)', 'Do♯', 'Fa♯'],
+        correctIdx: 0,
+        explanation: 'Fm akorundaki La♭ (G♯), C akorundaki Sol’e yarım ses inerek çok dokunaklı bir çözülüm yaratır.',
+      },
+    ],
+  },
+
+  'read-25-counterpoint-melody': {
+    analogy:
+      'Akorlar bir köprünün taşıyıcı ayaklarıysa, akor dışı sesler (geçit ve süspansiyon) o ayakları birbirine zarifçe bağlayan kemerlerdir. Süspansiyon ise çözülmeyi bir saniye geciktirip dinleyiciyi meraklandırmaktır.',
+    lessonSections: [
+      {
+        heading: '1. Akor Dışı Süs Sesleri: Geçit & Komşu Notaları',
+        body: 'Do Majör akoru çalarken sadece Do–Mi–Sol basarsan melodi robotik kalır. Do ile Mi arasına Re koyarsan "Geçit Sesi" (Do–Re–Mi) melodiyi akıtır; Sol’den La’ya çıkıp tekrar Sol’e dönersen "Komşu Sesi" tatlı bir kıvrım verir.',
+      },
+      {
+        heading: '2. Süspansiyon Büyüsü: Csus4 → C (4 → 3 Çözülümü)',
+        body: 'Do Majör’de (Do–Mi–Sol) 3’lü olan Mi yerine 4’lü olan Fa’yı bas: Do–Fa–Sol (Csus4). Kulak hafif bir askıda kalma gerilimi duyar; ardından sadece Fa’yı 1 beyaz tuş indirip Mi’ye (C) çözdüğünde muazzam bir ferahlama olur! Hem Bach korallerinde hem modern pop baladlarında en sevilen numaradır.',
+      },
+      {
+        heading: '3. Kontrpuan: İki Melodinin Çarpışmadan Dansı',
+        body: 'İki farklı melodi aynı anda çalarken (sağ el & sol el), biri yukarı çıkarken diğeri aşağı inerse ("Ters Hareket / Contrary Motion") iki ses birbirini gölgelemeden kristal gibi ayrı duyulur.',
+      },
+    ],
+    lightMathNote:
+      'Csus4 ([0, 5, 7]) içinde 3’lü aralık yoktur (majör/minör cinsiyeti belirsizdir); 5 → 4 (Fa → Mi) hareketi belirsizliği giderip 5:4 majör üçlü konsonansına kilitlenir.',
+    howToStudy: [
+      'Csus4 (Do4–Fa4–Sol4) basıp 1 saniye bekle, sonra sadece Fa4’ü Mi4’e indirip C (Do4–Mi4–Sol4) çözülümünün ferahlığını duy.',
+      'Aynısını Gsus4 (Sol3–Do4–Re4) → G (Sol3–Si3–Re4) ile tekrarla.',
+      'Aşağıdaki "Akor (Aynı Anda Bas)" pratiğinde her iki süspansiyon çözümünü temizce uygula.',
+    ],
+    commonMistake:
+      'Sus4 akorunu basıp hiç çözmeden bırakmak (istisna bir modern efekt amaçlanmıyorsa). 4’lü sesin 3’lüye inmesi süspansiyonun asıl ödülüdür.',
+    sa11Tip:
+      'SA-11’de 06 (Pipe Organ) veya 00 (Piano) ile Csus4 → C → Gsus4 → G çaldığında anında kilise koralı ve modern piyano baladı havasını yakalarsın!',
+    recommendedBookId: 'mount-fundamentals',
+    bookChapterHint: 'Chapter 21 & 23 · Non-Chord Tones, Suspensions & Counterpoint',
+    conceptCheck: [
+      {
+        q: 'Csus4 (Do–Fa–Sol) akoru klasik 4–3 süspansiyonuyla C Majör’e çözülürken hangi nota hareket eder?',
+        options: ['Do → Re', 'Fa → Mi (1 adım aşağı)', 'Sol → La'],
+        correctIdx: 1,
+        explanation: '4. derece olan Fa, 3. derece olan Mi’ye 1 adım inerek Csus4’ü Do Majör’e (Do–Mi–Sol) çözer.',
+      },
+      {
+        q: 'Kontrpuanda iki bağımsız melodinin biri çıkarken diğerinin inmesine ne ad verilir?',
+        options: ['Ters Hareket (Contrary Motion)', 'Aynı Ses (Unison)', 'Senkop'],
+        correctIdx: 0,
+        explanation: 'Ters hareket (Contrary Motion), iki sesin bağımsızlığını koruyarak en berrak armonik dengeyi kurar.',
+      },
+    ],
+  },
+
+  'read-26-math-z12-plr': {
+    analogy:
+      'Rubik Küpü’nde tek bir yüzü bir tık çevirerek yepyeni bir desen açmak gibidir: Prof. Thomas Fiore’nin kitabındaki PLR yöntemiyle, bastığın 3 tuştan SADECE BİR PARMAĞINI oynatarak film müziği gibi epik akor geçişleri yaparsın!',
+    lessonSections: [
+      {
+        heading: '1. Müzik Saati: 12 Nota = 0’dan 11’e Saat Kadranı (Z₁₂)',
+        body: 'Bir saat nasıl 12’den sonra başa dönüyorsa, müzikteki 12 nota da (Do=0, Do♯=1, …, Si=11) bir çember üzerinde döner. Bir melodideki tüm notaları aynı sayıda adım kaydırmaya "Transpozisyon" (Tₙ), bir eksene göre simetrisini almaya ise "İnversiyon" (Iₙ) denir.',
+      },
+      {
+        heading: '2. Tek Parmakla 3 Sihirli Akor: P, R ve L!',
+        body: 'Do Majör (Do–Mi–Sol) basılı tut ve sadece TEK bir parmağını oynat:\n• P (Paralel): Mi → Mi♭ (1 yarım ses aşağı) = Cm (hüzünlü dönüşüm).\n• R (İlgili): Sol → La (2 yarım ses yukarı) = Am (sıcak kardeş akor).\n• L (Yeden): Do → Si (1 yarım ses aşağı) = Em (rüya gibi sinematik geçiş)!',
+      },
+      {
+        heading: '3. Film Müziklerinin Gizli Motoru: PLR Zincirleri',
+        body: 'Klasik müzik I–IV–V–I kullanırken, modern sinema bestecileri (Hans Zimmer, John Williams, Star Wars, Yüzüklerin Efendisi) bu tek-parmaklı P–L–R dönüşümlerini zincirleyerek (ör. C → Em → G → Bm veya C → Ab → Em) şaşırtıcı ve destansı atmosferler yaratır!',
+      },
+    ],
+    lightMathNote:
+      'Thomas Fiore’nin "Music and Mathematics" kitabında ispatlandığı gibi, P, L ve R operatörleri 24 majör/minör triad üzerinde 24 elemanlı dihedral grup D₁₂’ye izomorfik bir "PLR Grubu" üretir ve T/I grubunun tam dualidir (dual group action).',
+    howToStudy: [
+      'C (Do4–Mi4–Sol4) bas; sadece orta parmağını Mi♭4’e kaydırarak P(C)=Cm değişimini duy.',
+      'Tekrar C’ye dön; sadece Sol4’ü La3/La4’e taşıyarak R(C)=Am, sonra C’den Do4’ü Si3’e indirerek L(C)=Em’nin büyüleyici geçişini dinle.',
+      'Aşağıdaki "Akor (Aynı Anda Bas)" pratiğinde C → Cm → Am → Em → C zincirini uygula ve kütüphanedeki Thomas Fiore PDF’ine göz at!',
+    ],
+    commonMistake:
+      'Grup teorisi adını görünce bunun sadece kağıt üstü matematik olduğunu sanmak. Oysa P, L, R klavyede fiziksel olarak mümkün olan en kolay (tek parmaklı!) akor hareketleridir.',
+    sa11Tip:
+      'SA-11’de 30 (Strings) veya 31 (Warm Strings) tonunu açıp C → Em (L) → C → Cm (P) → Am (R) zincirini yavaşça çal — anında epik bir film sahnesi duyacaksın!',
+    recommendedBookId: 'fiore-math-music',
+    bookChapterHint: 'Sections 1–4 · Z₁₂, Transposition/Inversion & PLR Group (s. 1–28)',
+    conceptCheck: [
+      {
+        q: 'Neo-Riemannian PLR dönüşümlerinde C Majör (Do–Mi–Sol) akorundan sadece Do’yu 1 yarım ses aşağı (Si) kaydırınca hangi akor elde edilir?',
+        options: ['Cm (Do Minör)', 'Em (Mi Minör — L dönüşümü)', 'F Majör'],
+        correctIdx: 1,
+        explanation: 'Do → Si (1 yarım ses aşağı) hareketi Do–Mi–Sol’ü Si–Mi–Sol’e (Em — Leading-Tone / L dönüşümü) dönüştürür.',
+      },
+      {
+        q: 'P, L ve R dönüşümlerinin ortak temel özelliği nedir?',
+        options: [
+          'Her seferinde tüm 3 notayı birden değiştirmeleri',
+          'İki ortak notayı koruyup yalnızca tek bir notayı 1 veya 2 yarım ses oynatmaları',
+          'Sadece siyah tuşlarda çalışmaları',
+        ],
+        correctIdx: 1,
+        explanation: 'P, L ve R "parsimonious" (minimum hareketli) dönüşümlerdir: 2 nota ortak kalır, tek bir nota 1–2 yarım ses hareket eder.',
+      },
+    ],
+  },
+
+  'read-27-beyer-two-hands': {
+    analogy:
+      'Bisiklet sürerken ayakların sabit pedal çevirir, ellerin ise direksiyonla yolu çizer! Piyanoda da sol elin (Alberti Bası) sabit ve dengeli bir motor gibi eşlik ederken, sağ elin melodiyi özgürce şarkı söyler gibi çalar.',
+    lessonSections: [
+      {
+        heading: '1. Mozart’ın Favori Eşliği: Alberti Bası (Alt – Üst – Orta – Üst)',
+        body: 'Sol elde üç tuşa aynı anda küt diye basmak yerine akoru dalga gibi sırayla çalmaya "Alberti Bası" denir: En Alt (5. parmak) → En Üst (1. parmak) → Orta (3. parmak) → En Üst (1. parmak). Fa Majör’de bu kalıp "Fa3 – Do4 – La3 – Do4" olur ve parçaya anında canlılık katar.',
+      },
+      {
+        heading: '2. Beyer Op. 101’in Altın İki-El Kuralı: "Önce Ayrı, Sonra Yavaş!"',
+        body: 'Ferdinand Beyer Op. 101 kitabının 170 yıldır işe yaramasının sırrı şudur: İki eli aynı anda zorlama! Önce sadece sol eli hiç düşünmeden çalacak kadar otomatikleştir (gerekirse konuşurken bile çalabil), sonra sağ eli çalış, en son yarı hızda birleştir.',
+      },
+      {
+        heading: '3. Denge Kuralı: Sol El Fısıldar, Sağ El Şarkı Söyler',
+        body: 'Müzikte melodi neredeyse her zaman sağ eldedir. Sol el eşlik olduğu için bileğini kasmadan hafif ve eşit tut; böylece sağ eldeki melodi pırıl pırıl öne çıkar.',
+      },
+    ],
+    lightMathNote:
+      'İki el koordinasyonu beyinde motor şablon birleştirme (chunking) sürecidir: sol elin periyodik [5–1–3–1] döngüsü otomatik belleğe (bazal gangliya) aktarıldığında bilinçli dikkat tamamen sağ el melodisine serbest kalır.',
+    howToStudy: [
+      'Aşağıdaki Fa Anahtarı portesinde sol elinin 5. (Fa3), 3. (La3) ve 1. (Do4) parmaklarını yerleştir.',
+      'Metronomu 66 BPM açıp Fa3–Do4–La3–Do4 kalıbını bileğini hafifçe sağa-sola salarak pürüzsüz çal.',
+      'Sol elin rahatladıktan sonra kütüphanedeki Beyer Op. 101 (Hızlı Başlangıç) kitabından 2-elli ilk etütleri açıp dene!',
+    ],
+    commonMistake:
+      'Sol el parmaklarını düz ve gergin tutarak tuşlara sert vurmak. Parmakları yumuşakça kavisli tut ve başparmak–serçe arasında bileğini hafifçe yuvarla.',
+    sa11Tip:
+      'SA-11’de 00 (Piano) veya 03 (Harpsichord) tonuyla bu Alberti Bası kalıbını çaldığında anında klasik dönem Mozart/Beyer atmosferini duyacaksın!',
+    recommendedBookId: 'beyer-op101',
+    bookChapterHint: 'Part II · İki El Koordinasyonu & Eşlik Etütleri (s. 24–55)',
+    conceptCheck: [
+      {
+        q: 'Klasik sol el eşlik kalıbı "Alberti Bası" hangi sırayla çalınır?',
+        options: [
+          'En Alt – En Üst – Orta – En Üst (5–1–3–1)',
+          'Sadece en alt notayı 4 kez tekrar etmek',
+          'Üç notaya aynı anda sertçe basmak',
+        ],
+        correctIdx: 0,
+        explanation: 'Alberti Bası bir üçlü akoru Alt – Üst – Orta – Üst şeklinde dalgalandırarak akıcı bir eşlik oluşturur.',
+      },
+      {
+        q: 'Beyer Op. 101 metoduna göre iki elli bir parçayı öğrenmenin en hızlı ve doğru yolu nedir?',
+        options: [
+          'İlk denemeden itibaren iki eli hızlıca birlikte çalmak',
+          'Önce her eli ayrı ayrı otomatikleştirip sonra çok yavaş tempoda birleştirmek',
+          'Sadece sağ eli çalışıp sol eli atlamak',
+        ],
+        correctIdx: 1,
+        explanation: 'Önce elleri ayrı ayrı ("Hands Separate") akıcı hale getirip sonra yavaş tempoda birleştirmek hata kas hafızasını önler.',
+      },
+    ],
+  },
+
+  'read-28-hanon-technique': {
+    analogy:
+      'Sporcular nasıl maça çıkmadan 5 dakika esneme ve ısınma yaparsa, piyanistler de parmaklarını eşitlemek ve elini özgürleştirmek için Hanon ısınması ve başparmak geçişi yapar.',
+    lessonSections: [
+      {
+        heading: '1. 5 Parmakla 8+ Nota: Başparmak Altından Geçiş (Thumb-Under)',
+        body: 'Do Majör gamını kesintisiz 1 oktav çıkmak için 5 parmak yetmez! Sır şudur: Do(1) – Re(2) – Mi(3) bastıktan sonra, 3. parmağın ALTINDAN başparmağını (1) Fa tuşuna kaydır ve kalanı Sol(2)–La(3)–Si(4)–Do5(5) diye bitir! İnerken de 5–4–3–2–1 gelip 3. parmağı başparmağın ÜSTÜNDEN Mi’ye aşır.',
+      },
+      {
+        heading: '2. Ünlü Hanon Etüt #1 (4. ve 5. Parmak Güçlendirici)',
+        body: 'İnsan elinde başparmak, işaret ve orta parmak doğal olarak güçlüdür; yüzük (4.) ve serçe (5.) parmak ise daha tembeldir. Kütüphanemizdeki Hanon Etüt #1 (Do–Mi–Fa–Sol–La–Sol–Fa–Mi → Re–Fa–Sol–La–Si...) 5 parmağın tamamını eşit çevikliğe ve ritmik dengeye kavuşturur.',
+      },
+      {
+        heading: '3. Tebrikler — Ömür Boyu 20 Dakikalık Günlük Planın!',
+        body: '36 adımlı tüm konservatuvar temelini tamamladın! Bundan sonra günde sadece 20 dakika ayırman yeter: 5 dk Hanon/Gam ısınması + 10 dk Klavye Eğitimi’ndeki 20 eser veya Beyer Op. 101 etütleri + 5 dk Music Maker veya serbest doğaçlama!',
+      },
+    ],
+    lightMathNote:
+      'Başparmak geçişi (1–2–3 | 1–2–3–4–5), 7 notalık diyatonik oktavı 3 + 4 = 7 simetrik alt-bloklara bölerek sonsuz oktav boyunca periyodik parmaklama (3+4+3+4…) sağlar.',
+    howToStudy: [
+      'Önce sağ elinle Do4–Re4–Mi4 (1–2–3) çal, Mi’deyken başparmağını alttan Fa4’e geçirip Do5’e kadar (1–2–3–4–5) pürüzsüz çık.',
+      'Aşağıdaki Hanon Etüt #1 desenini metronom 60 BPM’de tüm notalar kristal gibi eşit ses verecek şekilde yavaşça çal.',
+      'Artık kütüphanedeki 4 kitabın tamamı (Andre Mount, Thomas Fiore, Beyer Op. 101, Hanon Part I) senin için 100% anlaşılır birer başucu kaynağı!',
+    ],
+    commonMistake:
+      'Hanon etüdünü ilk günden çok hızlı çalmaya çalışıp bileği kasmak. Hız hedef değil sonuçtur; omuz ve bilek tamamen gevşekken yavaş ve eşit çalmak parmakları hızla geliştirir.',
+    sa11Tip:
+      '36 adımın tamamını bitirdin! Şimdi "Klavye Eğitimi → Günlük Çalışma" sayacını açıp her gün 15–20 dk pratikle gerçek Casio SA-11’inde ustalaşmaya devam edebilirsin.',
+    recommendedBookId: 'hanon-virtuoso',
+    bookChapterHint: 'Part I · Exercise No. 1–20 (Parmak Çevikliği & Eşitlik, s. 1–21)',
+    conceptCheck: [
+      {
+        q: 'Sağ elde 1 oktav Do Majör gamını çıkarken başparmak (1) hangi parmaktan hemen sonra ALTTAN geçerek Fa tuşuna basar?',
+        options: ['2. parmaktan sonra', '3. parmaktan (Mi) sonra', '5. parmaktan sonra'],
+        correctIdx: 1,
+        explanation: 'Sağ el çıkış parmak sırası 1–2–3–[1]–2–3–4–5’tir; 3. parmak Mi’deyken başparmak alttan Fa’ya geçer.',
+      },
+      {
+        q: 'Hanon Etüt #1’in en temel amacı nedir?',
+        options: [
+          'Sadece tek parmakla çok sert basmak',
+          'Özellikle zayıf olan 4. ve 5. parmaklar dahil tüm 5 parmağa eşit güç ve bağımsızlık kazandırmak',
+          'Sadece akor ezberlemek',
+        ],
+        correctIdx: 1,
+        explanation: 'Hanon Part I etütleri tüm parmakları eşit hız, güç ve ritmik dengeye getirmek için tasarlanmıştır.',
       },
     ],
   },

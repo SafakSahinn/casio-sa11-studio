@@ -1,8 +1,8 @@
 # SA-11 Studio — Proje Devir Notları (`NOTLAR.md`)
 
-> **Son Güncelleme:** 2026-12-08  
+> **Son Güncelleme:** 2026-12-09  
 > **Proje Kökü (Güncel):** `C:\Projeler\Music Maker` *(taşındı; eski kullanıcı dizini yolu artık geçersizdir)*  
-> **GitHub Deposu:** `https://github.com/SafakSahinn/casio-sa11-studio` (Dal: `main` — Fa Anahtarı, Polifonik Akor Algılama, Code-Splitting & Birim Test paketi dahil)  
+> **GitHub Deposu:** `https://github.com/SafakSahinn/casio-sa11-studio` (Dal: `main` — 36 Adımlı 7 Aşamalı Müfredat, Fa Anahtarı, Polifonik Akor Algılama, Code-Splitting & Birim Test paketi dahil)  
 > **Canlı Site (GitHub Pages):** `https://safaksahinn.github.io/casio-sa11-studio/`
 
 ---
@@ -64,11 +64,11 @@ Music Maker/
         │   └── localDspFallback.ts        # Tarayıcı içi sıfır-fazlı SOS aktif filtre yedeği
         ├── data/
         │   ├── sa11Data.ts                # 32 tuş (F3–C6), 100 ton (00–99), 12 klavye dersi, 20 meşhur şarkı
-        │   ├── academicCurriculum.ts      # 24 adımlı eksiksiz müfredat (5 aşama, Adım 19 Fa Anahtarı, Adım 22–23 akor pratikleri) + 4 PDF kitap kataloğu
-        │   └── beginnerStudyGuides.ts     # 24 adımın tamamı için 3 bölümlü sade konu anlatımı, analoji, 3 adımlı plan, 2 soruluk Mini Kavram Testi
+        │   ├── academicCurriculum.ts      # 36 adımlı eksiksiz müfredat (7 aşama: temel teoriden yedili akorlar, modlar, modülasyon, Z₁₂/Neo-Riemannian, Beyer & Hanon tekniğine) + 4 PDF kitap kataloğu
+        │   └── beginnerStudyGuides.ts     # 36 adımın tamamı için 3 bölümlü sade konu anlatımı, analoji, 3 adımlı plan, 2 soruluk Mini Kavram Testi
         └── components/
             ├── CasioSA11_3D.tsx           # Etkileşimli 3D Casio SA-11 (sabit/gizle, sürükle-büyüt, tıklanabilir TONE 0-9, çoklu mavi akor hedefi, açılır Ayarlar + Akor Modu)
-            ├── NoteReadingLab.tsx         # "Temel Eğitim" sekmesi (24 adım, Fa Anahtarı desteği, Adım 22–23 Akor/Arpej modu, Tam Ekran Modu, hızlı PDF okuyucu, Meraklısına)
+            ├── NoteReadingLab.tsx         # "Temel Eğitim" sekmesi (36 adım, 7 aşamalı harita, Sol & Fa Anahtarı sınavı/pratiği, Akor/Arpej modu, Tam Ekran Modu, hızlı PDF okuyucu, Meraklısına)
             ├── CuriosityVisualLab.tsx     # Saf SVG interaktif grafikler: Dalga vs Gürültü, Harmonik+ADSR, Dalga Girişimi, 12-TET, tıklanabilir Beşliler Çemberi, Ritim Ağacı
             ├── MusicStaffSVG.tsx          # Canlı Sol (𝄞) & vektörel Fa/Bas (𝄢) Anahtarı porte (dizek) ve nota süreleri çizimi
             ├── EducationPanel.tsx         # "Klavye Eğitimi" sekmesi (12 ders, 20 eser, Günlük Çalışma, 100 ton)
@@ -128,8 +128,8 @@ npm.cmd test
 1. **5 Ana Sekme Mimarisi (`App.tsx`):**
    - `Temel Eğitim` (`basics`), `Klavye Eğitimi` (`education`), `Kayıt Stüdyosu` (`record`), `Music Maker` (`maker`), `Line-In & Kılavuz` (`hardware`).
    - **Kritik Karar:** Eskiden ayrı bir `Aktif Filtre Lab` menü sekmesi vardı ve **kullanıcı isteğiyle kaldırıldı — tekrar ayrı sekme olarak ekleme!** Mühendislik DSP ayarları artık sadece `Kayıt Stüdyosu` içindeki isteğe bağlı açılır tam genişlikli panelde yer alır.
-2. **24 Adımlı Eksiksiz Müzik Müfredatı (`academicCurriculum.ts` + `beginnerStudyGuides.ts`):**
-   - Sıfırdan başlayıp 5 aşamada tamamlanır: (1) Ses & Ritim, (2) Klavye & Parmaklar, (3) Porte, Sol Anahtarı, Gam, Aralıklar & Süreler, (4) Ölçü Deşifresi & Kulak Sınavı, (5) Bas/Fa Anahtarı, Minör Gamlar, Beşliler Çemberi, Üçlü/Yedili Akorlar, Fonksiyonel Armoni (`I–IV–V7–I`) ve İfade/Form.
+2. **36 Adımlı Eksiksiz Müzik Müfredatı (`academicCurriculum.ts` + `beginnerStudyGuides.ts`):**
+   - 4 yerel akademik/metot kitabını (*Andre Mount*, *Thomas M. Fiore*, *Ferdinand Beyer Op. 101*, *Hanon Part I*) kapsayacak şekilde sıfırdan başlayıp 7 aşamada tamamlanır: (1) Ses & Ritim, (2) Klavye & Parmaklar, (3) Porte, Sol Anahtarı, Gam, Aralıklar & Süreler, (4) Ölçü Deşifresi & Kulak Sınavı (`Seviye 5` Fa Anahtarı dahil), (5) Bas/Fa Anahtarı, Minör Gamlar, Beşliler Çemberi, Üçlü/Yedili Akorlar, Fonksiyonel Armoni (`I–IV–V7–I`) ve İfade/Form, (6) İleri Ritim (`6/8`, Üçleme, Senkop), Akor Çevrimleri & Ses Yönlendirmesi, Diyatonik Akorlar (`I–ii–iii–IV–V–vi–vii°`), 5 Temel Yedili Akor (`maj7/7/m7/m7♭5/°7`), Pentatonik & Blues ve 7 Kilise Modu, (7) Kadanslar & Cümle Yapısı, İkincil Dominant (`V/V`) & Ödünç Akor/Modülasyon, Melodi Yazımı & Süspansiyon (`sus4`), Müzik Matematiği (`Z₁₂` & Neo-Riemannian PLR), İki El / Alberti Bası (*Beyer*) ve Başparmak Geçişi / *Hanon* Parmak Çevikliği.
    - Her adımda: Günlük hayat analojisi, 3 bölümlü sade konu anlatımı, 3 adımlı çalışma planı, sık yapılan hata, SA-11 ipucu, 2 soruluk Mini Kavram Testi ve isteğe bağlı açılan `Meraklısına` görsel laboratuvarı (`CuriosityVisualLab.tsx`).
 3. **Yerel PDF Kütüphanesi ve Hızlı Başlangıç Sürümleri (`docs/books/` & `frontend/public/books/`):**
    - Yalnızca yasal açık erişimli (CC-BY-SA / `.edu`) veya kamu malı (IMSLP / Mutopia) 4 akademik kitap eklendi.
@@ -162,9 +162,13 @@ npm.cmd test
      - **React Yaşam Döngüsü, Bellek/GPU & UX Düzeltmeleri (`App.tsx`, `CasioSA11_3D.tsx`, `NoteReadingLab.tsx`, `DailyCoachPanel.tsx`, `MusicMakerPanel.tsx`, `RecordStudioPanel.tsx`, `EducationPanel.tsx`, `MusicStaffSVG.tsx`, `CuriosityVisualLab.tsx`, `HardwareGuidePanel.tsx`, `theme.css`):** `localStorage` bozuk JSON koruması, PC klavye `blur`/`visibilitychange` + oktav geçişinde takılı nota çözümü, `Klavye Eğitimi` yükselen kenar (legato/Für Elise) düzeltmesi, Three.js unmount tam GPU `geometry`/`material`/`CanvasTexture` temizliği ve TONE 0–9 çift tık tuş çökmesi düzeltmesi, Blob URL `revokeObjectURL` temizliği, `RecordStudioPanel` unmount kayıt durdurma & eşzamanlı temizleme kilidi, `DailyCoachPanel` yerel tarih serisi + Boşluk tuşu (`scrollDelta = 0`) ritim testi, `MusicMakerPanel` canlı BPM kaydırıcı + WAV export'ta Snare+Clap çakışma düzeltmesi, `MusicStaffSVG` kalın nota etiket çakışması giderimi + SVG klavye erişilebilirliği ve `Klavye Eğitimi` `825px` taşma düzeltmesi (`minmax(0, 1fr)`).
      - **Müfredat & Veri Tutarlılığı (`academicCurriculum.ts`, `beginnerStudyGuides.ts`):** Yanlış ton kodları (`14→23 Flute`, `49→30 Strings`), Adım 20 oktav etiketi (`G♯5→A5`), Adım 10/14/18/23 rehber metin tutarsızlıkları düzeltildi.
      - **Test & Doğrulama:** `npx.cmd tsc --noEmit --noUnusedLocals --noUnusedParameters` (`0` hata), genişletilmiş `npm.cmd test` (**11/11 geçti**, `~487 ms`), `npm.cmd run build` (`1.93s`, uyarısız) ve uçtan uca tarayıcı QA (`0` konsol/WebGL hatası, `0` beklenmeyen ağ hatası).
-  4. **Nötr Açılışta 3D Klavye (`5b37af7`) & İkinci Tur İnce Hata Düzeltmeleri (2026-12-08):**
+  4. **Nötr Açılışta 3D Klavye (`5b37af7`) & İkinci Tur İnce Hata Düzeltmeleri (`09d87f6`, 2026-12-08):**
      - İlk açılışta ve `Klavye Eğitimi` geçişinde 3D klavye tamamen nötr duruyor; mavi hedef tuş yalnızca aktif pratik/sınav başlatıldığında yanıyor.
      - İkinci tur taramada yakalanan 12 ince hata giderildi: `.btn-ok` hover görünmezlik + `<a class="btn">` alt çizgi düzeltmesi (`theme.css`), Türkçe `İ` (`ilkbahar`/`istanbul`) araması için `toLocaleLowerCase('tr-TR')` + şarkı önizleme hızının ders/tonlara sızmaması (`EducationPanel.tsx`), Adım 22–23'te `Akor Modu` override düğmesi + Line-In kesilince `isCalibrating` sıfırlama + `connectLineIn` iptal yarışı + inputta yazarken ses kesilmemesi (`App.tsx`), `dyn_pf` demoda takılı nota giderimi (`NoteReadingLab.tsx`, `audioEngine.ts`), `RecordStudioPanel` negatif dB yazımı / Bode & spektrum SVG taşma / boş kayıt koruması, `DailyCoachPanel` akor önizleme çakışması ve `backend/dsp_engine.py` `< 15 ms` WAV / `sampwidth == 0` korumaları.
+  5. **Müfredat Genişletmesi (24 → 36 Adım / 7 Aşama) & Eksik Giderimleri (2026-12-09):**
+     - Mevcut 24 `read-*` ID'si (`sa11_studio_state_v1` uyumu için) hiç değiştirilmeden 4 yerel kitabın eksik ana bölümlerini kapsayan **12 yeni adım (Adım 25–36, Aşama 6 & Aşama 7)** eklendi (`academicCurriculum.ts` + `beginnerStudyGuides.ts`): Ölçü Birimleri/Üçleme/Senkop, Akor Çevrimleri & Ses Yönlendirmesi, Diyatonik Akorlar (`I–ii–iii–IV–V–vi–vii°`), 5 Temel Yedili Akor (`Cmaj7, C7, Cm7, Bm7♭5, C°7`), Pentatonik & Blues, 7 Kilise Modu, Kadanslar & Cümle Yapısı, İkincil Dominant (`V/V`)/Ödünç Akor/Modülasyon, Melodi Yazımı & Süspansiyon (`sus4`), Müzik Matematiği (`Z₁₂` & Neo-Riemannian PLR — *Fiore*), İki El & Alberti Bası (*Beyer*, Fa Anahtarı) ve Başparmak Geçişi & *Hanon* #1 Tekniği.
+     - `NoteReadingLab.tsx`: Adım 17 (Ölçü Deşifresi) ve Adım 18 (Kulak & Nota Sınavı) havuzlarına **`Seviye 5 · 𝄢 Fa (Bas) Anahtarı (F3–C4)`** eklendi; açılır Yol Haritası (`Harita`) 7 aşamaya göre gruplanıp aşama tamamlama sayaçlarıyla güncellendi; `App.tsx` üst başlığı dinamik `${ACADEMIC_CURRICULUM.length} Adım` gösterecek şekilde düzeltildi.
+     - `audioEngine.test.ts`: 36 adımın tamamı için MIDI `[53..84]` sınır, `chordDrills` PC tuş eşleşmesi ve rehber/mini test bütünlük doğrulaması eklendi (`11/11` test yeşil, `tsc` `0` hata, `vite build` `2.11s`, canlı tarayıcı QA `6/6 PASS`, `0` konsol hatası).
 - **Ortam Notu:** Proje `C:\Projeler\Music Maker` dizinine taşındıktan sonra eski Windows üst dizin izni sorunu tamamen çözüldü. Git `dubious ownership` uyarısı `git config --global --add safe.directory "*"` ile giderildi.
 
 ---
@@ -172,7 +176,7 @@ npm.cmd test
 ## 6. Sıradaki Adımlar (Öncelik Sırasıyla)
 
 1. **Gerçek Casio SA-11 Donanımıyla Uçtan Uca Test (Kullanıcıyla Birlikte):**
-   - Line-In bağlantısıyla 32 tuşun tamamında (`F3–C6`) tek-nota algılamayı (`05879b5`), Adım 19 Fa Anahtarı portesini ve Adım 22–23'te 3–4 sesli eşzamanlı akor algılamayı (`C`, `Cm`, `Am`, `G`, `F`, `G7`) gerçek donanımda doğrula.
+   - Line-In bağlantısıyla 32 tuşun tamamında (`F3–C6`) tek-nota algılamayı (`05879b5`), Adım 17/18/19/35 Fa Anahtarı portesini ve Adım 22–23 ile 26–34'teki 3–4 sesli eşzamanlı akor algılamayı (`C`, `Cm`, `Am`, `G`, `F`, `G7`, `Cmaj7`, `Bm7♭5`, `Csus4`) gerçek donanımda doğrula.
 
 ---
 
