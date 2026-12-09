@@ -13,7 +13,7 @@ import { designActiveFilterLocal, processWavLocal, sosFiltFilt } from './localDs
 import { SA11_KEYS, SA11_TONES, MUSIC_LESSONS, FAMOUS_SONGS, midiToFreq } from '../data/sa11Data';
 import { ACADEMIC_CURRICULUM, ACADEMIC_BOOKS } from '../data/academicCurriculum';
 import { BEGINNER_STUDY_GUIDES } from '../data/beginnerStudyGuides';
-import { midiToStaffPosition, formatStaffNoteLabel } from '../components/MusicStaffSVG';
+import { midiToStaffPosition, formatStaffNoteLabel, resolveInlineAccidental, KEY_SIGNATURE_META } from '../components/MusicStaffSVG';
 
 export interface UnitTestCase {
   name: string;
@@ -286,6 +286,17 @@ export const AUDIO_ENGINE_TEST_CASES: UnitTestCase[] = [
       assert(formatStaffNoteLabel(63, 'mixed').solfege === 'Mi♭', 'Hicaz Eb4 solfege must be Mi♭');
       assert(formatStaffNoteLabel(66, 'mixed').solfege === 'Fa♯', 'Hicaz F#4 solfege must be Fa♯');
       assert(formatStaffNoteLabel(70, 'mixed').solfege === 'Si♭', 'Hicaz Bb4 solfege must be Si♭');
+
+      // Key signature accidental suppression & natural cancellation verification (G Major 1♯, F Major 1♭)
+      assert(KEY_SIGNATURE_META.G.count === 1 && KEY_SIGNATURE_META.F.count === 1, 'G and F key signatures must have 1 accidental');
+      const fSharpPos = midiToStaffPosition(78, 'sharp'); // F#5
+      assert(resolveInlineAccidental(fSharpPos.diatonic, fSharpPos.accidental, 'G') === null, 'F#5 should be suppressed in G Major key signature');
+      const fNatPos = midiToStaffPosition(77, 'sharp'); // F5 natural
+      assert(resolveInlineAccidental(fNatPos.diatonic, fNatPos.accidental, 'G') === 'natural', 'F5 natural should show ♮ in G Major key signature');
+      const bFlatPos = midiToStaffPosition(58, 'flat'); // Bb3
+      assert(resolveInlineAccidental(bFlatPos.diatonic, bFlatPos.accidental, 'F') === null, 'Bb3 should be suppressed in F Major key signature');
+      const bNatPos = midiToStaffPosition(59, 'flat'); // B3 natural
+      assert(resolveInlineAccidental(bNatPos.diatonic, bNatPos.accidental, 'F') === 'natural', 'B3 natural should show ♮ in F Major key signature');
     },
   },
   {

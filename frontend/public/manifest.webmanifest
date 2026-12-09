@@ -1,0 +1,19 @@
+{
+  "name": "SA-11 Studio — Casio SA-11 Müzik, Teori & DSP",
+  "short_name": "SA-11 Studio",
+  "description": "Casio SA-11 için 3D klavye, 42 adımlı müzik teorisi & solfej müfredatı, aktif filtre kayıt stüdyosu ve çok ölçülü müzik yapıcı.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f6f9",
+  "theme_color": "#3d5afe",
+  "lang": "tr",
+  "icons": [
+    {
+      "src": "./icon-sa11.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

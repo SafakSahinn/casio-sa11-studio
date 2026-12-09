@@ -264,6 +264,10 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
   const [practiceStyle, setPracticeStyle] = useState<'arpeggio' | 'chord'>('chord');
   const [chordStepIdx, setChordStepIdx] = useState<number>(0);
   const [chordJustMatched, setChordJustMatched] = useState<boolean>(false);
+  // Live Two-Hand Grand Staff Practice (Steps 19, 35, 39)
+  const [grandActive, setGrandActive] = useState<boolean>(false);
+  const [grandColIdx, setGrandColIdx] = useState<number>(0);
+  const [grandJustMatched, setGrandJustMatched] = useState<boolean>(false);
 
   // In-App Fast PDF Reader state
   const [activePdfBook, setActivePdfBook] = useState<AcademicBook | null>(null);
@@ -320,6 +324,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
   const previewTimerRef = useRef<number | null>(null);
   const earAudioTimerRef = useRef<number | null>(null);
   const chordAdvanceTimerRef = useRef<number | null>(null);
+  const grandAdvanceTimerRef = useRef<number | null>(null);
   const measureAdvanceTimerRef = useRef<number | null>(null);
   const quizAdvanceTimerRef = useRef<number | null>(null);
   const chordEarArmedRef = useRef<boolean>(true);
@@ -466,14 +471,24 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
       ? currentLesson.midis[drillStep]
       : null;
 
+  const grandDemo = currentLesson.grandStaffDemo;
+  const grandTotalCols = grandDemo ? Math.max(grandDemo.trebleMidis.length, grandDemo.bassMidis.length) : 0;
+  const grandFinished = Boolean(grandDemo && grandTotalCols > 0 && grandColIdx >= grandTotalCols);
+  const activeGrandPair = useMemo(() => {
+    if (!grandDemo || !grandActive || grandColIdx >= grandTotalCols) return [];
+    const bm = grandDemo.bassMidis[grandColIdx];
+    const tm = grandDemo.trebleMidis[grandColIdx];
+    return [bm, tm].filter((m): m is number => typeof m === 'number' && Number.isFinite(m));
+  }, [grandDemo, grandActive, grandColIdx, grandTotalCols]);
+
   // Notify parent App when polyphonic chord detection should be enabled automatically
   useEffect(() => {
     const active =
       viewMode === 'course' &&
-      (isChordPractice || (currentLesson.kind === 'quiz' && quizActive && examMode === 'chord'));
+      (isChordPractice || grandActive || (currentLesson.kind === 'quiz' && quizActive && examMode === 'chord'));
     onChordModeChange?.(active);
     return () => onChordModeChange?.(false);
-  }, [viewMode, isChordPractice, currentLesson.kind, quizActive, examMode, onChordModeChange]);
+  }, [viewMode, isChordPractice, grandActive, currentLesson.kind, quizActive, examMode, onChordModeChange]);
 
   // Sync blue 3D keyboard hint target(s) ONLY when the user has explicitly started practice/exam
   useEffect(() => {
@@ -489,7 +504,9 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
       setTargets([]);
       return;
     }
-    if (currentLesson.kind === 'quiz') {
+    if (grandActive && activeGrandPair.length > 0) {
+      setTargets(activeGrandPair);
+    } else if (currentLesson.kind === 'quiz') {
       setTargets(quizActive && examMode === 'sight' ? [quizTargetMidi] : []);
     } else if (currentLesson.kind === 'measure') {
       setTargets(measureActive && measureIdx < measureNotes.length ? [measureNotes[measureIdx]] : []);
@@ -513,6 +530,8 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
     isChordPractice,
     activeChordItem,
     currentDrillTarget,
+    grandActive,
+    activeGrandPair,
   ]);
 
   const playIntervalQuestionAudio = (q: { root: number; item: typeof EAR_INTERVALS[number] }) => {
@@ -620,6 +639,29 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
       submitEarChoice(chordQuestion.item.id);
     }
   }, [viewMode, currentLesson.kind, quizActive, examMode, quizFeedback, chordQuestion, userPlayedMidis]);
+
+  // Evaluate simultaneous two-hand column presses in Grand Staff Live Practice (Steps 19, 35, 39)
+  useEffect(() => {
+    if (viewMode !== 'course' || !grandActive || activeGrandPair.length === 0 || grandJustMatched) {
+      return;
+    }
+    const allHeld = activeGrandPair.every((m) => userPlayedMidis.includes(m));
+    if (allHeld) {
+      setGrandJustMatched(true);
+      if (grandAdvanceTimerRef.current !== null) {
+        window.clearTimeout(grandAdvanceTimerRef.current);
+      }
+      grandAdvanceTimerRef.current = window.setTimeout(() => {
+        grandAdvanceTimerRef.current = null;
+        const nextCol = grandColIdx + 1;
+        setGrandColIdx(nextCol);
+        setGrandJustMatched(false);
+        if (nextCol >= grandTotalCols) {
+          setGrandActive(false);
+        }
+      }, 420);
+    }
+  }, [viewMode, grandActive, activeGrandPair, grandJustMatched, userPlayedMidis, grandColIdx, grandTotalCols]);
 
   // Evaluate simultaneous chord presses in Chord Practice Mode (Steps 22–23 & 26–42)
   useEffect(() => {
@@ -794,6 +836,11 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
       chordAdvanceTimerRef.current = null;
       setChordJustMatched(false);
     }
+    if (grandAdvanceTimerRef.current !== null) {
+      window.clearTimeout(grandAdvanceTimerRef.current);
+      grandAdvanceTimerRef.current = null;
+      setGrandJustMatched(false);
+    }
     clearMeasureAndQuizTimers();
     audioEngine.noteOff(60);
     onPreviewChord?.([]);
@@ -808,6 +855,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
       if (previewTimerRef.current !== null) window.clearTimeout(previewTimerRef.current);
       if (earAudioTimerRef.current !== null) window.clearTimeout(earAudioTimerRef.current);
       if (chordAdvanceTimerRef.current !== null) window.clearTimeout(chordAdvanceTimerRef.current);
+      if (grandAdvanceTimerRef.current !== null) window.clearTimeout(grandAdvanceTimerRef.current);
       if (measureAdvanceTimerRef.current !== null) window.clearTimeout(measureAdvanceTimerRef.current);
       if (quizAdvanceTimerRef.current !== null) window.clearTimeout(quizAdvanceTimerRef.current);
       onPreviewChordRef.current?.([]);
@@ -889,7 +937,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
     }
   };
 
-  const playLessonDemo = (midis: number[], durs?: Array<4 | 3 | 2 | 1.5 | 1 | 0.5>, forcePlay = false) => {
+  const playLessonDemo = (midis: Array<number | null>, durs?: Array<4 | 3 | 2 | 1.5 | 1 | 0.5>, forcePlay = false) => {
     // If already playing and not forcePlay, clicking again cleanly stops instead of stacking overlapping notes!
     if (isDemoPlaying && !forcePlay) {
       stopLessonDemo();
@@ -904,8 +952,10 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
     midis.forEach((m, i) => {
       const noteDur = Math.round((durs?.[i] ?? 1) * beatMs * 0.85);
       const startAt = accMs;
-      const tid = window.setTimeout(() => playNoteWithVisual(m, Math.max(150, noteDur)), startAt);
-      demoTimersRef.current.push(tid);
+      if (m !== null) {
+        const tid = window.setTimeout(() => playNoteWithVisual(m, Math.max(150, noteDur)), startAt);
+        demoTimersRef.current.push(tid);
+      }
       accMs += Math.round((durs?.[i] ?? 1) * beatMs);
     });
     const endTid = window.setTimeout(() => {
@@ -915,10 +965,40 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
     demoTimersRef.current.push(endTid);
   };
 
+  const playGrandStaffDemo = () => {
+    if (!grandDemo) return;
+    if (isDemoPlaying) {
+      stopLessonDemo();
+      return;
+    }
+    stopLessonDemo();
+    const cols = Math.max(grandDemo.trebleMidis.length, grandDemo.bassMidis.length);
+    if (cols === 0) return;
+    setIsDemoPlaying(true);
+    const stepMs = Math.round((60 / Math.max(52, metroBpm)) * 1000);
+    for (let c = 0; c < cols; c++) {
+      const pair = [grandDemo.bassMidis[c], grandDemo.trebleMidis[c]].filter(
+        (m): m is number => typeof m === 'number' && Number.isFinite(m)
+      );
+      const tid = window.setTimeout(() => {
+        if (pair.length > 0) playChordWithVisual(pair, Math.max(240, Math.round(stepMs * 0.85)));
+      }, c * stepMs);
+      demoTimersRef.current.push(tid);
+    }
+    const endTid = window.setTimeout(() => {
+      demoTimersRef.current = [];
+      setIsDemoPlaying(false);
+    }, cols * stepMs + 120);
+    demoTimersRef.current.push(endTid);
+  };
+
   const selectLesson = (stepId: string) => {
     stopLessonDemo();
     setSelectedStepId(stepId);
     setIsDrilling(false);
+    setGrandActive(false);
+    setGrandColIdx(0);
+    setGrandJustMatched(false);
     setRhythmActive(false);
     setRhythmLastGrade(null);
     setRhythmScores([]);
@@ -1735,6 +1815,36 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
                   </div>
                 )}
 
+                {/* Step 16 Rests (Es) Live Staff Reference */}
+                {currentLesson.restsDemo && (
+                  <div style={{ border: '1px solid var(--border)', borderRadius: 12, padding: '14px 16px', background: '#fff', display: 'flex', flexDirection: 'column', gap: 10 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+                      <div>
+                        <div style={{ fontWeight: 750, fontSize: 14, color: 'var(--text-h)' }}>
+                          🤫 Portede Es (Sus) İşaretleri — Gerçek Sessizlik Notasyonu
+                        </div>
+                        <div style={{ fontSize: 12.2, color: 'var(--muted)', marginTop: 2 }}>
+                          {currentLesson.restsDemo.caption}
+                        </div>
+                      </div>
+                      <button
+                        className={`btn btn-sm ${isDemoPlaying ? 'btn-danger' : ''}`}
+                        onClick={() => playLessonDemo(currentLesson.restsDemo!.sequence, currentLesson.restsDemo!.durations)}
+                      >
+                        {isDemoPlaying ? <><Square size={12} /> Durdur</> : <><Play size={13} /> Es’lerle Dinle</>}
+                      </button>
+                    </div>
+                    <MusicStaffSVG
+                      midiSequence={currentLesson.restsDemo.sequence}
+                      durations={currentLesson.restsDemo.durations}
+                      timeSignature={currentLesson.restsDemo.timeSignature}
+                      showNoteNames={showNames}
+                      onNoteClick={(midi) => playNoteWithVisual(midi)}
+                      compact
+                    />
+                  </div>
+                )}
+
                 {/* Embedded Interactive Rhythm Tapping Trainer (Steps 3, 16, 25) */}
                 {activeRhythm && (
                   <div
@@ -1838,14 +1948,51 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
                   </div>
                 )}
 
-                {/* Real Piano Grand Staff (Treble + Bass Combined) on Steps 19, 35, 39 */}
+                {/* Real Piano Grand Staff (Treble + Bass Combined) with Live Two-Hand Tracking on Steps 19, 35, 39 */}
                 {currentLesson.grandStaffDemo && (
                   <GrandStaffSVG
                     trebleMidis={currentLesson.grandStaffDemo.trebleMidis}
                     bassMidis={currentLesson.grandStaffDemo.bassMidis}
                     accidentalStyle={currentLesson.accidentalStyle ?? 'sharp'}
+                    keySignature={currentLesson.keySignature}
                     caption={currentLesson.grandStaffDemo.caption}
+                    activeCol={grandActive && !grandFinished ? grandColIdx : -1}
+                    completedCols={grandColIdx}
+                    heldMidis={grandActive ? userPlayedMidis : []}
                     onPlayColumn={(midis) => playChordWithVisual(midis, 650)}
+                    headerAction={
+                      <>
+                        {grandColIdx > 0 && (
+                          <span className={`chip ${grandFinished ? 'ok' : 'accent'} mono`} style={{ fontSize: 11 }}>
+                            {grandFinished ? `✓ İki El Tamam (${grandTotalCols}/${grandTotalCols})` : `İki El: ${grandColIdx}/${grandTotalCols}`}
+                          </span>
+                        )}
+                        <button className={`btn btn-sm ${isDemoPlaying ? 'btn-danger' : ''}`} onClick={playGrandStaffDemo}>
+                          {isDemoPlaying ? <><Square size={12} /> Durdur</> : <><Play size={12} /> İki Eli Dinle</>}
+                        </button>
+                        <button
+                          className={`btn btn-sm ${grandActive ? 'btn-danger' : 'btn-primary'}`}
+                          onClick={() => {
+                            stopLessonDemo();
+                            if (!grandActive) {
+                              setIsDrilling(false);
+                              setRhythmActive(false);
+                              if (grandFinished) setGrandColIdx(0);
+                              setGrandJustMatched(false);
+                              if (onEnsureKeyboardVisible) onEnsureKeyboardVisible();
+                            }
+                            setGrandActive((v) => !v);
+                          }}
+                        >
+                          <Sparkles size={12} />
+                          {grandActive
+                            ? 'İki El Pratiğini Durdur'
+                            : grandFinished
+                            ? 'İki El Tekrarla'
+                            : 'İki El Canlı Pratik'}
+                        </button>
+                      </>
+                    }
                   />
                 )}
 
@@ -1958,6 +2105,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
                             stopLessonDemo();
                             if (!isDrilling) {
                               setRhythmActive(false);
+                              setGrandActive(false);
                               if (onEnsureKeyboardVisible) onEnsureKeyboardVisible();
                             }
                             if (isChordPractice) {
@@ -2091,6 +2239,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
                         midiSequence={currentLesson.midis}
                         clef={currentLesson.clef ?? 'treble'}
                         accidentalStyle={currentLesson.accidentalStyle ?? 'sharp'}
+                        keySignature={currentLesson.keySignature}
                         timeSignature={currentLesson.timeSignature}
                         durations={currentLesson.durations}
                         currentIndex={isDrilling && !drillFinished ? drillStep : -1}

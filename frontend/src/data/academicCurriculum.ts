@@ -138,7 +138,14 @@ export interface ReadingLesson {
   durations?: Array<4 | 3 | 2 | 1.5 | 1 | 0.5>;
   clef?: 'treble' | 'bass';
   accidentalStyle?: 'sharp' | 'flat' | 'mixed';
+  keySignature?: 'C' | 'G' | 'D' | 'A' | 'F' | 'Bb' | 'Eb';
   timeSignature?: string;
+  restsDemo?: {
+    caption: string;
+    sequence: Array<number | null>;
+    durations: Array<4 | 3 | 2 | 1.5 | 1 | 0.5>;
+    timeSignature: string;
+  };
   chordDrills?: ChordDrillItem[];
   rhythmPattern?: RhythmPattern;
   grandStaffDemo?: GrandStaffDemo;
@@ -607,6 +614,12 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
     midis: [60, 64, 67, 65, 64, 62, 60, 60],
     durations: [4, 3, 1, 1.5, 0.5, 2, 1, 1],
     timeSignature: '4/4',
+    restsDemo: {
+      caption: 'Portede Es (Sus) İşaretleri: Dörtlük Es (1v), Sekizlik Es (0.5v), İkilik Es (3. çizgi üstü = 2v) ve Birlik Es (4. çizgi altı = 4v)',
+      sequence: [60, null, 64, null, 67, null, 72, null],
+      durations: [1, 1, 0.5, 0.5, 2, 2, 1, 4],
+      timeSignature: '4/4',
+    },
     rhythmPattern: {
       name: '4/4 Kodály Kalıbı (Ta – Ti-Ti – Ta – Ta)',
       timeSig: '4/4',
@@ -764,8 +777,9 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
       '1 Diyez (Fa♯) = Sol Majör · 1 Bemol (Si♭) = Fa Majör.',
       'Meraklısına panelindeki interaktif Beşliler Çemberi saatine tıklayarak tüm komşu tonları keşfet!',
     ],
-    drillTitle: 'Sol Majör gamını (Fa yerine Fa♯ siyah tuşuyla!) çalarak 1 diyezli tonu deneyimleyin:',
+    drillTitle: 'Sol Majör gamını (donanımda 1♯ = Fa♯!) çalarak ton donanımını deneyimleyin:',
     midis: [67, 69, 71, 72, 74, 76, 78, 79],
+    keySignature: 'G',
     kind: 'guided',
     visualCards: [
       { big: 'C (0)', title: 'Do Majör', sub: 'İşaretsiz · Saat 12', midi: 60 },
@@ -1343,6 +1357,7 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
     midis: [53, 60, 57, 60, 53, 60, 57, 60, 55, 60, 58, 60, 53],
     clef: 'bass',
     accidentalStyle: 'flat',
+    keySignature: 'F',
     grandStaffDemo: {
       caption: 'Beyer Op. 101 Çift Porte Örneği: Altta Sol El Alberti Bası (Fa3–Do4–La3–Do4 → Sol3–Do4–Si♭3–Do4) + Üstte Sağ El Melodisi (La4–Do5–Si♭4–Sol4–La4)',
       trebleMidis: [69, 69, 72, 72, 70, 70, 67, 69],
