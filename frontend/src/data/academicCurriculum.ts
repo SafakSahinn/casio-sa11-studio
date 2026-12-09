@@ -96,6 +96,23 @@ export interface ChordDrillItem {
   hint: string;
 }
 
+export interface RhythmPattern {
+  name: string;
+  timeSig: string;
+  bpm: number;
+  /** Beat offsets in quarter-note units starting at 0 (e.g. [0, 1, 2, 3] for 4/4 quarters) */
+  beatOffsets: number[];
+  /** Total loop length in quarter-note beats */
+  totalBeats: number;
+  labels: string[];
+}
+
+export interface GrandStaffDemo {
+  caption: string;
+  trebleMidis: number[];
+  bassMidis: number[];
+}
+
 export interface ReadingLesson {
   id: string;
   phase:
@@ -105,7 +122,8 @@ export interface ReadingLesson {
     | 'Aşama 4 · Deşifre & Kulak Sınavı'
     | 'Aşama 5 · Eksiksiz Teori: Bas Anahtarı, Minör, Akorlar & Armoni'
     | 'Aşama 6 · İleri Ritim, Akor Çevrimleri, Modlar & Yedili Armoni'
-    | 'Aşama 7 · İleri Armoni, Modülasyon, Matematik & Klavye Tekniği';
+    | 'Aşama 7 · İleri Armoni, Modülasyon, Matematik & Klavye Tekniği'
+    | 'Aşama 8 · Müzik Formları, Caz/Pop Armoni, Kontrpuan & Makam Köprüsü';
   stepNo: number;
   title: string;
   subtitle: string;
@@ -120,6 +138,8 @@ export interface ReadingLesson {
   durations?: Array<4 | 2 | 1 | 0.5>;
   clef?: 'treble' | 'bass';
   chordDrills?: ChordDrillItem[];
+  rhythmPattern?: RhythmPattern;
+  grandStaffDemo?: GrandStaffDemo;
   kind: 'basics' | 'guided' | 'durations' | 'measure' | 'quiz';
   visualCards?: VisualDemoCard[];
 }
@@ -225,6 +245,14 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
     drillTitle: 'Orta Do (C4) üzerinde metronomla birlikte 4 eşit vuruş (Ta–Ta–Ta–Ta) basın:',
     midis: [60, 60, 60, 60],
     durations: [1, 1, 1, 1],
+    rhythmPattern: {
+      name: '4/4 Temel Nabız (Ta – Ta – Ta – Ta)',
+      timeSig: '4/4',
+      bpm: 76,
+      beatOffsets: [0, 1, 2, 3],
+      totalBeats: 4,
+      labels: ['1 (Ta)', '2 (Ta)', '3 (Ta)', '4 (Ta)'],
+    },
     kind: 'basics',
     visualCards: [
       { big: 'Ta', title: 'Dörtlük (1 vuruş)', sub: 'T = 60/BPM', midi: 60 },
@@ -576,6 +604,14 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
     drillTitle: 'Birlik → İkilik → Dörtlük → Sekizlik ritim dizisini porteden okuyup çalın:',
     midis: [60, 64, 67, 65, 64, 62, 60, 60],
     durations: [4, 2, 2, 1, 1, 0.5, 0.5, 4],
+    rhythmPattern: {
+      name: '4/4 Kodály Kalıbı (Ta – Ti-Ti – Ta – Ta)',
+      timeSig: '4/4',
+      bpm: 72,
+      beatOffsets: [0, 1, 1.5, 2, 3],
+      totalBeats: 4,
+      labels: ['1 (Ta)', '2 (Ti)', 've (Ti)', '3 (Ta)', '4 (Ta)'],
+    },
     kind: 'durations',
   },
 
@@ -651,6 +687,11 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
     drillTitle: 'Fa (Bas) Anahtarlı portede Casio SA-11 sol el bölgesini (F3 → G3 → A3 → B3 → C4) okuyup çalın:',
     midis: [53, 55, 57, 59, 60, 59, 57, 55, 53],
     clef: 'bass',
+    grandStaffDemo: {
+      caption: 'Büyük Porte (Grand Staff): Üstte Sağ El (Sol Anahtarı) + Altta Sol El (Fa Anahtarı) — Orta Do (C4) tam köprü!',
+      trebleMidis: [60, 62, 64, 65, 67],
+      bassMidis: [53, 55, 57, 59, 60],
+    },
     kind: 'guided',
     visualCards: [
       { big: '𝄢', title: 'Fa3 (F3)', sub: 'Fa Anahtarı 4. çizgi (174.6 Hz)', midi: 53 },
@@ -881,6 +922,14 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
     drillTitle: '3/4 Vals (1–2–3) salınımını ve ardından senkoplu ritmik figürü porte üzerinden çalın:',
     midis: [60, 64, 67, 62, 65, 69, 64, 67, 72],
     durations: [1, 1, 1, 1, 1, 1, 0.5, 1, 2],
+    rhythmPattern: {
+      name: 'Senkop & Salınım (1 – 2-ve – 4)',
+      timeSig: '4/4 Senkop',
+      bpm: 80,
+      beatOffsets: [0, 1.5, 2.5, 3],
+      totalBeats: 4,
+      labels: ['1 (Kuvvetli)', '2-ve (Senkop!)', '3-ve (Senkop!)', '4 (Kapanış)'],
+    },
     kind: 'durations',
     visualCards: [
       { big: '2/4', title: 'Marş Ölçüsü', sub: 'BİR–iki, BİR–iki (dinamik yürüyüş)', midi: 60 },
@@ -1282,6 +1331,11 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
     drillTitle: 'Fa (Bas) Anahtarında sol el Alberti Bası kalıbını (Fa3–Do4–La3–Do4 → Sol3–Do4–Si3–Do4 → Fa3) çalın:',
     midis: [53, 60, 57, 60, 53, 60, 57, 60, 55, 60, 59, 60, 53],
     clef: 'bass',
+    grandStaffDemo: {
+      caption: 'Beyer Op. 101 Çift Porte Örneği: Altta Sol El Alberti Bası (Fa3–Do4–La3–Do4) + Üstte Sağ El Melodisi (La4–Do5–Si4–Sol4)',
+      trebleMidis: [69, 69, 72, 72, 71, 71, 67, 69],
+      bassMidis: [53, 60, 57, 60, 55, 60, 59, 53],
+    },
     kind: 'guided',
     visualCards: [
       { big: '5–1–3–1', title: 'Alberti Bası', sub: 'Fa3 – Do4 – La3 – Do4 (sol el)', midi: 53 },
@@ -1321,7 +1375,249 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
     visualCards: [
       { big: '1-2-3|1', title: 'Başparmak Altı', sub: 'Mi(3) → Fa(1) pürüzsüz geçiş', midi: 65 },
       { big: 'Hanon #1', title: 'Parmak Eşitleme', sub: '4. ve 5. parmak güçlendirme', midi: 69 },
-      { big: '36/36', title: 'Mezuniyet!', sub: 'Tüm konservatuvar temeli tamam', midi: 72 },
+      { big: '60→100', title: 'Metronom Disiplini', sub: 'Gevşek bilek, eşit vuruşlar', midi: 72 },
+    ],
+  },
+
+  // === AŞAMA 8: MÜZİK FORMLARI, CAZ/POP ARMONİ, KONTRPUAN & MAKAM KÖPRÜSÜ ===
+  {
+    id: 'read-29-musical-forms',
+    phase: 'Aşama 8 · Müzik Formları, Caz/Pop Armoni, Kontrpuan & Makam Köprüsü',
+    stepNo: 37,
+    title: '37. Büyük Müzik Formları: Binary (AB), Ternary (ABA), Rondo & Sonat',
+    subtitle: 'Tekrar, kontrast ve gelişim: büyük bestelerin mimari planı',
+    badge: 'Büyük Formlar',
+    bookRef: 'Andre Mount — Part VI (Binary, Ternary, Rondo & Sonata-Allegro Form)',
+    intro:
+      'Kısa bir 8 ölçülük cümleyi 5 dakikalık bir esere nasıl dönüştürürsün? Besteciler tıpkı bir mimar gibi kanıtlanmış kat planları (Formlar) kullanır: İkili (AB), Üçlü (ABA), Rondo (ABACA) ve klasik müziğin zirvesi Sonat-Allegro!',
+    deepTheory: [
+      'İkili Form (Binary: A – B) & Yuvarlak İkili (Rounded Binary: A – B – A’): Barok dans süitlerinin (Bach menüetleri) temel yapısıdır. A bölümü genellikle tonikten (I) dominanta (V) gider; B bölümü kontrast yaratıp tekrar toniğe (I) döner.',
+      'Üçlü Form (Ternary: A – B – A) & Rondo (A – B – A – C – A): Üçlü formda B bölümü tamamen bağımsız yeni bir ruh halidir (ör. Chopin noktürnleri). Rondo’da ise akılda kalan ana nakarat (A) her yeni hikâyeden (B, C) sonra sevinçle geri döner (Beethoven "Für Elise" tam bir Rondodur!).',
+      'Sonat-Allegro Formu (3 Büyük Perde): (1) Sergi (Exposition — 1. Tema tonikte, 2. Tema dominantta tanıtılır), (2) Gelişme (Development — temalar parçalanır, modüle olur, gerilim zirve yapar), (3) Yeniden Sergi (Recapitulation — iki tema da ev tonunda barışır!).',
+    ],
+    formulaBox: {
+      title: 'Klasik Büyük Form Mimarisi (Andre Mount Part VI)',
+      equation: 'Binary: ||: A :||: B :||   |   Rondo: A – B – A – C – A   |   Sonat: Sergi(I→V) → Gelişme → Yeniden Sergi(I)',
+      explanation:
+        'Aynı mimari ilke modern film ve pop müzikte de işler: tanıdık tema (güven) + yeni tema (merak) + eve dönüş (tatmin).',
+    },
+    rules: [
+      'Binary (AB) = İki dengeli bölüm · Ternary (ABA) = Tema – Kontrast – Tam Dönüş.',
+      'Rondo (ABACA) = Ana nakaratın (A) farklı bölümler arasında tekrar dönmesi (ör. Für Elise).',
+      'Sonat-Allegro = Sergi (tanışma) → Gelişme (çatışma) → Yeniden Sergi (çözülüm).',
+    ],
+    drillTitle: 'Rondo (A – B – A – C – A) formunu 3 farklı motifle çalın: A(Do–Mi–Sol) → B(Fa–La–Sol) → A → C(La–Si–Do5) → A:',
+    midis: [60, 64, 67, 65, 69, 67, 60, 64, 67, 69, 71, 72, 60, 64, 67, 60],
+    kind: 'guided',
+    visualCards: [
+      { big: 'A–B', title: 'Binary Form', sub: 'İkili Barok dans planı', midi: 60 },
+      { big: 'A–B–A', title: 'Ternary Form', sub: 'Tema → Kontrast → Dönüş', midi: 65 },
+      { big: 'ABACA', title: 'Rondo (Für Elise)', sub: 'Dönen ana nakarat', midi: 67 },
+      { big: 'Sonat', title: 'Sonat-Allegro', sub: 'Sergi → Gelişme → Dönüş', midi: 72 },
+    ],
+  },
+  {
+    id: 'read-30-jazz-pop-ii-v-i',
+    phase: 'Aşama 8 · Müzik Formları, Caz/Pop Armoni, Kontrpuan & Makam Köprüsü',
+    stepNo: 38,
+    title: '38. Caz & Pop Armonisi: ii–V–I, add9/6 Uzantıları & Triton İkamesi',
+    subtitle: 'Modern lo-fi, caz piyano ve zengin pop akor renkleri (4-ses polifoni)',
+    badge: 'Caz & Pop',
+    bookRef: 'Andre Mount — Extended Harmonies & Jazz Voicings · Modern Functional Harmony',
+    intro:
+      'Caz, lo-fi ve modern pop piyanistlerinin akorları neden klasik üçlülerden bu kadar "sıcak, yumuşak ve sofistike" duyulur? Sırrı 3 araçtadır: 7’li ii–V–I yürüyüşü, 9’lu/6’lı renk notaları (add9, C6) ve sihirli Triton İkamesi (D♭7 → Cmaj7)!',
+    deepTheory: [
+      'Cazın Kalbi — Yedili ii7 – V7 – Imaj7: Do Majör’de Dm7 (Re–Fa–La–Do) → G7 (Sol–Si–Re–Fa) → Cmaj7 (Do–Mi–Sol–Si). Dikkat et: Dm7’deki Do (7’li) sadece yarım ses inip G7’nin Si’sine, G7’deki Fa da yarım ses inip Cmaj7’nin Mi’sine akar (pürüzsüz kılavuz sesler / guide tones!).',
+      'Renk Uzantıları (Cadd9 & C6): Do Majör üçlüsüne (Do–Mi–Sol) 2. derece olan Re’yi eklediğinde "Cadd9" (modern pop/ballad ışıltısı), 6. derece olan La’yı eklediğinde "C6" (sıcak nostaljik caz kapanışı) elde edersin — üstelik hepsi tam 4 tuşla SA-11’e sığar!',
+      'Triton İkamesi (Tritone Substitution — D♭7 yerine G7): G7’nin gerilim çekirdeği olan Si–Fa (triton = 6 yarım ses) aralığı, tam yarım oktav uzaktaki D♭7 akorunun da (Re♭–Fa–La♭–Si) birebir içindedir! Bu yüzden Dm7 → D♭7 → Cmaj7 geçişi bas hattında kromatik (Re → Re♭ → Do) kayarak büyüleyici bir caz rengi verir.',
+    ],
+    formulaBox: {
+      title: 'Caz ii–V–I & Triton İkamesi (Kromatik Bas)',
+      equation: 'Standart: Dm7 → G7 → Cmaj7   |   Triton İkamesi: Dm7 → D♭7 [Db,F,Ab,B] → Cmaj7',
+      explanation:
+        'G7 (B–F) ile D♭7 (F–C♭/B) aynı triton çekirdeğini paylaşır (6 + 6 = 12 mod 12); bu yüzden birbirinin yerine geçebilirler!',
+    },
+    rules: [
+      'Dm7 → G7 → Cmaj7 (ii7–V7–Imaj7) caz ve lo-fi müziğin en temel akor yürüyüşüdür.',
+      'Cadd9 (Do–Re–Mi–Sol) ve C6 (Do–Mi–Sol–La), sıradan C akorunu anında zenginleştirir.',
+      'Triton İkamesi: V7 (G7) yerine yarım ses üstteki ♭II7 (D♭7) basarak kromatik bas elde et (Re → Re♭ → Do).',
+    ],
+    drillTitle: 'Caz ii7–V7–Imaj7 yürüyüşünü, Cadd9 rengini ve Triton İkamesini (D♭7 → C6) aynı anda 4 tuşla çalın:',
+    midis: [62, 65, 69, 72, 55, 59, 62, 65, 60, 64, 67, 71, 61, 65, 68, 71, 60],
+    chordDrills: [
+      { symbol: 'ii7 · Dm7', name: 'Re Minör 7 (Hazırlık)', midis: [62, 65, 69, 72], hint: 'Re4 + Fa4 + La4 + Do5 (PC: S + F + H + K)' },
+      { symbol: 'V7 · G7', name: 'Sol Dominant 7 (Gerilim)', midis: [55, 59, 62, 65], hint: 'Sol3 + Si3 + Re4 + Fa4 (PC: X + V + S + F)' },
+      { symbol: 'Imaj7 · Cmaj7', name: 'Do Majör 7 (Sıcak Çözülüm)', midis: [60, 64, 67, 71], hint: 'Do4 + Mi4 + Sol4 + Si4 (PC: A + D + G + J)' },
+      { symbol: 'Cadd9', name: 'Pop 9’lu Işıltı (Do–Re–Mi–Sol)', midis: [60, 62, 64, 67], hint: 'Do4 + Re4 + Mi4 + Sol4 (PC: A + S + D + G)' },
+      { symbol: '♭II7 · D♭7', name: 'Triton İkamesi (G7 Yerine!)', midis: [61, 65, 68, 71], hint: 'Do♯4(Re♭) + Fa4 + Sol♯4(La♭) + Si4 (PC: W + F + Y + J)' },
+      { symbol: 'C6', name: 'Klasik Caz Kapanışı (Do–Mi–Sol–La)', midis: [60, 64, 67, 69], hint: 'Do4 + Mi4 + Sol4 + La4 (PC: A + D + G + H)' },
+    ],
+    kind: 'guided',
+    visualCards: [
+      { big: 'ii–V–I', title: 'Caz Motoru', sub: 'Dm7 → G7 → Cmaj7', midi: 62 },
+      { big: 'add9', title: 'Cadd9 Rengi', sub: 'Do–Re–Mi–Sol (parlak pop)', midi: 62 },
+      { big: 'D♭7', title: 'Triton İkamesi', sub: 'Re → Re♭ → Do kromatik bas', midi: 61 },
+      { big: 'C6', title: 'Sıcak C6 Bitiş', sub: 'Do–Mi–Sol–La (nostaljik)', midi: 69 },
+    ],
+  },
+  {
+    id: 'read-31-counterpoint-species',
+    phase: 'Aşama 8 · Müzik Formları, Caz/Pop Armoni, Kontrpuan & Makam Köprüsü',
+    stepNo: 39,
+    title: '39. İki Sesli Kontrpuan (1. Tür): Ters Hareket & Paralel 5’li/8’li Kuralı',
+    subtitle: 'Bach füglerinin temeli: birbirinden bağımsız iki melodinin uyumu',
+    badge: 'Kontrpuan',
+    bookRef: 'Andre Mount — Species Counterpoint & Voice Independence · Fux Gradus ad Parnassum',
+    intro:
+      'Akor eşliği yerine iki ayrı melodi aynı anda çalıp ikisi de kendi başına güzel duyulduğunda buna "Kontrpuan" (nota karşı nota) denir! Bach’ın tüm dehası burada yatar: iki ses birbirine ters yönde aktığında her ikisi de özgürce parlar.',
+    deepTheory: [
+      '4 Hareket Türü (İki Ses Birbirine Göre Nasıl Akar?):\n• Ters Hareket (Contrary): Biri çıkarken diğeri iner — kontrpuanın ALTIN kuralıdır, maksimum bağımsızlık verir!\n• Eğik Hareket (Oblique): Bir ses sabit kalırken diğeri hareket eder.\n• Benzer Hareket (Similar): İkisi de aynı yöne ama farklı mesafe gider.\n• Paralel Hareket (Parallel): İkisi aynı aralıkla aynı yöne gider (3’lü ve 6’lılar harika, ama 5’li ve 8’liler YASAK!).',
+      'Paralel 5’li ve Paralel 8’li Neden Yasaktır? (Akustik Neden!): Oktav (2:1) ve Tam Beşli (3:2) akustik olarak o kadar güçlü kaynaşır ki, iki ses arka arkaya iki kez 5’li veya 8’li paralel yürürse beyin onları iki bağımsız melodi değil, tek bir kalınlaşmış ses olarak algılar — bağımsızlık kaybolur!',
+      '1. Tür Kontrpuan (Nota Karşı Nota): Her dikey çift mutlaka konsonant bir aralık (3’lü, 6’lı, 5’li, 8’li) olmalı ve bitişte iki ses zıt yönden 6’lıdan 8’liye açılıp kapanmalıdır (Clausula Vera!).',
+    ],
+    formulaBox: {
+      title: '1. Tür Kontrpuan Altın Kuralları',
+      equation: 'İzinli Dikey Aralıklar: {3, 6, 5, 8}  |  En İyi: Ters Hareket + 3’lü/6’lı  |  Yasak: Paralel 5→5, 8→8',
+      explanation:
+        'Aşağıdaki Çift Portede (Grand Staff) sol el (Fa3→Sol3→La3→Sol3→La3→Do4→Sol3→Fa3) ile sağ elin (Fa4→Mi4→Fa4→Sol4→Fa4→Mi4→Mi4→Fa4) sıfır paralel 5’li/8’li ile ters akışını incele!',
+    },
+    rules: [
+      'Ters Hareket (biri çıkarken diğeri iner) iki melodiyi en net şekilde ayırır.',
+      'Paralel 3’lü ve 6’lılar zengin ve sıcaktır; paralel 5’li ve 8’liler seslerin bağımsızlığını öldürür.',
+      'Bitişte (Clausula Vera) iki ses ters yönden 6’lıdan Oktava kapanır (Sol3+Mi4 → Fa3+Fa4).',
+    ],
+    drillTitle: 'Çift Portedeki 1. Tür Kontrpuan örneğinin üst (soprano) melodisini çalın; ardından sol elle alttaki bası deneyin:',
+    midis: [65, 64, 65, 67, 65, 64, 64, 65],
+    grandStaffDemo: {
+      caption: '1. Tür Kontrpuan (Clausula Vera): Üst Ses (Fa4–Mi4–Fa4–Sol4–Fa4–Mi4–Mi4–Fa4) × Alt Ses (Fa3–Sol3–La3–Sol3–La3–Do4–Sol3–Fa3)',
+      trebleMidis: [65, 64, 65, 67, 65, 64, 64, 65],
+      bassMidis: [53, 55, 57, 55, 57, 60, 55, 53],
+    },
+    kind: 'guided',
+    visualCards: [
+      { big: '↗ ↘', title: 'Ters Hareket', sub: 'Bağımsız seslerin altın kuralı', midi: 65 },
+      { big: '3 / 6', title: '3’lü & 6’lılar', sub: 'En sıcak kontrpuan aralıkları', midi: 64 },
+      { big: '6 → 8', title: 'Clausula Vera', sub: 'Ters yönlü klasik kapanış', midi: 53 },
+    ],
+  },
+  {
+    id: 'read-32-chromatic-harmony',
+    phase: 'Aşama 8 · Müzik Formları, Caz/Pop Armoni, Kontrpuan & Makam Köprüsü',
+    stepNo: 40,
+    title: '40. Kromatik Armoni: Eksik Yedili Geçişler & Neapolitan (♭II6) Rengi',
+    subtitle: 'Romantik dönem ve film müziklerinin sinematik dramatik akorları',
+    badge: 'Kromatik Armoni',
+    bookRef: 'Andre Mount — Part V (Chromatic Harmony: Diminished 7th, Neapolitan 6th & Augmented 6th)',
+    intro:
+      'Beethoven, Chopin ve modern film bestecileri (Hans Zimmer, John Williams) dinleyiciyi bir anda koltuğundan zıplatan o epik gerilimi nasıl yaratır? Gamın dışından ödünç alınan iki güçlü kromatik silahla: Eksik Yedili geçiş akoru (C♯°7) ve Neapolitan Altılısı (D♭/F)!',
+    deepTheory: [
+      'İkincil Eksik Yedili (vii°7/ii — C♯°7 → Dm): Do Majör’den Re Minör’e (Dm) geçerken araya Do♯–Mi–Sol–Si♭ (C♯°7) koy! Tam simetrik 3’er yarım seslik bu akor, Do→Do♯→Re kromatik bas yürüyüşüyle dinleyiciyi mıknatıs gibi Dm’ye çeker.',
+      'Neapolitan Altılısı (N6 = ♭II6 — Do Majör’de D♭/F): Gamın 2. derecesini yarım ses pesleştirip (Re → Re♭) üzerine 1. çevrim majör akor kurmaktır: Fa – La♭ – Re♭! Özellikle dramatik, trajik veya epik bir zirve anında dominant (G) öncesinde kullanıldığında tüyler ürperten bir sinematik etki verir.',
+      'Artık Altılı (Augmented 6th) Fikri: Bas yarım ses inerken (La♭→Sol) üst ses yarım ses çıkarak (Fa♯→Sol) Dominant (G) oktavını iki taraftan kıskaç gibi sıkıştırır — klasik senfonilerin en güçlü gerilim doruğudur.',
+    ],
+    formulaBox: {
+      title: 'Kromatik Gerilim Zinciri (Do Majör Bağlamında)',
+      equation: 'C  →  C♯°7 [C♯,E,G,B♭]  →  Dm  →  N6: D♭/F [F,A♭,D♭]  →  G  →  C',
+      explanation:
+        'C♯°7 kromatik köprüdür; D♭/F (Neapolitan 6th) ise yarım ses üstten G dominantına düşen olağanüstü dramatik bir pre-dominanttır.',
+    },
+    rules: [
+      'C♯°7 (Do♯–Mi–Sol–Si♭), C ile Dm arasına ipek gibi kromatik gerilim köprüsü kurar.',
+      'Neapolitan (D♭/F = Fa–La♭–Re♭), dominant (G) öncesinde güçlü film/opera dramı yaratır.',
+      'Kromatik akorlar baharat gibidir: az ve doğru yerde kullanıldığında tüm parçayı unutulmaz kılar.',
+    ],
+    drillTitle: 'Sinematik kromatik yürüyüşü (C → C♯°7 → Dm → D♭/F [Neapolitan] → G → C) çalın:',
+    midis: [60, 64, 67, 61, 64, 67, 70, 62, 65, 69, 65, 68, 73, 55, 59, 62, 60],
+    chordDrills: [
+      { symbol: 'I · C', name: 'Do Majör (Başlangıç)', midis: [60, 64, 67], hint: 'Do4 + Mi4 + Sol4 (PC: A + D + G)' },
+      { symbol: 'C♯°7', name: 'Eksik Yedili Geçiş (vii°7/ii)', midis: [61, 64, 67, 70], hint: 'Do♯4 + Mi4 + Sol4 + Si♭4 (PC: W + D + G + U)' },
+      { symbol: 'ii · Dm', name: 'Re Minör (Çözülüm)', midis: [62, 65, 69], hint: 'Re4 + Fa4 + La4 (PC: S + F + H)' },
+      { symbol: 'N6 · D♭/F', name: 'Neapolitan Altılısı (Epik Dram!)', midis: [65, 68, 73], hint: 'Fa4 + La♭4 + Re♭5 (PC: F + Y + O)' },
+      { symbol: 'V · G', name: 'Sol Majör (Dominant)', midis: [55, 59, 62], hint: 'Sol3 + Si3 + Re4 (PC: X + V + S)' },
+      { symbol: 'I · C', name: 'Do Majör (Final Çözülüm)', midis: [60, 64, 67], hint: 'Do4 + Mi4 + Sol4 (PC: A + D + G)' },
+    ],
+    kind: 'guided',
+    visualCards: [
+      { big: 'C♯°7', title: 'Eksik 7’li Köprü', sub: 'Do → Do♯ → Re kromatik geçiş', midi: 61 },
+      { big: 'N6', title: 'Neapolitan (D♭/F)', sub: 'Fa–La♭–Re♭ sinematik dram', midi: 68 },
+      { big: 'Aug6', title: 'Kıskaç Çözülüm', sub: 'La♭→Sol & Fa♯→Sol (V)', midi: 66 },
+    ],
+  },
+  {
+    id: 'read-33-turkish-makam-bridge',
+    phase: 'Aşama 8 · Müzik Formları, Caz/Pop Armoni, Kontrpuan & Makam Köprüsü',
+    stepNo: 41,
+    title: '41. Türk Müziği Makam Köprüsü: Koma vs. 12-TET & Hicaz / Kürdi / Nihavend',
+    subtitle: 'Batı klavyesi (Casio SA-11) ile Türk müziği dizileri arasındaki bilimsel köprü',
+    badge: 'Makam Köprüsü',
+    bookRef: 'Karşılaştırmalı Müzik Kuramı · 12-TET vs. 53-TET (Holdrian Koma) & Makam Dizileri',
+    intro:
+      'Casio SA-11 gibi sabit tuşlu Batı klavyeleri 1 oktavı 12 eşit yarım sese (12-TET) böler; klasik Türk müziği ise 1 tam sesi 9 "koma"ya (1 oktav = 53 koma) bölerek mikrotonal nüanslar kullanır. Peki SA-11’de Türk müziği makamlarının karakterini nasıl tanıyıp çalabiliriz?',
+    deepTheory: [
+      'Koma Nedir? (Mühendislik Perspektifi): 12-TET’te 1 yarım ses = 100 cent, 1 tam ses = 200 cent’tir. Türk müziğinde (Arel-Ezgi-Uzdilek sistemi) 1 tam ses 9 komaya bölünür (1 koma ≈ 22.64 cent). Ud, ney ve kemençe perdesiz olduğu için 1–4 komalık mikrotonal basabilir; sabit tuşlu piyano/SA-11 ise bu dizilerin en yakın 12-TET karşılığını verir.',
+      'Casio SA-11’de Hemen Tanıyacağın 3 Temel Makam Rengi (Re Karar Üzerinde):\n• Hicaz Dizisi [1 – 3 – 1 – 2 – 1 – 2 – 2]: Re – Mi♭ – Fa♯ – Sol – La – Si♭ – Do – Re! Mi♭ ile Fa♯ arasındaki 3 yarım seslik "Artık İkili" sıçrama, Hicaz’ın o unutulmaz Anadolu ve Doğu rengini anında verir.\n• Kürdi Dizisi [1 – 2 – 2 – 2 – 1 – 2 – 2]: Re – Mi♭ – Fa – Sol – La – Si♭ – Do – Re (Batı’daki Phrygian modu ile 12-TET’te aynı tuşlar!).\n• Nihavend Dizisi: Batı’daki Minör (Armonik/Doğal) gama çok yakındır; duygusal Türk sanat müziği ve pop eserlerinin çoğunda kullanılır.',
+      'Önemli Not: Sabit tuşlu klavyede makam çalarken "seyir" (makamın nereden başlayıp hangi güçlü perdede dinlenip karar perdesine indiği) en az dizi kadar önemlidir — örneğin Hicaz’da Sol (Neva) etrafında dolaşıp Re (Dügah) kararında bitirmek gerçek makam hissini doğurur.',
+    ],
+    formulaBox: {
+      title: '12-TET vs. 53-TET Koma & Re Hicaz Vektörü',
+      equation: '1 Koma ≈ 1200/53 ≈ 22.64 cent   |   Re Hicaz (12-TET): D – E♭ – F♯ – G – A – B♭ – C – D  [1,3,1,2,1,2,2]',
+      explanation:
+        'Hicaz dörtlüsündeki 3 yarım seslik (E♭ → F♯) sıçrama, 12-TET piyanoda bile anında tanınan güçlü bir kültürel renk yaratır (gerçek Türk müziğinde E♭ biraz daha tiz, F♯ biraz daha pes koma nüanslıdır).',
+    },
+    rules: [
+      '12-TET klavyede koma basılamaz ama Hicaz, Kürdi ve Nihavend dizilerinin melodik iskeleti netçe çalınır.',
+      'Re Hicaz = Re – Mi♭ – Fa♯ – Sol – La – Si♭ – Do – Re (Mi♭ → Fa♯ arası 3 yarım ses!).',
+      'Kürdi dizisi 12-TET’te Phrygian moduna, Nihavend ise Minör gama karşılık gelir.',
+    ],
+    drillTitle: 'Re Hicaz dizisini çıkıp inerek (Re4–Mi♭4–Fa♯4–Sol4–La4–Si♭4–Do5–Re5 → iniş) çalın:',
+    midis: [62, 63, 66, 67, 69, 70, 72, 74, 72, 70, 69, 67, 66, 63, 62],
+    kind: 'guided',
+    visualCards: [
+      { big: 'Hicaz', title: 'Re Hicaz [1,3,1,2]', sub: 'Re–Mi♭–Fa♯–Sol (3 ys sıçrama!)', midi: 66 },
+      { big: 'Kürdi', title: 'Re Kürdi (Phrygian)', sub: 'Re–Mi♭–Fa–Sol (hüzünlü)', midi: 63 },
+      { big: 'Nihavend', title: 'Nihavend (Minör)', sub: 'Duygusal sanat & pop rengi', midi: 69 },
+      { big: '53-TET', title: '1 Koma ≈ 22.6¢', sub: 'Perdesiz çalgılarda mikroton', midi: 62 },
+    ],
+  },
+  {
+    id: 'read-34-capstone-composition',
+    phase: 'Aşama 8 · Müzik Formları, Caz/Pop Armoni, Kontrpuan & Makam Köprüsü',
+    stepNo: 42,
+    title: '42. Bitirme Atölyesi: Kendi 8 Ölçülük Parçanı Bestele, Armonize Et & Kaydet',
+    subtitle: '42 adımın tamamını tek bir gerçek eserde birleştiren final projesi',
+    badge: 'Bitirme Projesi',
+    bookRef: 'Tüm 4 Kaynak Birleşimi: Mount + Fiore + Beyer + Hanon · SA-11 Studio Finali',
+    intro:
+      'Tebrikler — 42 adımlı tam kapsamlı müzik yolculuğunun finalindesin! Bu adımda artık sadece başkasının notalarını çalmıyorsun: öğrendiğin tüm form, melodi, akor yürüyüşü ve kayıt becerilerini birleştirip kendi ilk 8 ölçülük parçanı üretiyorsun!',
+    deepTheory: [
+      '4 Adımda Profesyonel Mini Beste Tarifi (8 Ölçü = Soru + Cevap Cümlesi):\n1) Akor İskeletini Seç: C (2 ölçü) → Am (2 ölçü) → Dm7 (2 ölçü) → G7 → Cmaj7 (2 ölçü).\n2) Soru Melodisi Yaz (Ölçü 1–4): C ve Am akorlarının notalarını temel alıp komşu geçit notalarıyla yükselen, yarım kadans hissi veren bir melodi kur.\n3) Cevap Melodisi Yaz (Ölçü 5–8): Dm7 → G7 gerilimi üstünde doruğa çıkıp Cmaj7’de huzurla eve dön!\n4) Kaydet & Temizle: Parçanı "Music Maker" sekmesinde 16-adımlı ritimle birleştir veya Casio SA-11 Line-In ile "Kayıt Stüdyosu"nda kaydedip stüdyo filtresiyle WAV olarak dışa aktar!',
+      'Buradan Sonrası: Sol menüdeki "Klavye Eğitimi → 20 Eser" repertuvarı, "Kütüphane"deki 4 eksiksiz PDF kitap ve "Kayıt Stüdyosu" ömür boyu senin müzik laboratuvarın olarak yanında.',
+    ],
+    formulaBox: {
+      title: 'Final 8-Ölçülük Beste Şablonu (Period Form)',
+      equation: 'Soru (Ölçü 1–4): I (C) → vi (Am)   |   Cevap (Ölçü 5–8): ii7 (Dm7) → V7 (G7) ⇒ Imaj7 (Cmaj7)',
+      explanation:
+        'Bu 5 akorluk yapı hem pop, hem caz, hem film müziğinde kusursuz çalışan evrensel bir beste omurgasıdır.',
+    },
+    rules: [
+      'Önce 5 final akorunu (C → Am → Dm7 → G7 → Cmaj7) akıcı şekilde basmayı oturt.',
+      'Sonra "Arpej" moduna geçip bu akorların üzerinde kendi özgün melodini dene.',
+      'Final parçanı "Kayıt Stüdyosu" veya "Music Maker" üzerinden WAV olarak kaydedip sakla!',
+    ],
+    drillTitle: 'Bitirme projesinin final akor yürüyüşünü (C → Am → Dm7 → G7 → Cmaj7) veya kapanış melodisini çalın:',
+    midis: [60, 64, 67, 69, 67, 64, 62, 65, 69, 67, 71, 74, 72],
+    chordDrills: [
+      { symbol: 'I · C', name: 'Ölçü 1–2 · Tema A (Ev)', midis: [60, 64, 67], hint: 'Do4 + Mi4 + Sol4 (PC: A + D + G)' },
+      { symbol: 'vi · Am', name: 'Ölçü 3–4 · Duygusal Açılım', midis: [57, 60, 64], hint: 'La3 + Do4 + Mi4 (PC: C + A + D)' },
+      { symbol: 'ii7 · Dm7', name: 'Ölçü 5–6 · Caz Hazırlığı', midis: [62, 65, 69, 72], hint: 'Re4 + Fa4 + La4 + Do5 (PC: S + F + H + K)' },
+      { symbol: 'V7 · G7', name: 'Ölçü 7 · Zirve Gerilimi', midis: [55, 59, 62, 65], hint: 'Sol3 + Si3 + Re4 + Fa4 (PC: X + V + S + F)' },
+      { symbol: 'Imaj7 · Cmaj7', name: 'Ölçü 8 · Final Çözülüm!', midis: [60, 64, 67, 71], hint: 'Do4 + Mi4 + Sol4 + Si4 (PC: A + D + G + J)' },
+    ],
+    kind: 'guided',
+    visualCards: [
+      { big: '1–4', title: 'Soru Cümlesi', sub: 'C → Am (merak uyandır)', midi: 60 },
+      { big: '5–8', title: 'Cevap & Kadans', sub: 'Dm7 → G7 → Cmaj7', midi: 67 },
+      { big: '42/42', title: 'Mezuniyet!', sub: 'Kendi parçanı kaydet (WAV)', midi: 72 },
     ],
   },
 ];

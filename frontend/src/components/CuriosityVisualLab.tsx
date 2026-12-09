@@ -10,11 +10,77 @@ export type CuriosityVisualType =
   | 'consonance_waves'
   | 'log_freq_curve'
   | 'circle_of_fifths'
-  | 'staff_spectrogram';
+  | 'staff_spectrogram'
+  | 'z12_clock_plr'
+  | 'modes_wheel'
+  | 'voice_leading_graph';
 
 interface CuriosityVisualLabProps {
   visualType: CuriosityVisualType;
+  onPreviewChord?: (midis: number[]) => void;
+  onPreviewScale?: (midis: number[]) => void;
 }
+
+const PC_NAMES_TR = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
+
+const MODES_LADDER: Array<{
+  id: string;
+  name: string;
+  brightness: string;
+  alteration: string;
+  characteristicPc: number;
+  mood: string;
+  semitones: number[];
+}> = [
+  { id: 'lydian', name: 'Lydian', brightness: 'En Parlak (+1)', alteration: '♯4 (Fa♯)', characteristicPc: 6, mood: 'Rüya gibi, uzay/film müziği (E.T., Simpsonlar)', semitones: [0, 2, 4, 6, 7, 9, 11, 12] },
+  { id: 'ionian', name: 'Ionian (Majör)', brightness: 'Parlak (0)', alteration: 'Doğal', characteristicPc: 4, mood: 'Neşeli, dengeli, kararlı klasik majör', semitones: [0, 2, 4, 5, 7, 9, 11, 12] },
+  { id: 'mixolydian', name: 'Mixolydian', brightness: 'Sıcak (-1)', alteration: '♭7 (Si♭)', characteristicPc: 10, mood: 'Rock, folk, blues ve enerjik macera', semitones: [0, 2, 4, 5, 7, 9, 10, 12] },
+  { id: 'dorian', name: 'Dorian', brightness: 'Dengeli Minör (-2)', alteration: '♭3, ♭7 (doğal 6!)', characteristicPc: 9, mood: 'Caz, funk, lo-fi ve sofistike hüzün', semitones: [0, 2, 3, 5, 7, 9, 10, 12] },
+  { id: 'aeolian', name: 'Aeolian (Doğal Minör)', brightness: 'Hüzünlü (-3)', alteration: '♭3, ♭6, ♭7', characteristicPc: 8, mood: 'Duygusal pop, rock ve klasik minör', semitones: [0, 2, 3, 5, 7, 8, 10, 12] },
+  { id: 'phrygian', name: 'Phrygian (Kürdi)', brightness: 'Karanlık (-4)', alteration: '♭2, ♭3, ♭6, ♭7', characteristicPc: 1, mood: 'Flamenko, Anadolu Kürdi, gerilimli epik', semitones: [0, 1, 3, 5, 7, 8, 10, 12] },
+  { id: 'locrian', name: 'Locrian', brightness: 'En Karanlık (-5)', alteration: '♭2, ♭3, ♭5, ♭6, ♭7', characteristicPc: 6, mood: 'Eksik 5’li (C–G♭) yüzünden yüksek gerginlik', semitones: [0, 1, 3, 5, 6, 8, 10, 12] },
+];
+
+const VOICE_LEADING_PRESETS: Array<{
+  id: string;
+  label: string;
+  desc: string;
+  chords: Array<{ symbol: string; voices: number[] }>;
+}> = [
+  {
+    id: 'inversions',
+    label: 'C → F/C → G/B → C (Çevrimler)',
+    desc: 'Ortak ses sabit kalır; diğer parmaklar yalnızca 1–2 yarım ses kayar.',
+    chords: [
+      { symbol: 'C', voices: [60, 64, 67] },
+      { symbol: 'F/C', voices: [60, 65, 69] },
+      { symbol: 'G/B', voices: [59, 62, 67] },
+      { symbol: 'C', voices: [60, 64, 67] },
+    ],
+  },
+  {
+    id: 'jazz_251',
+    label: 'Dm7 → G7 → Cmaj7 (Caz Kılavuz Sesler)',
+    desc: 'Dm7’nin 7’lisi (Do) → G7’nin 3’lüsüne (Si), G7’nin 7’lisi (Fa) → Cmaj7’nin 3’lüsüne (Mi) yarım ses iner!',
+    chords: [
+      { symbol: 'Dm7', voices: [62, 65, 69, 72] },
+      { symbol: 'G7', voices: [62, 65, 67, 71] },
+      { symbol: 'Cmaj7', voices: [60, 64, 67, 71] },
+    ],
+  },
+  {
+    id: 'chromatic',
+    label: 'C → C♯°7 → Dm → G/B → C (Kromatik)',
+    desc: 'Bas hattı Do → Do♯ → Re diye kromatik tırmanır; üst sesler en kısa adımla akıcı bağlanır.',
+    chords: [
+      { symbol: 'C', voices: [60, 64, 67] },
+      { symbol: 'C♯°7', voices: [61, 64, 67] },
+      { symbol: 'Dm', voices: [62, 65, 69] },
+      { symbol: 'G/B', voices: [59, 62, 67] },
+      { symbol: 'C', voices: [60, 64, 67] },
+    ],
+  },
+];
 
 const FIFTHS_CLOCK = [
   { maj: 'C', min: 'Am', acc: '0', deg: 0 },
@@ -68,10 +134,24 @@ function buildNoisePath(x0: number, y0: number, w: number, amp: number): string 
   return pts.join(' ');
 }
 
-export const CuriosityVisualLab: React.FC<CuriosityVisualLabProps> = ({ visualType }) => {
+export const CuriosityVisualLab: React.FC<CuriosityVisualLabProps> = ({
+  visualType,
+  onPreviewChord,
+  onPreviewScale,
+}) => {
   const [ratioMode, setRatioMode] = useState<'octave' | 'fifth' | 'maj3' | 'min3' | 'dissonant'>('fifth');
   const [timbreMode, setTimbreMode] = useState<'piano' | 'flute' | 'organ'>('piano');
   const [selectedKeyIdx, setSelectedKeyIdx] = useState<number>(0);
+
+  // Interactive Z12 Neo-Riemannian PLR state
+  const [plrTriad, setPlrTriad] = useState<{ root: number; quality: 'maj' | 'min' }>({ root: 0, quality: 'maj' });
+  const [plrTrail, setPlrTrail] = useState<string[]>(['C']);
+
+  // Interactive 7 Church Modes Ladder state
+  const [selectedModeIdx, setSelectedModeIdx] = useState<number>(3); // Default Dorian
+
+  // Interactive Voice Leading Graph state
+  const [vlPresetIdx, setVlPresetIdx] = useState<number>(0);
 
   if (visualType === 'wave_vs_noise') {
     return (
@@ -363,6 +443,340 @@ export const CuriosityVisualLab: React.FC<CuriosityVisualLabProps> = ({ visualTy
               <text x={44 + i * 73} y="120" textAnchor="middle" fontSize="10" fontWeight="700" fill="#fff">½ (Ti)</text>
             </g>
           ))}
+        </svg>
+      </div>
+    );
+  }
+
+  if (visualType === 'z12_clock_plr') {
+    const triadPcs = [
+      plrTriad.root,
+      (plrTriad.root + (plrTriad.quality === 'maj' ? 4 : 3)) % 12,
+      (plrTriad.root + 7) % 12,
+    ];
+    const triadName = `${PC_NAMES_TR[plrTriad.root]}${plrTriad.quality === 'min' ? 'm' : ''}`;
+    const toMidis = (root: number, quality: 'maj' | 'min') => {
+      const base = 60 + root;
+      const r = base > 71 ? base - 12 : base;
+      return [r, r + (quality === 'maj' ? 4 : 3), r + 7];
+    };
+    const applyOp = (op: 'P' | 'L' | 'R' | 'RESET') => {
+      let next: { root: number; quality: 'maj' | 'min' };
+      if (op === 'RESET') {
+        next = { root: 0, quality: 'maj' };
+        setPlrTriad(next);
+        setPlrTrail(['C']);
+        onPreviewChord?.(toMidis(next.root, next.quality));
+        return;
+      }
+      if (op === 'P') {
+        next = { root: plrTriad.root, quality: plrTriad.quality === 'maj' ? 'min' : 'maj' };
+      } else if (op === 'R') {
+        next =
+          plrTriad.quality === 'maj'
+            ? { root: (plrTriad.root + 9) % 12, quality: 'min' }
+            : { root: (plrTriad.root + 3) % 12, quality: 'maj' };
+      } else {
+        // L (Leading-Tone Exchange)
+        next =
+          plrTriad.quality === 'maj'
+            ? { root: (plrTriad.root + 4) % 12, quality: 'min' }
+            : { root: (plrTriad.root + 8) % 12, quality: 'maj' };
+      }
+      const nextLabel = `${PC_NAMES_TR[next.root]}${next.quality === 'min' ? 'm' : ''}`;
+      setPlrTriad(next);
+      setPlrTrail((prev) => [...prev.slice(-5), `${op}→${nextLabel}`]);
+      onPreviewChord?.(toMidis(next.root, next.quality));
+    };
+
+    const cx = 115;
+    const cy = 115;
+    const radius = 84;
+    const ptOf = (pc: number) => {
+      const angle = ((pc * 30 - 90) * Math.PI) / 180;
+      return { x: cx + radius * Math.cos(angle), y: cy + radius * Math.sin(angle) };
+    };
+    const polyPts = triadPcs.map((pc) => {
+      const p = ptOf(pc);
+      return `${p.x.toFixed(1)},${p.y.toFixed(1)}`;
+    }).join(' ');
+
+    return (
+      <div style={{ background: '#fff', border: '1px solid var(--border)', borderRadius: 10, padding: 14 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
+          <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text-h)' }}>
+            🕒 İnteraktif ℤ₁₂ Perde Saati & Canlı Neo-Riemannian (P / L / R) Dönüşümü (Thomas Fiore)
+          </span>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+            <button className="btn btn-sm btn-primary" style={{ padding: '3px 10px', fontSize: 11.5 }} onClick={() => applyOp('P')}>
+              P (Paralel · ±1)
+            </button>
+            <button className="btn btn-sm btn-primary" style={{ padding: '3px 10px', fontSize: 11.5 }} onClick={() => applyOp('L')}>
+              L (Yeden · ±1)
+            </button>
+            <button className="btn btn-sm btn-primary" style={{ padding: '3px 10px', fontSize: 11.5 }} onClick={() => applyOp('R')}>
+              R (İlgili · ±2)
+            </button>
+            <button className="btn btn-sm" style={{ padding: '3px 9px', fontSize: 11.5 }} onClick={() => onPreviewChord?.(toMidis(plrTriad.root, plrTriad.quality))}>
+              🔊 Dinle
+            </button>
+            <button className="btn btn-sm" style={{ padding: '3px 9px', fontSize: 11.5 }} onClick={() => applyOp('RESET')}>
+              Sıfırla (C)
+            </button>
+          </div>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 18, flexWrap: 'wrap' }}>
+          <svg viewBox="0 0 230 230" style={{ width: 220, height: 220, flexShrink: 0 }}>
+            <circle cx={cx} cy={cy} r={radius} fill="#f8faff" stroke="rgba(61,90,254,0.22)" strokeWidth="1.5" />
+            <polygon
+              points={polyPts}
+              fill={plrTriad.quality === 'maj' ? 'rgba(61, 90, 254, 0.2)' : 'rgba(217, 119, 6, 0.2)'}
+              stroke={plrTriad.quality === 'maj' ? '#3d5afe' : '#d97706'}
+              strokeWidth="2.4"
+            />
+            {Array.from({ length: 12 }, (_, pc) => {
+              const p = ptOf(pc);
+              const active = triadPcs.includes(pc);
+              const isRoot = pc === plrTriad.root;
+              return (
+                <g key={pc}>
+                  <circle
+                    cx={p.x}
+                    cy={p.y}
+                    r={active ? 15 : 12}
+                    fill={isRoot ? '#3d5afe' : active ? '#2f9e6e' : '#ffffff'}
+                    stroke={active ? 'none' : '#cbd5e1'}
+                    strokeWidth="1.2"
+                  />
+                  <text
+                    x={p.x}
+                    y={p.y + 3.5}
+                    textAnchor="middle"
+                    fontSize={active ? 9.5 : 8.5}
+                    fontWeight="700"
+                    fill={active ? '#ffffff' : '#475569'}
+                  >
+                    {pc}:{PC_NAMES_TR[pc]}
+                  </text>
+                </g>
+              );
+            })}
+            <text x={cx} y={cy - 3} textAnchor="middle" fontSize="18" fontWeight="800" fill={plrTriad.quality === 'maj' ? '#3d5afe' : '#d97706'}>
+              {triadName}
+            </text>
+            <text x={cx} y={cy + 14} textAnchor="middle" fontSize="10" fill="#64748b">
+              {`{${triadPcs.join(', ')}}`}
+            </text>
+          </svg>
+          <div style={{ flex: '1 1 220px', display: 'flex', flexDirection: 'column', gap: 8, fontSize: 13 }}>
+            <div>
+              <strong>Aktif Akor:</strong>{' '}
+              <span className="chip accent" style={{ fontWeight: 800 }}>{triadName}</span>{' '}
+              <span className="mono" style={{ fontSize: 12, color: 'var(--muted)' }}>
+                mod 12 = {`{${triadPcs.join(', ')}}`} ({triadPcs.map((p) => PC_NAMES_TR[p]).join(' – ')})
+              </span>
+            </div>
+            <div style={{ fontSize: 12.6, color: 'var(--text)', lineHeight: 1.55 }}>
+              • <strong>P</strong>, <strong>L</strong> ve <strong>R</strong> düğmelerine bastığında 3 köşeden 2’si sabit kalır, yalnızca tek bir köşe saat üzerinde kayarak üçgeni yansıtır (simetri grubu <em>D</em>₁₂)!
+            </div>
+            <div style={{ background: 'var(--side)', padding: '8px 10px', borderRadius: 8, border: '1px solid var(--border)', fontSize: 12 }}>
+              <strong>Dönüşüm İzi:</strong>{' '}
+              <span className="mono" style={{ color: 'var(--accent)', fontWeight: 700 }}>{plrTrail.join('  ')}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (visualType === 'modes_wheel') {
+    const activeMode = MODES_LADDER[selectedModeIdx] ?? MODES_LADDER[0];
+    const modeMidis = activeMode.semitones.map((s) => 60 + s);
+    return (
+      <div style={{ background: '#fff', border: '1px solid var(--border)', borderRadius: 10, padding: 14 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
+          <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text-h)' }}>
+            🌈 7 Kilise Modu Parlaklık Merdiveni (Do Kökü Üzerinde Lydian → Locrian)
+          </span>
+          <button
+            className="btn btn-sm btn-primary"
+            style={{ padding: '3px 10px', fontSize: 11.5 }}
+            onClick={() => onPreviewScale?.(modeMidis)}
+          >
+            🔊 {activeMode.name} Dinle
+          </button>
+        </div>
+
+        <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', marginBottom: 10 }}>
+          {MODES_LADDER.map((m, i) => (
+            <button
+              key={m.id}
+              className={`btn btn-sm ${selectedModeIdx === i ? 'btn-primary' : ''}`}
+              style={{ padding: '4px 9px', fontSize: 11.5 }}
+              onClick={() => {
+                setSelectedModeIdx(i);
+                onPreviewScale?.(m.semitones.map((s) => 60 + s));
+              }}
+            >
+              {m.name}
+            </button>
+          ))}
+        </div>
+
+        <svg viewBox="0 0 600 108" style={{ width: '100%', height: 'auto', display: 'block' }}>
+          <rect x="2" y="4" width="596" height="100" rx="8" fill="#f8faff" stroke="rgba(61,90,254,0.18)" />
+          {Array.from({ length: 13 }, (_, s) => {
+            const inMode = activeMode.semitones.includes(s);
+            const isChar = s === activeMode.characteristicPc;
+            const isRoot = s === 0 || s === 12;
+            const x = 18 + s * 44;
+            const noteLabel = PC_NAMES_TR[s % 12] + (s === 12 ? '5' : '4');
+            return (
+              <g key={s}>
+                <rect
+                  x={x}
+                  y={18}
+                  width={36}
+                  height={56}
+                  rx={6}
+                  fill={isChar ? '#d97706' : isRoot ? '#3d5afe' : inMode ? '#2f9e6e' : '#e2e8f0'}
+                  opacity={inMode ? 1 : 0.45}
+                />
+                <text x={x + 18} y={44} textAnchor="middle" fontSize="10.5" fontWeight="800" fill={inMode ? '#fff' : '#64748b'}>
+                  {noteLabel}
+                </text>
+                <text x={x + 18} y={62} textAnchor="middle" fontSize="9" fontWeight="700" fill={inMode ? '#f8fafc' : '#94a3b8'}>
+                  +{s}
+                </text>
+              </g>
+            );
+          })}
+          <text x="18" y="94" fontSize="10.5" fontWeight="700" fill="#1e293b">
+            {activeMode.name} ({activeMode.brightness}) · Karakteristik Renk: {activeMode.alteration} — {activeMode.mood}
+          </text>
+        </svg>
+      </div>
+    );
+  }
+
+  if (visualType === 'voice_leading_graph') {
+    const preset = VOICE_LEADING_PRESETS[vlPresetIdx] ?? VOICE_LEADING_PRESETS[0];
+    const allMidis = preset.chords.flatMap((c) => c.voices);
+    const minM = Math.min(...allMidis) - 1;
+    const maxM = Math.max(...allMidis) + 1;
+    const span = Math.max(1, maxM - minM);
+    const voiceColors = ['#3d5afe', '#2f9e6e', '#d97706', '#dc2626'];
+    const colCount = preset.chords.length;
+    const colX = (i: number) => 62 + (colCount > 1 ? (i / (colCount - 1)) * 476 : 238);
+    const midiY = (m: number) => 122 - ((m - minM) / span) * 86;
+
+    // Total Taxicab voice-leading work
+    let totalMotion = 0;
+    for (let i = 1; i < preset.chords.length; i++) {
+      const prevV = preset.chords[i - 1].voices;
+      const curV = preset.chords[i].voices;
+      const n = Math.min(prevV.length, curV.length);
+      for (let v = 0; v < n; v++) totalMotion += Math.abs(curV[v] - prevV[v]);
+    }
+
+    const voiceCount = Math.min(...preset.chords.map((c) => c.voices.length));
+
+    return (
+      <div style={{ background: '#fff', border: '1px solid var(--border)', borderRadius: 10, padding: 14 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
+          <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text-h)' }}>
+            🧵 Ses Yönlendirmesi (Voice Leading) Çizgesi · Toplam Hareket: {totalMotion} yarım ses
+          </span>
+          <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
+            {VOICE_LEADING_PRESETS.map((p, idx) => (
+              <button
+                key={p.id}
+                className={`btn btn-sm ${vlPresetIdx === idx ? 'btn-primary' : ''}`}
+                style={{ padding: '3px 9px', fontSize: 11.2 }}
+                onClick={() => setVlPresetIdx(idx)}
+              >
+                {p.label.split(' (')[0]}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div style={{ fontSize: 12, color: 'var(--muted)', marginBottom: 8 }}>
+          {preset.desc} (Akor başlıklarına tıklayıp sesi dinleyebilirsin.)
+        </div>
+        <svg viewBox="0 0 600 156" style={{ width: '100%', height: 'auto', display: 'block' }}>
+          <rect x="2" y="4" width="596" height="148" rx="8" fill="#f8faff" stroke="rgba(61,90,254,0.18)" />
+          {/* Voice connection lines + semitone deltas */}
+          {Array.from({ length: voiceCount }, (_, vIdx) => (
+            <g key={`voice-${vIdx}`}>
+              {preset.chords.slice(0, -1).map((ch, cIdx) => {
+                const nextCh = preset.chords[cIdx + 1];
+                const m1 = ch.voices[vIdx];
+                const m2 = nextCh.voices[vIdx];
+                const x1 = colX(cIdx);
+                const y1 = midiY(m1);
+                const x2 = colX(cIdx + 1);
+                const y2 = midiY(m2);
+                const delta = m2 - m1;
+                const color = voiceColors[vIdx % voiceColors.length];
+                return (
+                  <g key={`seg-${vIdx}-${cIdx}`}>
+                    <line
+                      x1={x1}
+                      y1={y1}
+                      x2={x2}
+                      y2={y2}
+                      stroke={color}
+                      strokeWidth={delta === 0 ? 2.4 : 2}
+                      strokeDasharray={delta === 0 ? '5 3' : undefined}
+                    />
+                    <text
+                      x={(x1 + x2) / 2}
+                      y={(y1 + y2) / 2 - 4}
+                      textAnchor="middle"
+                      fontSize="9.5"
+                      fontWeight="700"
+                      fill={color}
+                    >
+                      {delta === 0 ? '0 (sabit)' : delta > 0 ? `+${delta}` : `${delta}`}
+                    </text>
+                  </g>
+                );
+              })}
+            </g>
+          ))}
+
+          {/* Chord columns & clickable dots */}
+          {preset.chords.map((ch, cIdx) => {
+            const x = colX(cIdx);
+            return (
+              <g
+                key={`col-${cIdx}`}
+                style={{ cursor: onPreviewChord ? 'pointer' : 'default' }}
+                onClick={() => onPreviewChord?.(ch.voices)}
+              >
+                <line x1={x} y1={28} x2={x} y2={132} stroke="rgba(148,163,184,0.35)" strokeDasharray="2 3" />
+                <rect x={x - 28} y={8} width={56} height={19} rx={5} fill="#3d5afe" />
+                <text x={x} y={21} textAnchor="middle" fontSize="10.5" fontWeight="800" fill="#ffffff">
+                  {ch.symbol}
+                </text>
+                {ch.voices.map((m, vIdx) => {
+                  const y = midiY(m);
+                  const color = voiceColors[vIdx % voiceColors.length];
+                  return (
+                    <g key={`dot-${cIdx}-${vIdx}`}>
+                      <circle cx={x} cy={y} r={5.5} fill={color} stroke="#ffffff" strokeWidth="1.5" />
+                      <text x={x + 9} y={y + 3} fontSize="8.8" fontWeight="700" fill="#334155">
+                        {PC_NAMES_TR[((m % 12) + 12) % 12]}{Math.floor(m / 12) - 1}
+                      </text>
+                    </g>
+                  );
+                })}
+              </g>
+            );
+          })}
+          <text x="300" y="146" textAnchor="middle" fontSize="9.8" fill="#64748b">
+            Kesikli çizgi = ortak sabit ses (0 hareket) · Düz çizgi = en yakın yarım/tam ses geçişi
+          </text>
         </svg>
       </div>
     );

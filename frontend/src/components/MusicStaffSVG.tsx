@@ -324,3 +324,213 @@ export const MusicStaffSVG: React.FC<MusicStaffSVGProps> = ({
     </div>
   );
 };
+
+interface GrandStaffSVGProps {
+  trebleMidis: number[];
+  bassMidis: number[];
+  caption?: string;
+  onPlayColumn?: (midis: number[]) => void;
+}
+
+export const GrandStaffSVG: React.FC<GrandStaffSVGProps> = ({
+  trebleMidis,
+  bassMidis,
+  caption,
+  onPlayColumn,
+}) => {
+  const cols = Math.max(trebleMidis.length, bassMidis.length);
+  const lineGap = 11;
+  const halfStep = lineGap / 2;
+  const trebleTopY = 34;
+  const bassTopY = 126;
+  const yTreble = (d: number) => trebleTopY + (10 - d) * halfStep;
+  const yBass = (d: number) => bassTopY + (-2 - d) * halfStep;
+  const noteSpacing = 54;
+  const startX = 88;
+  const svgW = Math.max(540, startX + cols * noteSpacing + 30);
+  const svgH = 210;
+
+  const trebleLines = [2, 4, 6, 8, 10];
+  const bassLines = [-10, -8, -6, -4, -2];
+
+  const getLedgers = (d: number, bottomLine: number, topLine: number) => {
+    const out: number[] = [];
+    if (d <= bottomLine - 2) {
+      for (let l = bottomLine - 2; l >= d; l -= 2) out.push(l);
+    } else if (d >= topLine + 2) {
+      for (let l = topLine + 2; l <= d; l += 2) out.push(l);
+    }
+    return out;
+  };
+
+  return (
+    <div style={{ overflowX: 'auto', width: '100%', background: '#ffffff', borderRadius: 10, border: '1px solid var(--border)', padding: '10px 10px 6px' }}>
+      {caption && (
+        <div style={{ fontSize: 12.2, fontWeight: 700, color: 'var(--accent)', marginBottom: 6, paddingLeft: 4 }}>
+          🎹 {caption} (Sütunlara tıklayıp iki sesi birlikte dinle!)
+        </div>
+      )}
+      <svg
+        width={svgW}
+        height={svgH}
+        viewBox={`0 0 ${svgW} ${svgH}`}
+        aria-label="Büyük Porte (Sol ve Fa Anahtarı Birlikte)"
+        style={{ display: 'block', minWidth: '100%' }}
+      >
+        {/* Curly Piano Brace connecting Treble and Bass staves */}
+        <path
+          d={`M 22 ${yTreble(10)} C 10 ${yTreble(6)}, 20 ${(yTreble(2) + yBass(-2)) / 2 - 8}, 9 ${(yTreble(2) + yBass(-2)) / 2} C 20 ${(yTreble(2) + yBass(-2)) / 2 + 8}, 10 ${yBass(-6)}, 22 ${yBass(-10)}`}
+          fill="none"
+          stroke="#2f2e2b"
+          strokeWidth={2.2}
+          strokeLinecap="round"
+        />
+
+        {/* Shared Left & Right Double Barlines */}
+        <line x1={26} y1={yTreble(10)} x2={26} y2={yBass(-10)} stroke="#2f2e2b" strokeWidth={1.6} />
+        <line x1={svgW - 18} y1={yTreble(10)} x2={svgW - 18} y2={yBass(-10)} stroke="#2f2e2b" strokeWidth={1.2} />
+        <line x1={svgW - 14} y1={yTreble(10)} x2={svgW - 14} y2={yBass(-10)} stroke="#2f2e2b" strokeWidth={2.6} />
+
+        {/* Upper Treble Staff Lines */}
+        {trebleLines.map((d) => (
+          <line key={`t-${d}`} x1={26} y1={yTreble(d)} x2={svgW - 14} y2={yTreble(d)} stroke="rgba(47,46,43,0.28)" strokeWidth={1.1} />
+        ))}
+        {/* Lower Bass Staff Lines */}
+        {bassLines.map((d) => (
+          <line key={`b-${d}`} x1={26} y1={yBass(d)} x2={svgW - 14} y2={yBass(d)} stroke="rgba(47,46,43,0.28)" strokeWidth={1.1} />
+        ))}
+
+        {/* Treble Clef */}
+        <text x={32} y={yTreble(2) + 7} fontSize={58} fill="#2f2e2b" fontFamily="serif" style={{ userSelect: 'none' }}>
+          𝄞
+        </text>
+
+        {/* Vector Bass Clef */}
+        <g aria-label="Fa (Bas) Anahtarı">
+          <circle cx={42} cy={yBass(-4)} r={3.4} fill="#2f2e2b" />
+          <path
+            d={`M 42 ${yBass(-4)} C 36 ${yBass(-2.2)}, 47 ${yBass(-1.4)}, 55 ${yBass(-2.3)} C 63 ${yBass(-3.3)}, 63 ${yBass(-6.2)}, 51 ${yBass(-8.1)} C 45 ${yBass(-8.9)}, 39 ${yBass(-9.4)}, 35 ${yBass(-9.6)}`}
+            fill="none"
+            stroke="#2f2e2b"
+            strokeWidth={3.1}
+            strokeLinecap="round"
+          />
+          <circle cx={66} cy={yBass(-3)} r={2.1} fill="#2f2e2b" />
+          <circle cx={66} cy={yBass(-5)} r={2.1} fill="#2f2e2b" />
+        </g>
+
+        {/* Aligned Columns (Right Hand Treble + Left Hand Bass) */}
+        {Array.from({ length: cols }, (_, idx) => {
+          const cx = startX + idx * noteSpacing;
+          const tm = trebleMidis[idx];
+          const bm = bassMidis[idx];
+          const pair = [bm, tm].filter((m): m is number => typeof m === 'number' && Number.isFinite(m));
+          const tPos = typeof tm === 'number' ? midiToStaffPosition(tm) : null;
+          const bPos = typeof bm === 'number' ? midiToStaffPosition(bm) : null;
+          const tKey = typeof tm === 'number' ? SA11_KEYS.find((k) => k.midi === tm) : null;
+          const bKey = typeof bm === 'number' ? SA11_KEYS.find((k) => k.midi === bm) : null;
+
+          return (
+            <g
+              key={`gs-col-${idx}`}
+              role={onPlayColumn ? 'button' : undefined}
+              tabIndex={onPlayColumn ? 0 : undefined}
+              style={{ cursor: onPlayColumn ? 'pointer' : 'default' }}
+              onClick={() => onPlayColumn?.(pair)}
+              onKeyDown={
+                onPlayColumn
+                  ? (ev) => {
+                      if (ev.key === 'Enter' || ev.key === ' ') {
+                        ev.preventDefault();
+                        onPlayColumn(pair);
+                      }
+                    }
+                  : undefined
+              }
+            >
+              {idx > 0 && idx % 4 === 0 && (
+                <line
+                  x1={cx - noteSpacing * 0.48}
+                  y1={yTreble(10)}
+                  x2={cx - noteSpacing * 0.48}
+                  y2={yBass(-10)}
+                  stroke="rgba(47,46,43,0.16)"
+                  strokeWidth={1}
+                />
+              )}
+
+              {/* Subtle click hit-area */}
+              <rect x={cx - 18} y={10} width={36} height={svgH - 18} rx={6} fill="transparent" />
+
+              {/* Treble Note */}
+              {tPos && (
+                <>
+                  {getLedgers(tPos.diatonic, 2, 10).map((ld) => (
+                    <line key={`tld-${ld}`} x1={cx - 11} y1={yTreble(ld)} x2={cx + 11} y2={yTreble(ld)} stroke="rgba(47,46,43,0.45)" strokeWidth={1.1} />
+                  ))}
+                  {tPos.sharp && (
+                    <text x={cx - 15} y={yTreble(tPos.diatonic) + 4} fontSize={13} fontWeight={700} fill="#3d5afe">♯</text>
+                  )}
+                  <ellipse
+                    cx={cx}
+                    cy={yTreble(tPos.diatonic)}
+                    rx={6.2}
+                    ry={4.4}
+                    transform={`rotate(-18 ${cx} ${yTreble(tPos.diatonic)})`}
+                    fill="#3d5afe"
+                  />
+                  <line
+                    x1={tPos.diatonic < 6 ? cx + 5.8 : cx - 5.8}
+                    y1={yTreble(tPos.diatonic)}
+                    x2={tPos.diatonic < 6 ? cx + 5.8 : cx - 5.8}
+                    y2={tPos.diatonic < 6 ? yTreble(tPos.diatonic) - 24 : yTreble(tPos.diatonic) + 24}
+                    stroke="#3d5afe"
+                    strokeWidth={1.5}
+                  />
+                  {tKey && (
+                    <text x={cx} y={18} textAnchor="middle" fontSize={9.5} fontWeight={700} fill="#3d5afe">
+                      {tKey.solfege.replace(/\d/, '')} ({tKey.note})
+                    </text>
+                  )}
+                </>
+              )}
+
+              {/* Bass Note */}
+              {bPos && (
+                <>
+                  {getLedgers(bPos.diatonic, -10, -2).map((ld) => (
+                    <line key={`bld-${ld}`} x1={cx - 11} y1={yBass(ld)} x2={cx + 11} y2={yBass(ld)} stroke="rgba(47,46,43,0.45)" strokeWidth={1.1} />
+                  ))}
+                  {bPos.sharp && (
+                    <text x={cx - 15} y={yBass(bPos.diatonic) + 4} fontSize={13} fontWeight={700} fill="#2f9e6e">♯</text>
+                  )}
+                  <ellipse
+                    cx={cx}
+                    cy={yBass(bPos.diatonic)}
+                    rx={6.2}
+                    ry={4.4}
+                    transform={`rotate(-18 ${cx} ${yBass(bPos.diatonic)})`}
+                    fill="#2f9e6e"
+                  />
+                  <line
+                    x1={bPos.diatonic < -6 ? cx + 5.8 : cx - 5.8}
+                    y1={yBass(bPos.diatonic)}
+                    x2={bPos.diatonic < -6 ? cx + 5.8 : cx - 5.8}
+                    y2={bPos.diatonic < -6 ? yBass(bPos.diatonic) - 24 : yBass(bPos.diatonic) + 24}
+                    stroke="#2f9e6e"
+                    strokeWidth={1.5}
+                  />
+                  {bKey && (
+                    <text x={cx} y={svgH - 6} textAnchor="middle" fontSize={9.5} fontWeight={700} fill="#2f9e6e">
+                      {bKey.solfege.replace(/\d/, '')} ({bKey.note})
+                    </text>
+                  )}
+                </>
+              )}
+            </g>
+          );
+        })}
+      </svg>
+    </div>
+  );
+};

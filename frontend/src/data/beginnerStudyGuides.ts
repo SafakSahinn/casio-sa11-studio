@@ -1724,8 +1724,8 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
         body: 'İnsan elinde başparmak, işaret ve orta parmak doğal olarak güçlüdür; yüzük (4.) ve serçe (5.) parmak ise daha tembeldir. Kütüphanemizdeki Hanon Etüt #1 (Do–Mi–Fa–Sol–La–Sol–Fa–Mi → Re–Fa–Sol–La–Si...) 5 parmağın tamamını eşit çevikliğe ve ritmik dengeye kavuşturur.',
       },
       {
-        heading: '3. Tebrikler — Ömür Boyu 20 Dakikalık Günlük Planın!',
-        body: '36 adımlı tüm konservatuvar temelini tamamladın! Bundan sonra günde sadece 20 dakika ayırman yeter: 5 dk Hanon/Gam ısınması + 10 dk Klavye Eğitimi’ndeki 20 eser veya Beyer Op. 101 etütleri + 5 dk Music Maker veya serbest doğaçlama!',
+        heading: '3. 20 Dakikalık Günlük Teknik Rutinin!',
+        body: 'Artık temel tekniğin hazır! Günde sadece 20 dakika ayırarak hızla gelişebilirsin: 5 dk Hanon/Gam ısınması + 10 dk Beyer Op. 101 veya Klavye Eğitimi’ndeki 20 eser + 5 dk son aşamadaki (Aşama 8) büyük formlar, caz armonisi ve kendi besten!',
       },
     ],
     lightMathNote:
@@ -1733,14 +1733,14 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
     howToStudy: [
       'Önce sağ elinle Do4–Re4–Mi4 (1–2–3) çal, Mi’deyken başparmağını alttan Fa4’e geçirip Do5’e kadar (1–2–3–4–5) pürüzsüz çık.',
       'Aşağıdaki Hanon Etüt #1 desenini metronom 60 BPM’de tüm notalar kristal gibi eşit ses verecek şekilde yavaşça çal.',
-      'Artık kütüphanedeki 4 kitabın tamamı (Andre Mount, Thomas Fiore, Beyer Op. 101, Hanon Part I) senin için 100% anlaşılır birer başucu kaynağı!',
+      'Hazır olduğunda son aşama olan Aşama 8’de büyük formlar, caz armonisi, kontrpuan, Türk müziği makam köprüsü ve kendi bitirme bestene geç!',
     ],
     commonMistake:
       'Hanon etüdünü ilk günden çok hızlı çalmaya çalışıp bileği kasmak. Hız hedef değil sonuçtur; omuz ve bilek tamamen gevşekken yavaş ve eşit çalmak parmakları hızla geliştirir.',
     sa11Tip:
-      '36 adımın tamamını bitirdin! Şimdi "Klavye Eğitimi → Günlük Çalışma" sayacını açıp her gün 15–20 dk pratikle gerçek Casio SA-11’inde ustalaşmaya devam edebilirsin.',
+      'Parmakların artık özgür! Aşama 8’de (Adım 37–42) öğreneceğin son 6 ileri konuyla tüm konservatuvar müfredatını tamamlayıp kendi parçanı besteleyeceksin.',
     recommendedBookId: 'hanon-virtuoso',
-    bookChapterHint: 'Part I · Exercise No. 1–20 (Parmak Çevikliği & Eşitlik, s. 1–21)',
+    bookChapterHint: 'Part I · Exercise No. 1–20 (Parmak Çevikliği & Eşitlik, s. 2–21)',
     conceptCheck: [
       {
         q: 'Sağ elde 1 oktav Do Majör gamını çıkarken başparmak (1) hangi parmaktan hemen sonra ALTTAN geçerek Fa tuşuna basar?',
@@ -1757,6 +1757,303 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
         ],
         correctIdx: 1,
         explanation: 'Hanon Part I etütleri tüm parmakları eşit hız, güç ve ritmik dengeye getirmek için tasarlanmıştır.',
+      },
+    ],
+  },
+
+  // === AŞAMA 8: MÜZİK FORMLARI, CAZ/POP ARMONİ, KONTRPUAN & MAKAM KÖPRÜSÜ ===
+  'read-29-musical-forms': {
+    analogy:
+      'Bir romanın giriş–gelişme–sonuç bölümleri ya da bir binanın kat planı neyse, müzikte "Form" da odur! Dinleyici tanıdık temayı (A) duyunca güvende hisseder, yeni bölümü (B, C) duyunca heyecanlanır, tekrar A’ya dönünce "evet, bütün hikâye tamamlandı!" der.',
+    lessonSections: [
+      {
+        heading: '1. İkili (A–B) ve Üçlü (A–B–A) Formlar',
+        body: 'En sade büyük yapı İkili Formdur (A–B): A bölümü seni evden çıkarıp merak uyandırır, B bölümü hikâyeyi kapatır. Üçlü Formda (A–B–A) ise ortada bambaşka ruh halinde bir B bölümü gelir ve sonunda tanıdık A teması geri dönerek güzel bir çerçeve çizer.',
+      },
+      {
+        heading: '2. Rondo (A–B–A–C–A): Sevilen Nakarat Hep Geri Döner!',
+        body: 'Beethoven’ın ünlü "Für Elise" eserini düşün: o akılda kalan ana tema (A) önce aydınlık bir B bölümüne gider, sonra tekrar A döner, sonra dramatik bir C bölümüne girer ve yine A ile biter! İşte bu A–B–A–C–A yapısına Rondo denir.',
+      },
+      {
+        heading: '3. Sonat-Allegro: Klasik Müziğin 3 Perdelik Filmi',
+        body: 'Mozart ve Beethoven senfonilerinin 1. bölümleri genelde Sonat Formundadır:\n• Sergi: İki zıt karakter (1. Tema ve 2. Tema) sahneye çıkar.\n• Gelişme: İki tema farklı tonlarda çatışır, maceraya atılır.\n• Yeniden Sergi: İki tema da artık ana tonda barışarak eseri kapatır!',
+      },
+    ],
+    lightMathNote:
+      'Müzik formları, bilgi teorisindeki sıkıştırma/tekrar (redundancy) ile yenilik (entropy) dengesinin doğrudan bir örneğidir: %100 tekrar sıkıcıdır, %100 rastgelelik anlaşılmazdır.',
+    howToStudy: [
+      'Aşağıdaki Rondo (A–B–A–C–A) melodisinde A motifinin (Do–Mi–Sol) B ve C bölümleri arasında nasıl geri döndüğünü kulağınla takip et.',
+      'Sevdiğin bir pop veya klasik şarkıyı açıp kâğıda bölümlerini A, B, C harfleriyle çıkarmayı dene.',
+      'Kütüphanedeki Andre Mount kitabının Form bölümüne (s. 590+) göz atıp gerçek partisyon örneklerini incele.',
+    ],
+    commonMistake:
+      'Bir şarkıda harflerin (A, B, C) sadece nota adları olduğunu sanmak! Form analizinde büyük harfler tüm bir bölümü (ör. Kıta = A, Nakarat = B) temsil eder.',
+    sa11Tip:
+      'Klavye Eğitimi sekmesindeki "Für Elise" şarkısını açtığında onun A–B–A–C–A Rondo formunun ilk bölümünü çaldığını artık hemen fark edeceksin!',
+    recommendedBookId: 'mount-fundamentals',
+    bookChapterHint: 'Part VI · Binary, Ternary, Rondo & Sonata Form (s. 590)',
+    conceptCheck: [
+      {
+        q: 'Beethoven’ın "Für Elise" eserinde olduğu gibi ana temanın farklı bölümler arasında tekrar geri döndüğü (A–B–A–C–A) form hangisidir?',
+        options: ['Binary (İkili) Form', 'Rondo Formu', 'Sadece tek ölçülük tekrar'],
+        correctIdx: 1,
+        explanation: 'Rondo formu (A–B–A–C–A), ana nakaratın (A) kontrast bölümler (B, C) arasında yeniden dönmesiyle kurulur.',
+      },
+      {
+        q: 'Sonat-Allegro formunun 3 ana perdesi sırasıyla hangileridir?',
+        options: [
+          'Sergi (Exposition) → Gelişme (Development) → Yeniden Sergi (Recapitulation)',
+          'Sadece Giriş → Çıkış',
+          'Yalnızca 3 kez aynı notayı çalmak',
+        ],
+        correctIdx: 0,
+        explanation: 'Sonat-Allegro: Sergi (temaların tanıtımı) → Gelişme (çatışma/modülasyon) → Yeniden Sergi (ana tonda çözülüm).',
+      },
+    ],
+  },
+
+  'read-30-jazz-pop-ii-v-i': {
+    analogy:
+      'Klasik üçlü akorlar (C, F, G) güneşli sade bir gün ışığı gibiyse, caz ve pop uzantıları (Dm7, Cmaj7, Cadd9, D♭7) akşam gün batımındaki sıcak turuncu-mor renk paletidir! Aynı 4 parmakla ses bir anda sinematik ve lo-fi hale gelir.',
+    lessonSections: [
+      {
+        heading: '1. Cazın En Ünlü 3’lüsü: Dm7 → G7 → Cmaj7 (ii7–V7–Imaj7)',
+        body: 'Neredeyse bütün caz standartlarının ve lo-fi beat’lerin omurgası bu 3 akordur! Dm7 sıcak bir hazırlık yapar, G7 gerilimi yükseltir, Cmaj7 ise klasik C’den çok daha yumuşak ve rüya gibi bir huzurla kapanır.',
+      },
+      {
+        heading: '2. Cadd9 ve C6 ile Anında Modern Pop/Caz Rengi',
+        body: 'Do Majör (Do–Mi–Sol) basarken araya 2. nota olan Re’yi sıkıştırırsan (Do–Re–Mi–Sol) modern pop baladların o parlak "Cadd9" rengini alırsın. Sol’ün yanına La eklersen (Do–Mi–Sol–La) eski filmlerden tanıdığın sıcacık "C6" caz kapanışı çıkar!',
+      },
+      {
+        heading: '3. Sihirli Kısa Yol: Triton İkamesi (G7 yerine D♭7!)',
+        body: 'Dm7’den Cmaj7’ye giderken ortadaki G7 yerine, C’nin sadece yarım ses üstündeki D♭7 (Do♯–Fa–Sol♯–Si) akorunu bas! Bas notası Re → Re♭ → Do diye ipek gibi yarımşar ses kayar ve kulağa anında profesyonel caz piyanisti tınısı verir.',
+      },
+    ],
+    lightMathNote:
+      'G7’nin tritonu {B, F} = {11, 5} ile D♭7’nin tritonu {F, C♭/B} = {5, 11} mod 12’de özdeştir (6 yarım ses = 12/2 simetrisi). Bu yüzden triton ikamesi gerilimi korurken bası kromatikleştirir!',
+    howToStudy: [
+      'Önce Akor Modu’nda Dm7 → G7 → Cmaj7 yürüyüşünü yavaşça çalıp 7’li akorların yumuşak akışını dinle.',
+      'Sonra aynı geçişi G7 yerine D♭7 (Triton İkamesi) ile dene ve kromatik bas kaymasını (Re→Re♭→Do) hisset.',
+      'Meraklısına panelini açıp Ses Yönlendirmesi (Voice Leading) çizgesinde Dm7 → G7 → Cmaj7 seslerinin nasıl 1’er adım kaydığını gör!',
+    ],
+    commonMistake:
+      '4-sesli caz akorlarını basarken tüm parmakları sertçe vurmak. Caz ve lo-fi akorları ne kadar yumuşak ve dengeli basılırsa o kadar profesyonel duyulur.',
+    sa11Tip:
+      'SA-11’de 01 (Elec Piano), 04 (Jazz Organ) veya 80 (Vibraphone) tonunu seçip Dm7 → D♭7 → Cmaj7 çal — anında gerçek bir gece caz kulübü atmosferi oluşur!',
+    recommendedBookId: 'mount-fundamentals',
+    bookChapterHint: 'Ch. 18 & 25 · Seventh Chords, Extensions & Substitutions (s. 210)',
+    conceptCheck: [
+      {
+        q: 'Do Majör tonunda caz ve lo-fi müziğin en ünlü 3 akorlu "ii7 – V7 – Imaj7" yürüyüşü hangisidir?',
+        options: ['C → F → G', 'Dm7 → G7 → Cmaj7', 'Am → Em → Dm'],
+        correctIdx: 1,
+        explanation: 'Do Majör’de ii7 = Dm7, V7 = G7 ve Imaj7 = Cmaj7 şeklindedir.',
+      },
+      {
+        q: 'Do Majör’de G7 yerine kullanılıp kromatik bas (Re → Re♭ → Do) sağlayan "Triton İkamesi" akoru hangisidir?',
+        options: ['D♭7 (Do♯–Fa–Sol♯–Si)', 'Fmaj7', 'Am7'],
+        correctIdx: 0,
+        explanation: 'D♭7 akoru G7 ile aynı triton çekirdeğini (Fa ve Si) paylaştığı için G7 yerine geçebilir.',
+      },
+    ],
+  },
+
+  'read-31-counterpoint-species': {
+    analogy:
+      'Akor eşliği bir solistin arkasında duran fon perdesi gibidir; Kontrpuan ise iki zeki insanın birbirini kesmeden, biri sorarken diğerinin cevap verdiği harika bir sohbetidir! Biri yukarı çıkarken diğeri aşağı inince iki ses de kristal gibi ayrı duyulur.',
+    lessonSections: [
+      {
+        heading: '1. Kontrpuan Nedir? (Melodi × Melodi)',
+        body: 'Bugüne kadar hep "sağ elde melodi + sol elde akor" düşündük. Bach ve Rönesans ustaları ise iki ayrı melodiyi aynı anda örerek hem yatayda (her melodi tek başına güzel) hem dikeyde (çarpıştıkları anlar uyumlu) kusursuz bir doku kurar.',
+      },
+      {
+        heading: '2. En Güçlü Silah: Ters Hareket (Contrary Motion)',
+        body: 'İki ses aynı yöne giderse kulak onları tek bir kalabalık ses gibi algılamaya başlar. Ama üstteki melodi yukarı tırmanırken alttaki bas aşağı inerse (Ters Hareket), insan beyni iki melodiyi anında iki ayrı karakter olarak net biçimde takip eder!',
+      },
+      {
+        heading: '3. Paralel 5’li ve 8’li Neden Yasaktır?',
+        body: '3’lüler ve 6’lılar yan yana çok sıcak yürür. Ama Tam Beşli (3:2) ve Oktav (2:1) akustik olarak o kadar güçlü birleşir ki, arka arkaya paralel yürüdüklerinde iki melodi birbirine yapışır ve kontrpuanın büyüsü bozulur.',
+      },
+    ],
+    lightMathNote:
+      'Akustik füzyon: Oktav (2:1) ve Tam Beşli’nin (3:2) harmonikleri büyük ölçüde çakışır; iki ses aynı yönde (Δf₁ = Δf₂) hareket ettiğinde işitsel sahne ayrıştırması (Bregman’s Auditory Scene Analysis) onları tek kaynak olarak birleştirir.',
+    howToStudy: [
+      'Aşağıdaki Çift Portede (Grand Staff) üst sesin ve alt sesin birbirine zıt yönlerde nasıl dans ettiğini incele ve notalara tıklayıp dinle.',
+      'Önce üst sesi (sağ el) porte üzerinde tamamla, sonra alt sesi (sol el: Fa3–Sol3–La3...) ayrı ayrı çal.',
+      'Son ölçümdeki "Sol3 + Mi4 (6’lı) → Fa3 + Fa4 (Oktav)" ters yönlü kapanışı (Clausula Vera) iki elinle yavaşça dene!',
+    ],
+    commonMistake:
+      'İki elin de sürekli aynı yöne aynı aralıkla gitmesi. Bir el yükselirken diğerini sabit tutmak veya ters yöne indirmek müziği anında zenginleştirir.',
+    sa11Tip:
+      'SA-11’de 03 (Harpsichord / Klavsen) veya 06 (Pipe Organ) tonunu seçip bu Çift Porte örneğini çaldığında doğrudan Johann Sebastian Bach dönemine ışınlanırsın!',
+    recommendedBookId: 'mount-fundamentals',
+    bookChapterHint: 'Species Counterpoint & Voice Independence (s. 240)',
+    conceptCheck: [
+      {
+        q: 'Kontrpuanda iki melodiyi kulağa en bağımsız ve net şekilde duyuran hareket türü hangisidir?',
+        options: [
+          'Ters Hareket (biri çıkarken diğerinin inmesi)',
+          'İkisinin de sürekli aynı notayı basması',
+          'Paralel Oktavlarla yürümek',
+        ],
+        correctIdx: 0,
+        explanation: 'Ters hareket (Contrary Motion) iki sesin birbirinden ayrışmasını maksimize eder.',
+      },
+      {
+        q: 'Klasik kontrpuan kurallarında arka arkaya paralel yürütülmesi yasaklanan iki aralık hangisidir?',
+        options: ['3’lüler ve 6’lılar', 'Tam 5’liler ve Oktavlar (8’liler)', '2’liler ve 7’liler'],
+        correctIdx: 1,
+        explanation: 'Paralel 5’li ve paralel 8’liler akustik olarak aşırı kaynaşıp iki sesin bağımsızlığını yok ettiği için yasaktır.',
+      },
+    ],
+  },
+
+  'read-32-chromatic-harmony': {
+    analogy:
+      'Diyatonik akorlar (sadece beyaz tuşlar) gündelik sakin bir sohbet gibidir; Kromatik akorlar (C♯°7, Neapolitan D♭/F) ise filmin en kritik sahnesinde müzik bir anda devleşip tüyleri diken diken ettiğinde devreye giren sinematik baharattır!',
+    lessonSections: [
+      {
+        heading: '1. İpek Gibi Köprü: Eksik Yedili Geçiş Akoru (C♯°7)',
+        body: 'Do Majör’den Re Minör’e (Dm) geçerken direkt atlamak yerine tam araya Do♯–Mi–Sol–Si♭ (C♯°7) koy! En alttaki nota Do → Do♯ → Re diye yarımşar ses tırmanır ve dinleyiciyi tatlı bir gerilimle Dm’ye taşır.',
+      },
+      {
+        heading: '2. Film Müziklerinin Gizli Silahı: Neapolitan Altılısı (D♭/F)',
+        body: 'Do Majör içindeyken bir anda Fa – La♭ – Re♭ (D♭/F) akoruna bastığında oda bir anda derin, epik ve dramatik bir havaya bürünür! Beethoven "Ay Işığı Sonatı"nda ve modern film bestecileri zirve anlarında bu rengi bayılarak kullanır.',
+      },
+      {
+        heading: '3. Kromatik Akorların Altın Kuralı: Çıkış Yolu Şarttır!',
+        body: 'Kromatik bir akor ne kadar dışarıdan gelirse gelsin, ardından mutlaka tanıdık bir akora (ör. C♯°7 → Dm, D♭/F → G → C) pürüzsüzce çözülür. İşte o "sürpriz gerilim + huzurlu dönüş" kulağı büyüler.',
+      },
+    ],
+    lightMathNote:
+      'Tam Eksik 7’li akor [0, 3, 6, 9], ℤ₁₂ çemberini 4 eşit parçaya bölen tam bir karedir (T₃ simetrisi). Bu yüzden tüm 12 tonda aslında yalnızca 3 farklı eksik yedili kümesi vardır ve her biri 4 farklı tona çözülüp sürpriz modülasyon yapabilir!',
+    howToStudy: [
+      'Akor Modu’nda önce C → C♯°7 → Dm geçişini çalıp Do → Do♯ → Re bas tırmanışını duy.',
+      'Ardından Dm → D♭/F (Neapolitan) → G → C dizisini yavaşça çalıp sinematik dramı hisset.',
+      'Meraklısına panelini açıp Ses Yönlendirmesi çizgesinde yarım seslik akıcı geçişleri incele.',
+    ],
+    commonMistake:
+      'Kromatik akorları rastgele ve her ölçüde kullanmak. Bu akorlar bir cümlenin doruk noktasında kullanıldığında en güçlü duygusal etkiyi verir.',
+    sa11Tip:
+      'SA-11’de 30 (Strings) veya 31 (Warm Strings) tonunu seçip C → C♯°7 → Dm → D♭/F → G → C çal — doğrudan sinema orkestrası gibi duyulur!',
+    recommendedBookId: 'mount-fundamentals',
+    bookChapterHint: 'Part V · Diminished 7th, Neapolitan 6th & Chromatic Harmony (s. 480)',
+    conceptCheck: [
+      {
+        q: 'Do Majör tonunda Neapolitan Altılısı (N6 = ♭II6) hangi notalardan oluşur?',
+        options: ['Fa – La♭ – Re♭ (D♭/F)', 'Do – Mi – Sol (C)', 'Sol – Si – Re (G)'],
+        correctIdx: 0,
+        explanation: 'Neapolitan 6’lısı pesleştirilmiş 2. derece (D♭) üzerine kurulan 1. çevrim majör akordur: Fa–La♭–Re♭.',
+      },
+      {
+        q: 'C ile Dm arasına yerleştirilen C♯°7 (Do♯–Mi–Sol–Si♭) akorunun temel görevi nedir?',
+        options: [
+          'Şarkıyı hemen bitirmek',
+          'Do → Do♯ → Re kromatik yürüyüşüyle Dm akoruna güçlü gerilimli bir geçiş köprüsü kurmak',
+          'Sadece ritmi hızlandırmak',
+        ],
+        correctIdx: 1,
+        explanation: 'C♯°7, Dm’nin ikincil eksik yedilisi (vii°7/ii) olarak kromatik çekim yaratıp Dm’ye çözülür.',
+      },
+    ],
+  },
+
+  'read-33-turkish-makam-bridge': {
+    analogy:
+      'Batı piyanosu bir merdivende yalnızca 12 sabit basamağa basabilir; ud, ney ve kemençe gibi Türk müziği çalgıları ise o basamakların arasındaki ince "koma" aralıklarına da basabilen kaygan bir rampa gibidir. Yine de Hicaz, Kürdi ve Nihavend’in ana ruhunu SA-11’de hemen tanıyıp çalabilirsin!',
+    lessonSections: [
+      {
+        heading: '1. Koma vs. 12-TET: Mühendislik Gözüyle Net Fark',
+        body: 'Batı klavyelerinde 1 oktav 12 eşit yarım sese (her yarım ses = 100 cent) bölünür. Klasik Türk müziği kuramında ise 1 oktav 53 "koma"ya (1 koma ≈ 22.6 cent) bölünür. Bu yüzden piyanoda veya Casio SA-11’de komalı mikrotonlar birebir basılamaz, ancak makamların en yakın 12-TET melodik iskeletleri çalınabilir.',
+      },
+      {
+        heading: '2. Anadolu’nun İmzası: Re Hicaz Dizisi!',
+        body: 'Klavyede şu 4 tuşa sırayla bas: Re4 – Mi♭4 (siyah) – Fa♯4 (siyah) – Sol4! Mi♭’den Fa♯’e yapılan o 3 yarım seslik geniş atlama (Artık İkili), saniyeler içinde o tanıdık ve dokunaklı Hicaz rengini ortaya çıkarır. Devamı: La4 – Si♭4 – Do5 – Re5!',
+      },
+      {
+        heading: '3. Kürdi, Nihavend ve "Seyir" Kavramı',
+        body: 'Re Kürdi (Re–Mi♭–Fa–Sol–La–Si♭–Do–Re) Batı’daki Phrygian moduyla aynı tuşları kullanır; Nihavend ise minör gama çok yakındır. Unutma: Makam sadece bir dizi değil, "seyir"dir (hangi perdeden başlayıp nerede dinlenip karar sesine ineceğinin yol haritası).',
+      },
+    ],
+    lightMathNote:
+      '53-TET (Holdrian Koma), 3/2 (Tam Beşli) doğal oranını 2^(31/53) ≈ 1.49994 ile 0.07 cent hatayla yakalar (12-TET’te hata 1.96 cent’tir). Bu yüzden 53’lü bölme matematiksel olarak olağanüstü isabetli bir akort sistemidir!',
+    howToStudy: [
+      'Aşağıdaki Re Hicaz dizisini yavaşça çıkıp inerken özellikle Mi♭4 → Fa♯4 (siyah tuştan siyah tuşa!) sıçramasını kulağına yerleştir.',
+      'Sol4 (Neva) etrafında küçük doğaçlamalar yapıp sonunda mutlaka Re4 (karar) tuşuna inerek gerçek makam seyri hisset.',
+      'Aynı Re4 kararından sadece Fa♯ yerine beyaz Fa4 basarak Re Hicaz ↔ Re Kürdi renk farkını anında kıyasla!',
+    ],
+    commonMistake:
+      'Batı klavyesinde çalınan Hicaz dizisinin ud/ney ile %100 aynı frekansta olduğunu sanmak. Klavye harika bir 12-TET yaklaşıklığı verir; koma nüansları perdesiz çalgılara özgüdür.',
+    sa11Tip:
+      'SA-11’de 45 (Sitar), 19 (Clarinet) veya 23 (Flute) tonunu seçip Re Hicaz çal — Anadolu ve Doğu melodilerinin karakteri anında canlanır!',
+    recommendedBookId: 'fiore-math-music',
+    bookChapterHint: 'Temperament, Ratios & Pitch Systems (s. 4–12)',
+    conceptCheck: [
+      {
+        q: 'Re Hicaz dizisine karakteristik Anadolu/Doğu rengini veren 3 yarım seslik (Artık İkili) aralık hangi iki nota arasındadır?',
+        options: ['Re – Mi', 'Mi♭ – Fa♯', 'Sol – La'],
+        correctIdx: 1,
+        explanation: 'Re–Mi♭–Fa♯–Sol dörtlüsündeki Mi♭→Fa♯ (3 yarım ses) sıçraması Hicaz’ın imzasıdır.',
+      },
+      {
+        q: 'Klasik Türk müziği kuramında 1 oktav yaklaşık kaç "koma"ya bölünür?',
+        options: ['12 koma', '53 koma (1 koma ≈ 22.6 cent)', '7 koma'],
+        correctIdx: 1,
+        explanation: 'Arel-Ezgi-Uzdilek / 53-TET sisteminde 1 oktav 53 komaya bölünür; Batı klavyesi ise 12 eşit yarım ses (12-TET) kullanır.',
+      },
+    ],
+  },
+
+  'read-34-capstone-composition': {
+    analogy:
+      '42 adım boyunca alfabeyi, kelimeleri, dil bilgisini ve şiir sanatını öğrendin — şimdi kalemi eline alıp kendi ilk kısa hikâyeni yazma zamanı! 8 ölçülük kendi parçan, artık sadece dinleyici değil üretici bir müzisyen olduğunun belgesidir.',
+    lessonSections: [
+      {
+        heading: '1. 8 Ölçülük Parçanın İskeleti (Soru + Cevap)',
+        body: 'Harika bir ilk beste için karmaşık kurallara gerek yok: 4 ölçü "Soru" (C → Am üzerinde merak uyandıran yükselen melodi) + 4 ölçü "Cevap" (Dm7 → G7 ile doruğa çıkıp Cmaj7’de huzurla eve dönen melodi).',
+      },
+      {
+        heading: '2. Melodiyi Akorlara Giydirme Kuralı',
+        body: 'Her akorun güçlü 1. vuruşunda o akorun kendi notalarından birini bas (ör. C üstünde Do, Mi veya Sol), arada ise yan tuşlardan geçit notalarıyla akıcı köprüler kur. Birkaç tekrar motifi eklersen şarkın anında akılda kalıcı olur!',
+      },
+      {
+        heading: '3. Parçanı Hayata Geçir: Music Maker + Kayıt Stüdyosu!',
+        body: 'Bu final akorlarını ve kendi melodini oturtunca sol menüden:\n• "Music Maker"a geçip 16-adımlı davul + melodi olarak kaydedebilir,\n• "Kayıt Stüdyosu"nda Casio SA-11’inden canlı kaydedip sıfır-fazlı stüdyo filtresiyle tertemiz WAV dosyası olarak bilgisayarına indirebilirsin!',
+      },
+    ],
+    lightMathNote:
+      '42 adımın tamamında kat ettiğin sistem: Fiziksel akustik (Fourier & harmonikler) → 12-TET & ℤ₁₂ cebiri → Porte & ritim zamanlaması → Fonksiyonel & kromatik armoni → Çift el motor tekniği → Özgün sinyal/beste üretimi!',
+    howToStudy: [
+      'Önce aşağıdaki Akor Modu’nda final yürüyüşünü (C → Am → Dm7 → G7 → Cmaj7) akıcı ve duygulu biçimde tamamla.',
+      'Sonra Arpej moduna geçip final melodisini çal; ardından aynı akorlar üzerinde kendi 8 ölçülük özgün melodini doğaçla.',
+      'En sonunda sol menüden "Music Maker" veya "Kayıt Stüdyosu"na geçip kendi ilk parçanı WAV olarak dışa aktar!',
+    ],
+    commonMistake:
+      'İlk bestenin hemen Mozart senfonisi kadar karmaşık olmasını beklemek. Tarihin en unutulmaz melodilerinin çoğu sadece 4–5 nota ve sade bir 4 akorluk yürüyüş üzerine kuruludur!',
+    sa11Tip:
+      '42/42 Tamamlandı! Artık "Klavye Eğitimi"ndeki 20 eser, "Kütüphane"deki 4 eksiksiz kitap, "Music Maker" ve "Kayıt Stüdyosu" ile müzik yolculuğun tamamen senin elinde!',
+    recommendedBookId: 'mount-fundamentals',
+    bookChapterHint: 'Tüm 4 Kitap Özeti · Kendi Besteni Kur (s. 1–820)',
+    conceptCheck: [
+      {
+        q: '8 ölçülük dengeli bir ilk bestede (Period formu) 1–4. ölçüler ile 5–8. ölçüler nasıl bir ilişki kurar?',
+        options: [
+          '1–4. ölçüler "Soru" (merak/yarım kapanış), 5–8. ölçüler "Cevap" (tam kadansla eve dönüş)',
+          'İki yarının birbiriyle hiçbir ilgisi olmamalıdır',
+          'Sadece tek bir notayı 8 ölçü boyunca basmak gerekir',
+        ],
+        correctIdx: 0,
+        explanation: 'Soru (Antecedent) + Cevap (Consequent) cümle dengesi dinleyiciye hem merak hem tatmin verir.',
+      },
+      {
+        q: 'Kendi melodini bir akor yürüyüşünün üzerine yazarken en güvenilir ve uyumlu başlangıç kuralı nedir?',
+        options: [
+          'Her zaman akorda olmayan siyah tuşları seçmek',
+          'Güçlü vuruşlarda o anki akorun kendi seslerine (chord tones) oturup araları komşu geçit notalarıyla bağlamak',
+          'Akorları tamamen görmezden gelmek',
+        ],
+        correctIdx: 1,
+        explanation: 'Güçlü vuruşlarda akor seslerine oturmak armoniyle uyumu garantiler; aradaki geçit notaları melodiyi akıcılaştırır.',
       },
     ],
   },

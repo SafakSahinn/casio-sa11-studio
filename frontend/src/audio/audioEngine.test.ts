@@ -389,7 +389,7 @@ export const AUDIO_ENGINE_TEST_CASES: UnitTestCase[] = [
     },
   },
   {
-    name: 'SA-11 data, 36-step curriculum, study guides, lessons, and songs are 100% consistent and in range F3–C6',
+    name: 'SA-11 data, 42-step curriculum, rhythm/grand-staff data, study guides, lessons, and songs are 100% consistent and in range F3–C6',
     run: () => {
       assert(SA11_KEYS.length === 32 && SA11_KEYS[0].midi === 53 && SA11_KEYS[31].midi === 84, 'SA11_KEYS must span 53..84');
       assert(SA11_TONES.length === 100, 'SA11_TONES must contain 100 tones');
@@ -398,7 +398,9 @@ export const AUDIO_ENGINE_TEST_CASES: UnitTestCase[] = [
       const bookIds = new Set(ACADEMIC_BOOKS.map((b) => b.id));
       const keyByMidi = new Map(SA11_KEYS.map((k) => [k.midi, k]));
 
-      assert(ACADEMIC_CURRICULUM.length === 36, `Curriculum must have 36 steps, got ${ACADEMIC_CURRICULUM.length}`);
+      assert(ACADEMIC_CURRICULUM.length === 42, `Curriculum must have 42 steps, got ${ACADEMIC_CURRICULUM.length}`);
+      const phaseSet = new Set(ACADEMIC_CURRICULUM.map((s) => s.phase));
+      assert(phaseSet.size === 8, `Curriculum must have 8 phases, got ${phaseSet.size}`);
       const stepIds = new Set<string>();
       ACADEMIC_CURRICULUM.forEach((step, idx) => {
         assert(step.stepNo === idx + 1, `Step ${step.id} stepNo mismatch`);
@@ -409,6 +411,17 @@ export const AUDIO_ENGINE_TEST_CASES: UnitTestCase[] = [
         }
         if (step.durations) {
           assert(step.durations.length === step.midis.length, `durations length mismatch in ${step.id}`);
+        }
+        if (step.rhythmPattern) {
+          assert(step.rhythmPattern.beatOffsets.length === step.rhythmPattern.labels.length, `rhythmPattern labels mismatch in ${step.id}`);
+          assert(step.rhythmPattern.bpm >= 40 && step.rhythmPattern.bpm <= 180, `Invalid rhythmPattern bpm in ${step.id}`);
+          assert(step.rhythmPattern.totalBeats >= 2, `Invalid rhythmPattern totalBeats in ${step.id}`);
+        }
+        if (step.grandStaffDemo) {
+          assert(step.grandStaffDemo.trebleMidis.length === step.grandStaffDemo.bassMidis.length, `grandStaffDemo lengths mismatch in ${step.id}`);
+          for (const m of [...step.grandStaffDemo.trebleMidis, ...step.grandStaffDemo.bassMidis]) {
+            assert(m >= 53 && m <= 84, `Out-of-range grandStaffDemo MIDI ${m} in ${step.id}`);
+          }
         }
         for (const vc of step.visualCards ?? []) {
           if (vc.midi !== undefined) {
