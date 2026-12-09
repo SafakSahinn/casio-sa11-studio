@@ -377,15 +377,16 @@ export function detectPitchYIN(
     return { freq: null, confidence: 0 };
   }
 
-  // Parabolic interpolation for sub-sample accuracy
+  // Parabolic interpolation for sub-sample accuracy (strictly convex minimum + clamped to ±0.5 sample)
   let betterTau = tauEstimate;
   if (tauEstimate > minTau && tauEstimate < maxTau) {
     const s0 = yin[tauEstimate - 1];
     const s1 = yin[tauEstimate];
     const s2 = yin[tauEstimate + 1];
     const denom = 2 * (2 * s1 - s2 - s0);
-    if (Math.abs(denom) > 1e-9) {
-      betterTau = tauEstimate + (s2 - s0) / denom;
+    if (denom < -1e-9) {
+      const delta = Math.max(-0.5, Math.min(0.5, (s2 - s0) / denom));
+      betterTau = tauEstimate + delta;
     }
   }
 
@@ -446,10 +447,11 @@ export function measureDominantToneHz(
   }
 
   const maxScanHz = Math.min(4500, sampleRate * 0.42);
+  const coarseStep = Math.max(18, Math.min(45, Math.round((sampleRate / len) * 0.85)));
   const mags: number[] = [];
   let bestF = 0;
   let bestMag = 0;
-  for (let f = 220; f <= maxScanHz; f += 45) {
+  for (let f = 220; f <= maxScanHz; f += coarseStep) {
     const m = goertzelMag(xw, f, sampleRate);
     mags.push(m);
     if (m > bestMag) {
@@ -557,9 +559,10 @@ export function detectVolumeBeep(
     return { detected: false, freqHz: null, rmsDb, confidence: 0, matchedLearned: false };
   }
   const highMags: number[] = [];
+  const highStep = Math.max(20, Math.min(48, Math.round((sampleRate / len) * 0.85)));
   let bestHighF = 0;
   let bestHighMag = 0;
-  for (let f = highBandStart; f <= maxHighHz; f += 65) {
+  for (let f = highBandStart; f <= maxHighHz; f += highStep) {
     const m = goertzelMag(xw, f, sampleRate);
     highMags.push(m);
     if (m > bestHighMag) {
@@ -627,7 +630,8 @@ export function encodeWavPCM16(chunks: Float32Array[], sampleRate: number): Blob
   for (const chunk of chunks) {
     for (let i = 0; i < chunk.length; i++) {
       const s = Math.max(-1, Math.min(1, chunk[i]));
-      view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+      const q = Math.max(-32768, Math.min(32767, Math.round(s * 32767)));
+      view.setInt16(offset, q, true);
       offset += 2;
     }
   }

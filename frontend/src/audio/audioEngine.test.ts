@@ -9,7 +9,7 @@ import {
   estimateSa11VolumeLevel,
   measureDominantToneHz,
 } from './audioEngine';
-import { designActiveFilterLocal, processWavLocal } from './localDspFallback';
+import { designActiveFilterLocal, processWavLocal, sosFiltFilt } from './localDspFallback';
 import { SA11_KEYS, SA11_TONES, MUSIC_LESSONS, FAMOUS_SONGS, midiToFreq } from '../data/sa11Data';
 import { ACADEMIC_CURRICULUM, ACADEMIC_BOOKS } from '../data/academicCurriculum';
 import { BEGINNER_STUDY_GUIDES } from '../data/beginnerStudyGuides';
@@ -538,6 +538,69 @@ export const AUDIO_ENGINE_TEST_CASES: UnitTestCase[] = [
       }
       const learnedRes = detectVolumeBeep(learnedBuf, SAMPLE_RATE, -62, 920);
       assert(learnedRes.detected && learnedRes.matchedLearned, 'Learned beep frequency 920 Hz should be detected cleanly');
+    },
+  },
+  {
+    name: 'Active filter math: Chebyshev I equiripple passband, Bessel group delay, exact MFB RC sizing, and zero-ringing sosFiltFilt',
+    run: () => {
+      // 1) Chebyshev I (order 4, rp = 0.5 dB, fc = 2000 Hz) must stay equiripple in passband (NO +11 dB resonant spike!)
+      const cheb = designActiveFilterLocal({
+        approx: 'cheby1',
+        ftype: 'lowpass',
+        order: 4,
+        fc: 2000,
+        rp: 0.5,
+        fs: 48000,
+        topology: 'mfb',
+        c_base_nf: 10,
+      });
+      const passbandMags = cheb.bode.freqs
+        .map((f, i) => ({ f, db: cheb.bode.mag_db[i] }))
+        .filter((p) => p.f <= 1900);
+      const maxPassDb = Math.max(...passbandMags.map((p) => p.db));
+      const minPassDb = Math.min(...passbandMags.map((p) => p.db));
+      assert(maxPassDb <= 0.35 && minPassDb >= -0.85, `Chebyshev I passband ripple out of spec: [${minPassDb}, ${maxPassDb}] dB`);
+
+      // Stopband attenuation at 6 kHz (3x fc) must be strong (> 30 dB)
+      const stopIdx = cheb.bode.freqs.findIndex((f) => f >= 6000);
+      assert(stopIdx >= 0 && cheb.bode.mag_db[stopIdx] < -30, `Expected >30 dB stopband attenuation at 6 kHz, got ${cheb.bode.mag_db[stopIdx]} dB`);
+
+      // 2) Exact MFB RC component verification against analytical circuit equations
+      for (const st of cheb.stages) {
+        const r1 = st.components.R1_ohm;
+        const r2 = st.components.R2_ohm;
+        const r3 = st.components.R3_ohm;
+        const c1 = st.components.C1_nF * 1e-9;
+        const c2 = st.components.C2_nF * 1e-9;
+        assert(Math.abs(r1 - r2) < 0.2, `Unity-gain MFB must have R1 == R2 (${r1} vs ${r2})`);
+        const w0Actual = 1 / Math.sqrt(r2 * r3 * c1 * c2);
+        const f0Actual = w0Actual / (2 * Math.PI);
+        const qActual = 1 / (w0Actual * c2 * (r2 + 2 * r3));
+        assert(Math.abs(f0Actual - st.f0_hz) / st.f0_hz < 0.01, `MFB f0 mismatch: ${f0Actual} vs ${st.f0_hz}`);
+        assert(Math.abs(qActual - st.q) / st.q < 0.01, `MFB Q mismatch: ${qActual} vs ${st.q}`);
+      }
+
+      // 3) Bessel (order 4, fc = 2000 Hz) must have non-zero positive passband group delay
+      const bes = designActiveFilterLocal({
+        approx: 'bessel',
+        ftype: 'lowpass',
+        order: 4,
+        fc: 2000,
+        fs: 48000,
+      });
+      const passGd = bes.bode.freqs
+        .map((f, i) => ({ f, gd: bes.bode.group_delay_ms[i] }))
+        .filter((p) => p.f >= 100 && p.f <= 1200);
+      assert(passGd.length > 5 && passGd.every((p) => p.gd > 0.05 && p.gd < 2.0), 'Bessel passband group_delay_ms must be positive and physical');
+
+      // 4) Odd-reflection padded sosFiltFilt on a constant signal = 1.0 must have ZERO boundary ringing!
+      const dc = new Float64Array(1024).fill(1.0);
+      const filteredDc = sosFiltFilt(dc, bes.sos);
+      let maxErr = 0;
+      for (let i = 0; i < filteredDc.length; i++) {
+        maxErr = Math.max(maxErr, Math.abs(filteredDc[i] - 1.0));
+      }
+      assert(maxErr < 1e-4, `Zero-phase sosFiltFilt boundary ringing detected on constant DC: maxErr=${maxErr}`);
     },
   },
 ];

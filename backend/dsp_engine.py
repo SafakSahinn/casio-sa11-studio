@@ -148,14 +148,14 @@ def _synthesize_active_stages(
                     }
                 )
             else:
-                # Multiple Feedback (MFB) Unity-Gain LPF:
-                # Choose C2 = c_base, C1 = m * C2 where m >= 4*Q^2 * (1 + |H0|)
-                m = max(4.0 * q * q * 2.1, 4.0)
+                # Exact closed-form unity-gain (R1 = R2) Multiple Feedback (MFB) LPF synthesis:
+                # Choose C1 = m * C2 with m = 10 * Q^2 (> 8 * Q^2 required for real roots) => exact w0, Q, and |H0| = 1!
+                m = 10.0 * q * q
                 c2 = c_base
                 c1 = m * c2
-                # R1 = R2 = R3 approximation for unity gain:
-                # w0 = 1 / (R * sqrt(C1*C2)) -> R = 1 / (w0 * sqrt(C1*C2))
-                r_eq = 1.0 / (w0 * math.sqrt(c1 * c2))
+                root_term = math.sqrt(1.0 - (8.0 * q * q) / m)
+                r2 = (1.0 + root_term) / (2.0 * w0 * q * c2)
+                r3 = (1.0 - root_term) / (4.0 * w0 * q * c2)
                 stages.append(
                     {
                         "stage": len(stages) + 1,
@@ -165,9 +165,9 @@ def _synthesize_active_stages(
                         "q": round(q, 4),
                         "gain_k": 1.0,
                         "components": {
-                            "R1_ohm": round(r_eq, 1),
-                            "R2_ohm": round(r_eq, 1),
-                            "R3_ohm": round(r_eq, 1),
+                            "R1_ohm": round(r2, 1),
+                            "R2_ohm": round(r2, 1),
+                            "R3_ohm": round(r3, 1),
                             "C1_nF": round(c1 * 1e9, 2),
                             "C2_nF": round(c2 * 1e9, 2),
                         },
@@ -492,7 +492,7 @@ def process_wav_audio(
         wf_out.setnchannels(1)
         wf_out.setsampwidth(2)
         wf_out.setframerate(fs)
-        pcm16 = (y * 32767.0).astype(np.int16)
+        pcm16 = np.clip(np.rint(y * 32767.0), -32768, 32767).astype(np.int16)
         wf_out.writeframes(pcm16.tobytes())
 
     wav_b64 = base64.b64encode(out_buf.getvalue()).decode("ascii")

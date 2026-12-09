@@ -96,43 +96,75 @@ function sanitizeFinite(val: number | null | undefined, fallback: number, min: n
   return Math.max(min, Math.min(max, num));
 }
 
-// Normalized Q values per 2nd-order complex pole pair for classical approximations
-function getStageQs(approx: ApproximationType, order: number, rp: number): number[] {
+interface PrototypePoleStage {
+  q: number;
+  freqScale: number; // Ratio of stage pole radius w0_k to cutoff wc
+}
+
+interface PrototypeSpec {
+  pairs: PrototypePoleStage[];
+  realPoleScale: number | null; // For odd orders: ratio of real pole |p_real| to wc
+  dcGain: number;               // Even-order Chebyshev I passband normalization 1 / sqrt(1 + eps^2)
+}
+
+// Exact classical analog lowpass prototype pole radii & Q factors (normalized to cutoff wc = 1)
+function getPrototypeSpec(approx: ApproximationType, order: number, rp: number): PrototypeSpec {
   const nPairs = Math.floor(order / 2);
-  if (nPairs <= 0) return [];
-  const qs: number[] = [];
+  const hasReal = order % 2 === 1;
+
   if (approx === 'bessel') {
-    const besselQ: Record<number, number[]> = {
-      2: [0.5774],
-      3: [0.691],
-      4: [0.5219, 0.8055],
-      5: [0.5635, 0.9165],
-      6: [0.5103, 0.6112, 1.0233],
-      7: [0.5324, 0.6608, 1.1262],
-      8: [0.506, 0.5596, 0.7109, 1.2257],
+    // Exact Bessel-Thomson poles normalized so -3 dB magnitude occurs at wc = 1 rad/s
+    const besselTable: Record<number, { pairs: Array<[number, number]>; real?: number }> = {
+      1: { pairs: [], real: 1.0 },
+      2: { pairs: [[0.5774, 1.2720]] },
+      3: { pairs: [[0.6910, 1.4476]], real: 1.3227 },
+      4: { pairs: [[0.5219, 1.4302], [0.8055, 1.6034]] },
+      5: { pairs: [[0.5635, 1.5563], [0.9165, 1.7554]], real: 1.5023 },
+      6: { pairs: [[0.5103, 1.6040], [0.6112, 1.6892], [1.0233, 1.9047]] },
+      7: { pairs: [[0.5324, 1.7164], [0.6608, 1.8224], [1.1262, 2.0494]], real: 1.6844 },
+      8: { pairs: [[0.5060, 1.7785], [0.5596, 1.8321], [0.7109, 1.9532], [1.2257, 2.1887]] },
     };
-    return besselQ[order] ?? [0.5774];
+    const entry = besselTable[order] ?? besselTable[4];
+    return {
+      pairs: entry.pairs.map(([q, freqScale]) => ({ q, freqScale })),
+      realPoleScale: hasReal ? (entry.real ?? 1.0) : null,
+      dcGain: 1.0,
+    };
   }
+
   const safeRp = sanitizeFinite(rp, 0.5, 0.01, 10);
-  const eps = Math.sqrt(Math.max(0.01, Math.pow(10, safeRp / 10) - 1));
+  const eps = Math.sqrt(Math.max(1e-4, Math.pow(10, safeRp / 10) - 1));
   const mu = (1 / Math.max(1, order)) * Math.asinh(1 / eps);
+  const pairs: PrototypePoleStage[] = [];
+
   for (let k = 0; k < nPairs; k++) {
-    // True complex-conjugate pole angle for both even and odd orders
-    const theta = ((2 * k + 1 + (order % 2 === 1 ? 1 : 0)) * Math.PI) / (2 * order);
+    // True complex-conjugate pole angle from negative real axis for both even and odd orders
+    const theta = ((2 * k + 1 + (hasReal ? 1 : 0)) * Math.PI) / (2 * order);
     const cosT = Math.max(1e-4, Math.cos(theta));
     if (approx === 'butterworth') {
-      qs.push(1 / (2 * cosT));
+      pairs.push({ q: 1 / (2 * cosT), freqScale: 1.0 });
     } else if (approx === 'cheby1' || approx === 'ellip') {
       const sigma = Math.sinh(mu) * cosT;
       const omega = Math.cosh(mu) * Math.sin(theta);
       const w0 = Math.hypot(sigma, omega);
-      qs.push(w0 / (2 * Math.max(1e-4, sigma)));
+      pairs.push({ q: w0 / (2 * Math.max(1e-4, sigma)), freqScale: w0 });
     } else {
       // cheby2 gentle Q scaling
-      qs.push((1 / (2 * cosT)) * 1.15);
+      pairs.push({ q: (1 / (2 * cosT)) * 1.15, freqScale: 1.0 });
     }
   }
-  return qs;
+
+  const realPoleScale = hasReal
+    ? approx === 'cheby1' || approx === 'ellip'
+      ? Math.max(0.05, Math.sinh(mu))
+      : 1.0
+    : null;
+  const dcGain =
+    (approx === 'cheby1' || approx === 'ellip') && !hasReal
+      ? 1 / Math.sqrt(1 + eps * eps)
+      : 1.0;
+
+  return { pairs, realPoleScale, dcGain };
 }
 
 function makeFirstOrderSOS(type: 'lowpass' | 'highpass', fc: number, fs: number): number[] {
@@ -211,7 +243,7 @@ function makeBiquadSOS(
   return [b0 / a0, b1 / a0, b2 / a0, 1.0, a1 / a0, a2 / a0];
 }
 
-function evalSosFreqResponse(sos: number[][], freqHz: number, fs: number): { magDb: number; phaseDeg: number } {
+function evalSosFreqResponse(sos: number[][], freqHz: number, fs: number): { magDb: number; phaseRad: number } {
   const w = (2 * Math.PI * freqHz) / fs;
   const c1 = Math.cos(-w), s1 = Math.sin(-w);
   const c2 = Math.cos(-2 * w), s2 = Math.sin(-2 * w);
@@ -237,7 +269,7 @@ function evalSosFreqResponse(sos: number[][], freqHz: number, fs: number): { mag
   const mag = Math.hypot(reTot, imTot);
   return {
     magDb: 20 * Math.log10(Math.max(mag, 1e-6)),
-    phaseDeg: (Math.atan2(imTot, reTot) * 180) / Math.PI,
+    phaseRad: Math.atan2(imTot, reTot),
   };
 }
 
@@ -258,51 +290,67 @@ export function designActiveFilterLocal(params: FilterDesignParams): FilterDesig
   const cBaseNf = sanitizeFinite(params.c_base_nf, 10, 0.1, 10000);
   const cBase = cBaseNf * 1e-9;
 
-  const qs = getStageQs(approx, order, rp);
-  const hasRealPole = order % 2 === 1;
+  const proto = getPrototypeSpec(approx, order, rp);
+  const hasRealPole = proto.realPoleScale !== null;
   const sos: number[][] = [];
   const stages: ActiveRCStage[] = [];
   const poles: Array<{ re: number; im: number }> = [];
 
+  const scaleCutoff = (baseFc: number, scale: number, dir: 'lowpass' | 'highpass'): number => {
+    const raw = dir === 'lowpass' ? baseFc * scale : baseFc / Math.max(0.05, scale);
+    return Math.max(5, Math.min(nyq * 0.94, raw));
+  };
+
   if (ftype === 'bandpass' && fcHigh && fcHigh > fc) {
     // Cascade HPF @ fc + LPF @ fcHigh for flat, wide musical band-pass (like SA-11 145–2200 Hz)
-    if (hasRealPole) {
-      sos.push(makeFirstOrderSOS('highpass', fc, fs));
-      sos.push(makeFirstOrderSOS('lowpass', fcHigh, fs));
+    if (hasRealPole && proto.realPoleScale !== null) {
+      sos.push(makeFirstOrderSOS('highpass', scaleCutoff(fc, proto.realPoleScale, 'highpass'), fs));
+      sos.push(makeFirstOrderSOS('lowpass', scaleCutoff(fcHigh, proto.realPoleScale, 'lowpass'), fs));
     }
-    for (const q of qs) {
-      sos.push(makeBiquadSOS('highpass', fc, null, q, fs));
-      sos.push(makeBiquadSOS('lowpass', fcHigh, null, q, fs));
+    for (const p of proto.pairs) {
+      sos.push(makeBiquadSOS('highpass', scaleCutoff(fc, p.freqScale, 'highpass'), null, p.q, fs));
+      sos.push(makeBiquadSOS('lowpass', scaleCutoff(fcHigh, p.freqScale, 'lowpass'), null, p.q, fs));
     }
   } else if (ftype === 'lowpass' || ftype === 'highpass') {
-    if (hasRealPole) {
-      sos.push(makeFirstOrderSOS(ftype, fc, fs));
+    if (hasRealPole && proto.realPoleScale !== null) {
+      sos.push(makeFirstOrderSOS(ftype, scaleCutoff(fc, proto.realPoleScale, ftype), fs));
     }
-    for (const q of qs) {
-      sos.push(makeBiquadSOS(ftype, fc, fcHigh, q, fs));
+    for (const p of proto.pairs) {
+      sos.push(makeBiquadSOS(ftype, scaleCutoff(fc, p.freqScale, ftype), null, p.q, fs));
     }
   } else {
     // Bandpass without fcHigh or bandstop: at least 1 biquad section
-    const effQs = qs.length > 0 ? qs : [0.7071];
-    for (const q of effQs) {
-      sos.push(makeBiquadSOS(ftype, fc, fcHigh, q, fs));
+    const effPairs = proto.pairs.length > 0 ? proto.pairs : [{ q: 0.7071, freqScale: 1.0 }];
+    for (const p of effPairs) {
+      sos.push(makeBiquadSOS(ftype, fc, fcHigh, p.q, fs));
     }
+  }
+
+  // Apply even-order Chebyshev I passband gain normalization (1 / sqrt(1 + eps^2)) cleanly to first SOS section
+  if (sos.length > 0 && Math.abs(proto.dcGain - 1.0) > 1e-6 && (ftype === 'lowpass' || ftype === 'highpass')) {
+    sos[0][0] *= proto.dcGain;
+    sos[0][1] *= proto.dcGain;
+    sos[0][2] *= proto.dcGain;
   }
 
   const f0Ref =
     (ftype === 'bandpass' || ftype === 'bandstop') && fcHigh && fcHigh > fc
       ? Math.sqrt(fc * fcHigh)
       : fc;
-  const w0Ref = 2 * Math.PI * f0Ref;
 
-  if (hasRealPole) {
-    const rVal = 1 / (Math.max(w0Ref, 1e-6) * cBase);
-    poles.push({ re: Number((-w0Ref).toFixed(2)), im: 0 });
+  if (hasRealPole && proto.realPoleScale !== null) {
+    const fReal =
+      ftype === 'highpass'
+        ? f0Ref / Math.max(0.05, proto.realPoleScale)
+        : f0Ref * proto.realPoleScale;
+    const wReal = 2 * Math.PI * fReal;
+    const rVal = 1 / (Math.max(wReal, 1e-6) * cBase);
+    poles.push({ re: Number((-wReal).toFixed(2)), im: 0 });
     stages.push({
       stage: 1,
       order: 1,
       topology: '1st-Order Active RC Buffer',
-      f0_hz: Number(f0Ref.toFixed(2)),
+      f0_hz: Number(fReal.toFixed(2)),
       q: 0.5,
       gain_k: 1.0,
       components: {
@@ -312,14 +360,17 @@ export function designActiveFilterLocal(params: FilterDesignParams): FilterDesig
     });
   }
 
-  qs.forEach((q) => {
-    const sigma = -w0Ref / (2 * q);
-    const omega = w0Ref * Math.sqrt(Math.max(0, 1 - 1 / (4 * q * q)));
+  proto.pairs.forEach(({ q, freqScale }) => {
+    const fStage =
+      ftype === 'highpass' ? f0Ref / Math.max(0.05, freqScale) : f0Ref * freqScale;
+    const wStage = 2 * Math.PI * fStage;
+    const sigma = -wStage / (2 * q);
+    const omega = wStage * Math.sqrt(Math.max(0, 1 - 1 / (4 * q * q)));
     poles.push({ re: Number(sigma.toFixed(2)), im: Number(omega.toFixed(2)) });
     poles.push({ re: Number(sigma.toFixed(2)), im: Number((-omega).toFixed(2)) });
 
     if (topology === 'sallen-key') {
-      const rVal = 1 / (w0Ref * cBase);
+      const rVal = 1 / (wStage * cBase);
       const gainK = Math.max(1, 3 - 1 / q);
       const ra = 10000;
       const rb = Math.max(0, (gainK - 1) * ra);
@@ -327,7 +378,7 @@ export function designActiveFilterLocal(params: FilterDesignParams): FilterDesig
         stage: stages.length + 1,
         order: 2,
         topology: 'Sallen-Key (Equal-R/C)',
-        f0_hz: Number(f0Ref.toFixed(2)),
+        f0_hz: Number(fStage.toFixed(2)),
         q: Number(q.toFixed(4)),
         gain_k: Number(gainK.toFixed(4)),
         components: {
@@ -340,21 +391,25 @@ export function designActiveFilterLocal(params: FilterDesignParams): FilterDesig
         },
       });
     } else {
-      const m = Math.max(4 * q * q * 2.1, 4);
+      // Exact closed-form unity-gain (R1 = R2) Multiple Feedback (MFB) 2nd-order synthesis:
+      // Choose C1 = m * C2 with m = 10 * Q^2 (> 8 * Q^2 required for real roots) => exact w0, Q, and |H0| = 1!
+      const m = 10 * q * q;
       const c2 = cBase;
       const c1 = m * c2;
-      const rEq = 1 / (w0Ref * Math.sqrt(c1 * c2));
+      const rootTerm = Math.sqrt(1 - (8 * q * q) / m); // sqrt(0.2)
+      const r2 = (1 + rootTerm) / (2 * wStage * q * c2);
+      const r3 = (1 - rootTerm) / (4 * wStage * q * c2);
       stages.push({
         stage: stages.length + 1,
         order: 2,
         topology: 'Multiple Feedback (MFB)',
-        f0_hz: Number(f0Ref.toFixed(2)),
+        f0_hz: Number(fStage.toFixed(2)),
         q: Number(q.toFixed(4)),
         gain_k: 1.0,
         components: {
-          R1_ohm: Number(rEq.toFixed(1)),
-          R2_ohm: Number(rEq.toFixed(1)),
-          R3_ohm: Number(rEq.toFixed(1)),
+          R1_ohm: Number(r2.toFixed(1)),
+          R2_ohm: Number(r2.toFixed(1)),
+          R3_ohm: Number(r3.toFixed(1)),
           C1_nF: Number((c1 * 1e9).toFixed(2)),
           C2_nF: Number((c2 * 1e9).toFixed(2)),
         },
@@ -362,27 +417,46 @@ export function designActiveFilterLocal(params: FilterDesignParams): FilterDesig
     }
   });
 
-  // 220 log-spaced Bode points (20 Hz .. 20 kHz)
+  // 220 log-spaced Bode points (20 Hz .. 20 kHz) with unwrapped phase & true digital group delay
   const freqs: number[] = [];
   const mag_db: number[] = [];
-  const phase_deg: number[] = [];
-  const group_delay_ms: number[] = [];
+  const rawPhaseRad: number[] = [];
   const logMin = Math.log10(20);
   const logMax = Math.log10(Math.min(20000, fs * 0.49));
   for (let i = 0; i < 220; i++) {
     const f = Math.pow(10, logMin + (i / 219) * (logMax - logMin));
-    const { magDb, phaseDeg } = evalSosFreqResponse(sos, f, fs);
+    const { magDb, phaseRad } = evalSosFreqResponse(sos, f, fs);
     freqs.push(Number(f.toFixed(2)));
     mag_db.push(Number(magDb.toFixed(3)));
-    phase_deg.push(Number(phaseDeg.toFixed(2)));
-    group_delay_ms.push(0);
+    rawPhaseRad.push(phaseRad);
+  }
+
+  // Unwrap phase continuously across frequency points
+  const unwrappedRad: number[] = [rawPhaseRad[0]];
+  for (let i = 1; i < rawPhaseRad.length; i++) {
+    let diff = rawPhaseRad[i] - rawPhaseRad[i - 1];
+    while (diff > Math.PI) diff -= 2 * Math.PI;
+    while (diff < -Math.PI) diff += 2 * Math.PI;
+    unwrappedRad.push(unwrappedRad[i - 1] + diff);
+  }
+  const phase_deg = unwrappedRad.map((r) => Number(((r * 180) / Math.PI).toFixed(2)));
+
+  // Group delay tau_g = -d(phase)/d(omega) in ms via central differences on non-uniform log grid
+  const group_delay_ms: number[] = [];
+  for (let i = 0; i < freqs.length; i++) {
+    const i0 = Math.max(0, i - 1);
+    const i1 = Math.min(freqs.length - 1, i + 1);
+    const dw = 2 * Math.PI * (freqs[i1] - freqs[i0]);
+    const dp = unwrappedRad[i1] - unwrappedRad[i0];
+    const gdMs = dw > 1e-9 ? (-dp / dw) * 1000 : 0;
+    group_delay_ms.push(Number(Math.max(-50, Math.min(200, gdMs)).toFixed(3)));
   }
 
   return {
     params: { approx, ftype, order, fc, fc_high: fcHigh, rp, rs, fs, topology },
     sos,
     bode: { freqs, mag_db, phase_deg, group_delay_ms },
-    s_plane: { poles, zeros: [], gain: 1 },
+    s_plane: { poles, zeros: [], gain: Number(proto.dcGain.toFixed(4)) },
     stages,
   };
 }
@@ -391,31 +465,55 @@ export function designActiveFilterLocal(params: FilterDesignParams): FilterDesig
 // Client-side Zero-Phase SOS Filtering & WAV Processing (GitHub Pages mode)
 // =========================================================================
 
-function applySosForward(x: Float64Array, sos: number[][]): Float64Array {
-  let buf = Float64Array.from(x);
-  for (const sec of sos) {
-    const [b0, b1, b2, , a1, a2] = sec;
-    const out = new Float64Array(buf.length);
-    let z1 = 0;
-    let z2 = 0;
-    for (let i = 0; i < buf.length; i++) {
-      const xi = buf[i];
-      const yi = b0 * xi + z1;
-      z1 = b1 * xi - a1 * yi + z2;
-      z2 = b2 * xi - a2 * yi;
-      out[i] = yi;
-    }
-    buf = out;
-  }
-  return buf;
-}
+// Zero-phase forward-backward SOS filter with odd-symmetry edge reflection padding
+// (matches SciPy scipy.signal.sosfiltfilt, eliminating boundary startup clicks & ringing!)
+export function sosFiltFilt(x: Float64Array, sos: number[][]): Float64Array {
+  const N = x.length;
+  if (N < 4 || sos.length === 0) return Float64Array.from(x);
+  const padLen = Math.min(N - 1, Math.max(12, 3 * (2 * sos.length + 1)));
+  const padded = new Float64Array(N + 2 * padLen);
+  const x0 = x[0];
+  const xEnd = x[N - 1];
 
-function sosFiltFilt(x: Float64Array, sos: number[][]): Float64Array {
-  const fwd = applySosForward(x, sos);
+  // Odd reflection at left boundary: 2*x[0] - x[padLen - i]
+  for (let i = 0; i < padLen; i++) {
+    padded[i] = 2 * x0 - x[padLen - i];
+  }
+  padded.set(x, padLen);
+  // Odd reflection at right boundary: 2*x[N-1] - x[N - 2 - i]
+  for (let i = 0; i < padLen; i++) {
+    padded[padLen + N + i] = 2 * xEnd - x[N - 2 - i];
+  }
+
+  // Initialize each SOS section to steady-state DC for x_start before running forward & backward passes
+  const applyPadded = (inp: Float64Array): Float64Array => {
+    let buf = inp;
+    for (const sec of sos) {
+      const [b0, b1, b2, , a1, a2] = sec;
+      const out = new Float64Array(buf.length);
+      const denom = 1 + a1 + a2;
+      const dcGain = Math.abs(denom) > 1e-7 ? (b0 + b1 + b2) / denom : 0;
+      const initX = buf[0];
+      const initY = initX * dcGain;
+      let z2 = b2 * initX - a2 * initY;
+      let z1 = b1 * initX - a1 * initY + z2;
+      for (let i = 0; i < buf.length; i++) {
+        const xi = buf[i];
+        const yi = b0 * xi + z1;
+        z1 = b1 * xi - a1 * yi + z2;
+        z2 = b2 * xi - a2 * yi;
+        out[i] = yi;
+      }
+      buf = out;
+    }
+    return buf;
+  };
+
+  const fwd = applyPadded(padded);
   fwd.reverse();
-  const bwd = applySosForward(fwd, sos);
+  const bwd = applyPadded(fwd);
   bwd.reverse();
-  return bwd;
+  return bwd.subarray(padLen, padLen + N);
 }
 
 function computeSimpleSpectrum(samples: Float64Array, fs: number, nBins = 72): { freqs: number[]; mag_db: number[] } {
@@ -678,7 +776,8 @@ export async function processWavLocal(
   outView.setUint32(40, y.length * 2, true);
   for (let i = 0; i < y.length; i++) {
     const s = Math.max(-1, Math.min(1, y[i]));
-    outView.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+    const q = Math.max(-32768, Math.min(32767, Math.round(s * 32767)));
+    outView.setInt16(44 + i * 2, q, true);
   }
   const bytes = new Uint8Array(outBuf);
 
