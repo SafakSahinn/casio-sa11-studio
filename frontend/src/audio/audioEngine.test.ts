@@ -5,6 +5,9 @@ import {
   detectChordSpectralComb,
   detectKeySpectralComb,
   detectPitchYIN,
+  detectVolumeBeep,
+  estimateSa11VolumeLevel,
+  measureDominantToneHz,
 } from './audioEngine';
 import { designActiveFilterLocal, processWavLocal } from './localDspFallback';
 import { SA11_KEYS, SA11_TONES, MUSIC_LESSONS, FAMOUS_SONGS, midiToFreq } from '../data/sa11Data';
@@ -469,6 +472,65 @@ export const AUDIO_ENGINE_TEST_CASES: UnitTestCase[] = [
           assert(m >= 53 && m <= 84, `Out-of-range MIDI ${m} in ${song.id}`);
         }
       }
+    },
+  },
+  {
+    name: 'Physical SA-11 volume estimator & confirmation beep detector accurately separate beeps from notes and noise',
+    run: () => {
+      // 1) 5-step volume level mapping & clipping/low/NaN safety
+      const lv5 = estimateSa11VolumeLevel(-12.5, -12);
+      const lv4 = estimateSa11VolumeLevel(-18.0, -12);
+      const lv3 = estimateSa11VolumeLevel(-23.5, -12);
+      const lv2 = estimateSa11VolumeLevel(-29.5, -12);
+      const lv1 = estimateSa11VolumeLevel(-46.0, -12);
+      const clip = estimateSa11VolumeLevel(-1.2, -12);
+      const nanSafe = estimateSa11VolumeLevel(Number.NaN, Number.NaN);
+      assert(lv5.level === 5 && lv5.status === 'ideal', `Expected lv5=5/ideal, got ${JSON.stringify(lv5)}`);
+      assert(lv4.level === 4, `Expected lv4=4, got ${lv4.level}`);
+      assert(lv3.level === 3, `Expected lv3=3, got ${lv3.level}`);
+      assert(lv2.level === 2, `Expected lv2=2, got ${lv2.level}`);
+      assert(lv1.level === 1 && lv1.status === 'low', `Expected lv1=1/low, got ${JSON.stringify(lv1)}`);
+      assert(clip.level === 5 && clip.status === 'clipping', `Expected clipping status, got ${JSON.stringify(clip)}`);
+      assert(Number.isFinite(nanSafe.peakDb) && nanSafe.level === 1, 'NaN peakDb must safely resolve to level 1');
+
+      // 2) High-band Casio confirmation beeps (1800, 2400, 3200 Hz) WITH +0.25 DC offset must be detected
+      for (const beepHz of [1800, 2400, 3200]) {
+        const buf = new Float32Array(2048);
+        for (let i = 0; i < buf.length; i++) {
+          buf[i] = 0.25 + 0.14 * Math.sin((2 * Math.PI * beepHz * i) / SAMPLE_RATE);
+        }
+        const res = detectVolumeBeep(buf, SAMPLE_RATE, -62, null);
+        assert(res.detected, `Expected high-band beep at ${beepHz} Hz to be detected`);
+        assert(res.freqHz !== null && Math.abs(res.freqHz - beepHz) <= 40, `Expected freq ~${beepHz} Hz, got ${res.freqHz}`);
+
+        const meas = measureDominantToneHz(buf, SAMPLE_RATE);
+        assert(meas.freqHz !== null && Math.abs(meas.freqHz - beepHz) <= 20, `measureDominantToneHz expected ~${beepHz}, got ${meas.freqHz}`);
+      }
+
+      // 3) Normal Casio SA-11 musical keys (F3, C4, A4, C6 with harmonics) must NOT trigger high-band beep
+      for (const keyMidi of [53, 60, 69, 84]) {
+        const buf = synthSingleNote(midiToFreq(keyMidi), [1.0, 0.55, 0.3, 0.12]);
+        const res = detectVolumeBeep(buf, SAMPLE_RATE, -62, null);
+        assert(!res.detected, `Normal musical key MIDI ${keyMidi} must NOT falsely trigger detectVolumeBeep (got ${res.freqHz} Hz)`);
+      }
+
+      // 4) White noise and silence must NOT trigger beep or dominant tone
+      const noise = new Float32Array(2048);
+      let seed = 987654321;
+      for (let i = 0; i < noise.length; i++) {
+        seed = (1664525 * seed + 1013904223) >>> 0;
+        noise[i] = ((seed / 0xffffffff) * 2 - 1) * 0.08;
+      }
+      assert(!detectVolumeBeep(noise, SAMPLE_RATE, -62, null).detected, 'White noise must NOT trigger volume beep');
+      assert(!detectVolumeBeep(new Float32Array(2048), SAMPLE_RATE, -62, null).detected, 'Silence must NOT trigger volume beep');
+
+      // 5) User-learned beep frequency (e.g. 920 Hz) works cleanly when taught
+      const learnedBuf = new Float32Array(2048);
+      for (let i = 0; i < learnedBuf.length; i++) {
+        learnedBuf[i] = 0.12 * Math.sin((2 * Math.PI * 920 * i) / SAMPLE_RATE);
+      }
+      const learnedRes = detectVolumeBeep(learnedBuf, SAMPLE_RATE, -62, 920);
+      assert(learnedRes.detected && learnedRes.matchedLearned, 'Learned beep frequency 920 Hz should be detected cleanly');
     },
   },
 ];

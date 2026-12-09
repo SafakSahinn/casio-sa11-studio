@@ -7,7 +7,7 @@ import { MusicMakerPanel } from './components/MusicMakerPanel';
 import { HardwareGuidePanel } from './components/HardwareGuidePanel';
 import { SA11_KEYS, SA11_TONES, SA11Key } from './data/sa11Data';
 import { ACADEMIC_CURRICULUM } from './data/academicCurriculum';
-import { audioEngine } from './audio/audioEngine';
+import { audioEngine, estimateSa11VolumeLevel, VolumeEstimate } from './audio/audioEngine';
 import { checkBackendHealth, requestFilterDesign } from './audio/dspClient';
 import {
   BookOpen,
@@ -33,6 +33,9 @@ interface SavedState {
   tuningCents?: number;
   selectedToneCode?: string;
   showKeyLabels?: boolean;
+  autoGainEnabled?: boolean;
+  volRefMaxDb?: number;
+  learnedBeepHz?: number | null;
 }
 
 function loadSavedState(): SavedState {
@@ -64,6 +67,15 @@ function loadSavedState(): SavedState {
     }
     if (typeof obj.showKeyLabels === 'boolean') {
       clean.showKeyLabels = obj.showKeyLabels;
+    }
+    if (typeof obj.autoGainEnabled === 'boolean') {
+      clean.autoGainEnabled = obj.autoGainEnabled;
+    }
+    if (typeof obj.volRefMaxDb === 'number' && Number.isFinite(obj.volRefMaxDb)) {
+      clean.volRefMaxDb = Math.max(-36, Math.min(-2, obj.volRefMaxDb));
+    }
+    if (typeof obj.learnedBeepHz === 'number' && Number.isFinite(obj.learnedBeepHz) && obj.learnedBeepHz >= 180 && obj.learnedBeepHz <= 4500) {
+      clean.learnedBeepHz = Math.round(obj.learnedBeepHz);
     }
     return clean;
   } catch {
@@ -104,6 +116,52 @@ export function App() {
   const [detectedCents, setDetectedCents] = useState<number | null>(null);
   const [rmsLevelPct, setRmsLevelPct] = useState(0);
 
+  // Physical Casio SA-11 Volume Detection, Confirmation Beep Detection & Smart AGC
+  const [autoGainEnabled, setAutoGainEnabled] = useState<boolean>(initial.autoGainEnabled ?? true);
+  const [volRefMaxDb, setVolRefMaxDb] = useState<number>(initial.volRefMaxDb ?? -12);
+  const [learnedBeepHz, setLearnedBeepHz] = useState<number | null>(initial.learnedBeepHz ?? null);
+  const [physicalVolEstimate, setPhysicalVolEstimate] = useState<VolumeEstimate | null>(null);
+  const [volFlashDir, setVolFlashDir] = useState<'up' | 'down' | 'beep' | null>(null);
+  const [volEventLabel, setVolEventLabel] = useState<string | null>(null);
+  const [isLearningBeep, setIsLearningBeep] = useState(false);
+  const [isCalibratingVolMax, setIsCalibratingVolMax] = useState(false);
+  const volFlashTimerRef = useRef<number | null>(null);
+  const volEventTimerRef = useRef<number | null>(null);
+  const volRefMaxDbRef = useRef<number>(volRefMaxDb);
+  volRefMaxDbRef.current = volRefMaxDb;
+  const learnedBeepHzRef = useRef<number | null>(learnedBeepHz);
+  learnedBeepHzRef.current = learnedBeepHz;
+  const lastNotePeakDbRef = useRef<number | null>(null);
+  const lastBeepPeakDbRef = useRef<number | null>(null);
+  const lastVolLevelRef = useRef<number | null>(null);
+
+  const triggerVolFeedback = (dir: 'up' | 'down' | 'beep', label: string) => {
+    setVolFlashDir(dir);
+    setVolEventLabel(label);
+    if (volFlashTimerRef.current !== null) window.clearTimeout(volFlashTimerRef.current);
+    if (volEventTimerRef.current !== null) window.clearTimeout(volEventTimerRef.current);
+    volFlashTimerRef.current = window.setTimeout(() => {
+      volFlashTimerRef.current = null;
+      setVolFlashDir(null);
+    }, 680);
+    volEventTimerRef.current = window.setTimeout(() => {
+      volEventTimerRef.current = null;
+      setVolEventLabel(null);
+    }, 2200);
+  };
+
+  // Sync Auto-Gain (AGC) setting into live audioEngine immediately
+  useEffect(() => {
+    audioEngine.updateFilterConfig({ autoGainEnabled });
+  }, [autoGainEnabled]);
+
+  useEffect(() => {
+    return () => {
+      if (volFlashTimerRef.current !== null) window.clearTimeout(volFlashTimerRef.current);
+      if (volEventTimerRef.current !== null) window.clearTimeout(volEventTimerRef.current);
+    };
+  }, []);
+
   // Reset manual Akor Modu override whenever lesson chord-practice mode changes so lessons auto-enable cleanly
   useEffect(() => {
     setUserPolyphonicOverride(null);
@@ -141,12 +199,15 @@ export function App() {
         tuningCents,
         selectedToneCode,
         showKeyLabels,
+        autoGainEnabled,
+        volRefMaxDb,
+        learnedBeepHz,
       };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
     } catch {
       // Ignore storage quota / private mode errors
     }
-  }, [progressMap, octaveShift, tuningCents, selectedToneCode, showKeyLabels]);
+  }, [progressMap, octaveShift, tuningCents, selectedToneCode, showKeyLabels, autoGainEnabled, volRefMaxDb, learnedBeepHz]);
 
   // Recorded takes shared between Record Studio & Music Maker
   const [takes, setTakes] = useState<RecordedTake[]>([]);
@@ -239,8 +300,16 @@ export function App() {
       setDetectedChordMidis([]);
       setRmsLevelPct(0);
       setIsCalibrating(false);
+      setIsLearningBeep(false);
+      setIsCalibratingVolMax(false);
+      setPhysicalVolEstimate(null);
+      setVolFlashDir(null);
+      setVolEventLabel(null);
       setCalibrationProgress(0);
       calibSamplesRef.current = [];
+      lastNotePeakDbRef.current = null;
+      lastBeepPeakDbRef.current = null;
+      lastVolLevelRef.current = null;
       return;
     }
     let pendingMidi: number | null = null;
@@ -248,19 +317,108 @@ export function App() {
     let silentCount = 0;
     let stableMidi: number | null = null;
 
+    // Onset-peak volume tracking (first ~120ms of each new note strike — immune to piano decay!)
+    let noteOnsetFramesLeft = 0;
+    let noteOnsetPeakDb = -96;
+    let framesSinceNoteEnd = 20;
+
+    // Casio SA-11 VOLUME button confirmation beep burst state
+    let beepBurstFrames = 0;
+    let beepPeakDb = -96;
+    let beepMatchedFreq: number | null = null;
+
+    const finalizeNoteVolume = (peakDb: number) => {
+      if (!Number.isFinite(peakDb) || peakDb < -56) return;
+      if (peakDb > volRefMaxDbRef.current + 1.5 && peakDb <= -3.0) {
+        const adapted = Number(peakDb.toFixed(1));
+        volRefMaxDbRef.current = adapted;
+        setVolRefMaxDb(adapted);
+      }
+      const est = estimateSa11VolumeLevel(peakDb, volRefMaxDbRef.current);
+      setPhysicalVolEstimate(est);
+      const prevPeak = lastNotePeakDbRef.current;
+      const prevLevel = lastVolLevelRef.current;
+      if (prevPeak !== null && prevLevel !== null) {
+        const delta = peakDb - prevPeak;
+        if (delta >= 3.0 && (est.level > prevLevel || delta >= 4.2)) {
+          triggerVolFeedback('up', `VOL + · Seviye ${est.level}/5`);
+        } else if (delta <= -3.0 && (est.level < prevLevel || delta <= -4.2)) {
+          triggerVolFeedback('down', `VOL − · Seviye ${est.level}/5`);
+        }
+      }
+      lastNotePeakDbRef.current = peakDb;
+      lastVolLevelRef.current = est.level;
+    };
+
+    const finalizeBeepBurst = () => {
+      if (beepBurstFrames >= 1 && beepBurstFrames <= 11 && beepPeakDb > -54) {
+        const prevBeep = lastBeepPeakDbRef.current;
+        const est = estimateSa11VolumeLevel(beepPeakDb, volRefMaxDbRef.current);
+        if (prevBeep !== null) {
+          const delta = beepPeakDb - prevBeep;
+          if (delta >= 1.8) {
+            const baseLv = lastVolLevelRef.current ?? est.level;
+            const nextLv = Math.min(5, baseLv + 1) as 1 | 2 | 3 | 4 | 5;
+            const nextEst: VolumeEstimate = { ...est, level: nextLv, percent: nextLv * 20 };
+            setPhysicalVolEstimate(nextEst);
+            lastVolLevelRef.current = nextLv;
+            triggerVolFeedback('up', `VOL + (Bip · ${nextLv}/5)`);
+          } else if (delta <= -1.8) {
+            const baseLv = lastVolLevelRef.current ?? est.level;
+            const nextLv = Math.max(1, baseLv - 1) as 1 | 2 | 3 | 4 | 5;
+            const nextEst: VolumeEstimate = { ...est, level: nextLv, percent: nextLv * 20 };
+            setPhysicalVolEstimate(nextEst);
+            lastVolLevelRef.current = nextLv;
+            triggerVolFeedback('down', `VOL − (Bip · ${nextLv}/5)`);
+          } else {
+            const curLv = (lastVolLevelRef.current ?? est.level) as 1 | 2 | 3 | 4 | 5;
+            const stayEst: VolumeEstimate = { ...est, level: curLv, percent: curLv * 20 };
+            setPhysicalVolEstimate(stayEst);
+            lastVolLevelRef.current = curLv;
+            triggerVolFeedback('beep', `Ses Bipi · ${curLv}/5 (Sınır)`);
+          }
+        } else {
+          setPhysicalVolEstimate(est);
+          lastVolLevelRef.current = est.level;
+          triggerVolFeedback('beep', `Ses Bipi Algılandı (${beepMatchedFreq ? `${beepMatchedFreq} Hz` : `${est.level}/5`})`);
+        }
+        lastBeepPeakDbRef.current = beepPeakDb;
+      }
+      beepBurstFrames = 0;
+      beepPeakDb = -96;
+      beepMatchedFreq = null;
+    };
+
     // Per-MIDI hysteresis counters for polyphonic chord mode
     const chordOnCount = new Map<number, number>();
     const chordOffCount = new Map<number, number>();
     const stableChordSet = new Set<number>();
 
     const timer = window.setInterval(() => {
-      if (effectivePolyphonicMode && !isCalibrating) {
+      // 1-Click "Bip Tanıt" learning mode: capture user's SA-11 VOLUME button beep frequency & level
+      if (isLearningBeep) {
+        const cand = audioEngine.measureBeepCandidateHz();
+        const pct = Math.max(0, Math.min(100, ((cand.rmsDb + 60) / 60) * 100));
+        setRmsLevelPct(pct);
+        if (cand.freqHz !== null && cand.rmsDb > Math.max(audioEngine.getNoiseFloorDb() + 7, -50)) {
+          setLearnedBeepHz(cand.freqHz);
+          learnedBeepHzRef.current = cand.freqHz;
+          lastBeepPeakDbRef.current = cand.rmsDb;
+          setIsLearningBeep(false);
+          triggerVolFeedback('beep', `Bip Tanındı: ${cand.freqHz} Hz`);
+        }
+        return;
+      }
+
+      if (effectivePolyphonicMode && !isCalibrating && !isCalibratingVolMax) {
         const chord = audioEngine.analyzeLiveChord(octaveShift, tuningCents, 4);
-        const pct = Math.max(0, Math.min(100, ((chord.rmsDb + 60) / 60) * 100));
+        const rawDb = chord.rawRmsDb ?? chord.rmsDb;
+        const pct = Math.max(0, Math.min(100, ((rawDb + 60) / 60) * 100));
         setRmsLevelPct(pct);
 
         const rawSet = new Set<number>(chord.midis);
         let changed = false;
+        let newlyStruck = false;
 
         // Onset hysteresis: confirm note after 2 consecutive agreeing frames
         for (const m of rawSet) {
@@ -271,6 +429,7 @@ export function App() {
               stableChordSet.add(m);
               chordOnCount.delete(m);
               changed = true;
+              newlyStruck = true;
             } else {
               chordOnCount.set(m, c);
             }
@@ -290,6 +449,48 @@ export function App() {
               changed = true;
             } else {
               chordOffCount.set(m, c);
+            }
+          }
+        }
+
+        if (newlyStruck) {
+          noteOnsetFramesLeft = 6;
+          noteOnsetPeakDb = rawDb;
+          framesSinceNoteEnd = 0;
+          beepBurstFrames = 0;
+        }
+        if (stableChordSet.size > 0) {
+          framesSinceNoteEnd = 0;
+          if (noteOnsetFramesLeft > 0) {
+            noteOnsetPeakDb = Math.max(noteOnsetPeakDb, rawDb);
+            noteOnsetFramesLeft -= 1;
+            if (noteOnsetFramesLeft === 0) {
+              finalizeNoteVolume(noteOnsetPeakDb);
+            }
+          }
+        } else {
+          framesSinceNoteEnd += 1;
+          if (noteOnsetFramesLeft > 0) {
+            finalizeNoteVolume(noteOnsetPeakDb);
+            noteOnsetFramesLeft = 0;
+          }
+          // Check for Casio SA-11 VOLUME button confirmation beep when idle
+          if (framesSinceNoteEnd >= 6) {
+            const beep = audioEngine.analyzeVolumeBeep(learnedBeepHzRef.current);
+            const isShortNonKeyClick =
+              !beep.detected &&
+              rawDb > Math.max(audioEngine.getNoiseFloorDb() + 9, -48);
+            if (beep.detected || isShortNonKeyClick) {
+              beepBurstFrames += 1;
+              beepPeakDb = Math.max(beepPeakDb, beep.detected ? beep.rmsDb : rawDb);
+              if (beep.freqHz) beepMatchedFreq = beep.freqHz;
+              if (beepBurstFrames > 12) {
+                beepBurstFrames = 0;
+                beepPeakDb = -96;
+                beepMatchedFreq = null;
+              }
+            } else if (beepBurstFrames > 0) {
+              finalizeBeepBurst();
             }
           }
         }
@@ -315,8 +516,24 @@ export function App() {
       }
 
       const reading = audioEngine.analyzeLivePitch(octaveShift, tuningCents, isCalibrating);
-      const pct = Math.max(0, Math.min(100, ((reading.rmsDb + 60) / 60) * 100));
+      const rawDb = reading.rawRmsDb ?? reading.rmsDb;
+      const pct = Math.max(0, Math.min(100, ((rawDb + 60) / 60) * 100));
       setRmsLevelPct(pct);
+
+      // 1-Click "Max Ses (5/5)" Reference Calibration
+      if (isCalibratingVolMax) {
+        if (reading.key && rawDb > -38) {
+          const locked = Number(Math.max(-32, Math.min(-4, rawDb)).toFixed(1));
+          setVolRefMaxDb(locked);
+          volRefMaxDbRef.current = locked;
+          lastNotePeakDbRef.current = locked;
+          lastVolLevelRef.current = 5;
+          setPhysicalVolEstimate(estimateSa11VolumeLevel(locked, locked));
+          setIsCalibratingVolMax(false);
+          triggerVolFeedback('up', `Max Referans: ${locked} dB (5/5)`);
+        }
+        return;
+      }
 
       // Stable 10-frame median calibration: user holds leftmost white key (F) for ~0.5s
       if (isCalibrating) {
@@ -357,17 +574,30 @@ export function App() {
         silentCount = 0;
         const m = reading.key.midi;
         if (m === stableMidi) {
+          framesSinceNoteEnd = 0;
+          beepBurstFrames = 0;
           pendingMidi = null;
           pendingCount = 0;
           setDetectedFreqHz(reading.freqHz);
           setDetectedCents(reading.cents);
+          if (noteOnsetFramesLeft > 0) {
+            noteOnsetPeakDb = Math.max(noteOnsetPeakDb, rawDb);
+            noteOnsetFramesLeft -= 1;
+            if (noteOnsetFramesLeft === 0) {
+              finalizeNoteVolume(noteOnsetPeakDb);
+            }
+          }
         } else if (m === pendingMidi) {
           pendingCount += 1;
           // Confirm new key after 2 consecutive agreeing frames (~40ms)
           if (pendingCount >= 2) {
             stableMidi = m;
+            framesSinceNoteEnd = 0;
+            beepBurstFrames = 0;
             pendingMidi = null;
             pendingCount = 0;
+            noteOnsetFramesLeft = 5;
+            noteOnsetPeakDb = rawDb;
             setDetectedMidi(m);
             setDetectedChordMidis([m]);
             setDetectedNoteLabel(`${reading.key.note} (${reading.key.solfege.replace(/\d/, '')})`);
@@ -384,9 +614,36 @@ export function App() {
         silentCount += 1;
         // Require 2 consecutive silent frames (~40ms) before releasing to prevent micro-dropout re-triggers
         if (silentCount >= 2 && stableMidi !== null) {
+          if (noteOnsetFramesLeft > 0) {
+            finalizeNoteVolume(noteOnsetPeakDb);
+            noteOnsetFramesLeft = 0;
+          }
           stableMidi = null;
           setDetectedMidi(null);
           setDetectedChordMidis([]);
+        }
+        if (stableMidi === null) {
+          framesSinceNoteEnd += 1;
+          // Detect Casio SA-11 VOLUME button confirmation beep when no musical key is held!
+          if (framesSinceNoteEnd >= 6) {
+            const beep = audioEngine.analyzeVolumeBeep(learnedBeepHzRef.current);
+            const isShortNonKeyClick =
+              !beep.detected &&
+              rawDb > Math.max(audioEngine.getNoiseFloorDb() + 9, -48);
+            if (beep.detected || isShortNonKeyClick) {
+              beepBurstFrames += 1;
+              beepPeakDb = Math.max(beepPeakDb, beep.detected ? beep.rmsDb : rawDb);
+              if (beep.freqHz) beepMatchedFreq = beep.freqHz;
+              // Guard against sustained non-key hum (>220ms is not a confirmation beep)
+              if (beepBurstFrames > 12) {
+                beepBurstFrames = 0;
+                beepPeakDb = -96;
+                beepMatchedFreq = null;
+              }
+            } else if (beepBurstFrames > 0) {
+              finalizeBeepBurst();
+            }
+          }
         }
       }
     }, 20);
@@ -396,7 +653,7 @@ export function App() {
       setDetectedMidi(null);
       setDetectedChordMidis([]);
     };
-  }, [isLineInConnected, octaveShift, tuningCents, isCalibrating, effectivePolyphonicMode]);
+  }, [isLineInConnected, octaveShift, tuningCents, isCalibrating, isLearningBeep, isCalibratingVolMax, effectivePolyphonicMode]);
 
   // User-played notes ONLY (real SA-11 + mouse/PC clicks) — preview playback must NOT auto-complete lessons!
   const userPlayedMidis = useMemo(() => {
@@ -755,6 +1012,28 @@ export function App() {
                 onTogglePin={() => setIsStagePinned((p) => !p)}
                 polyphonicMode={effectivePolyphonicMode}
                 onTogglePolyphonicMode={() => setUserPolyphonicOverride(!effectivePolyphonicMode)}
+                physicalVolEstimate={physicalVolEstimate}
+                volFlashDir={volFlashDir}
+                volEventLabel={volEventLabel}
+                autoGainEnabled={autoGainEnabled}
+                onToggleAutoGain={() => setAutoGainEnabled((v) => !v)}
+                learnedBeepHz={learnedBeepHz}
+                isLearningBeep={isLearningBeep}
+                onStartLearnBeep={() => {
+                  setIsCalibrating(false);
+                  setIsCalibratingVolMax(false);
+                  setIsLearningBeep((v) => !v);
+                }}
+                onClearLearnedBeep={() => {
+                  setLearnedBeepHz(null);
+                  lastBeepPeakDbRef.current = null;
+                }}
+                isCalibratingVolMax={isCalibratingVolMax}
+                onStartCalibrateVolMax={() => {
+                  setIsCalibrating(false);
+                  setIsLearningBeep(false);
+                  setIsCalibratingVolMax((v) => !v);
+                }}
                 onToggleKeyLabels={() => setShowKeyLabels((v) => !v)}
                 onOctaveShiftChange={(s) => {
                   setOctaveShift(s);
@@ -762,6 +1041,8 @@ export function App() {
                 }}
                 onResetTuning={() => setTuningCents(0)}
                 onStartCalibration={() => {
+                  setIsLearningBeep(false);
+                  setIsCalibratingVolMax(false);
                   calibSamplesRef.current = [];
                   setCalibrationProgress(0);
                   setIsCalibrating((prev) => !prev);

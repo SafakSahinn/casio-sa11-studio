@@ -2,7 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { SA11_KEYS, SA11_TONES, SA11Key } from '../data/sa11Data';
-import { ChevronDown, ChevronUp, Crosshair, Eye, Maximize2, Minimize2, Pin, PinOff, RotateCcw, SlidersHorizontal, Tag, Volume2 } from 'lucide-react';
+import type { VolumeEstimate } from '../audio/audioEngine';
+import { Bell, ChevronDown, ChevronUp, Crosshair, Eye, Maximize2, Minimize2, Pin, PinOff, RotateCcw, SlidersHorizontal, Tag, Volume2 } from 'lucide-react';
 
 interface CasioSA11_3DProps {
   activeMidiNotes: number[];       // Notes currently pressed (real keyboard audio OR virtual click) -> RED!
@@ -22,6 +23,17 @@ interface CasioSA11_3DProps {
   onTogglePin?: () => void;
   polyphonicMode?: boolean;
   onTogglePolyphonicMode?: () => void;
+  physicalVolEstimate?: VolumeEstimate | null;
+  volFlashDir?: 'up' | 'down' | 'beep' | null;
+  volEventLabel?: string | null;
+  autoGainEnabled?: boolean;
+  onToggleAutoGain?: () => void;
+  learnedBeepHz?: number | null;
+  isLearningBeep?: boolean;
+  onStartLearnBeep?: () => void;
+  onClearLearnedBeep?: () => void;
+  isCalibratingVolMax?: boolean;
+  onStartCalibrateVolMax?: () => void;
   onToggleKeyLabels: () => void;
   onOctaveShiftChange: (shift: number) => void;
   onResetTuning?: () => void;
@@ -175,6 +187,17 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = ({
   onTogglePin,
   polyphonicMode = false,
   onTogglePolyphonicMode,
+  physicalVolEstimate = null,
+  volFlashDir = null,
+  volEventLabel = null,
+  autoGainEnabled = true,
+  onToggleAutoGain,
+  learnedBeepHz = null,
+  isLearningBeep = false,
+  onStartLearnBeep,
+  onClearLearnedBeep,
+  isCalibratingVolMax = false,
+  onStartCalibrateVolMax,
   onToggleKeyLabels,
   onOctaveShiftChange,
   onResetTuning,
@@ -196,6 +219,13 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = ({
   const controlsRef = useRef<OrbitControls | null>(null);
   const activeNotesRef = useRef<Set<number>>(new Set());
   const targetNotesRef = useRef<Set<number>>(new Set());
+  const volFlashRef = useRef<'up' | 'down' | 'beep' | null>(null);
+  const volButtonsRef = useRef<{
+    downMesh: THREE.Mesh;
+    downMat: THREE.MeshStandardMaterial;
+    upMesh: THREE.Mesh;
+    upMat: THREE.MeshStandardMaterial;
+  } | null>(null);
   const pressedMouseMidiRef = useRef<number | null>(null);
   const callbacksRef = useRef({ onVirtualKeyPress, onVirtualKeyRelease, onToneDigitClick });
   const [camPreset, setCamPreset] = useState<CameraPreset>('iso');
@@ -267,6 +297,10 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = ({
     }
     targetNotesRef.current = next;
   }, [targetMidiNote, targetMidiNotes]);
+
+  useEffect(() => {
+    volFlashRef.current = volFlashDir;
+  }, [volFlashDir]);
 
   // Toggle 3D key note labels visibility instantly
   useEffect(() => {
@@ -440,12 +474,14 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = ({
 
     // Authentic Vertical Rectangular Buttons (VOLUME, DEMO, TEMPO, SELECT, STOP, TONE 0-9)
     const btnGrayMat = new THREE.MeshStandardMaterial({ color: '#3b404c', roughness: 0.42 });
+    const btnVolDownMat = new THREE.MeshStandardMaterial({ color: '#3b404c', roughness: 0.42 });
+    const btnVolUpMat = new THREE.MeshStandardMaterial({ color: '#3b404c', roughness: 0.42 });
     const btnBlueMat = new THREE.MeshStandardMaterial({ color: '#3d5afe', roughness: 0.38 });
     const btnRedMat = new THREE.MeshStandardMaterial({ color: '#eb5757', roughness: 0.38 });
 
-    const buttonSpecs: Array<{ x: number; mat: THREE.Material; toneDigit?: number }> = [
-      { x: -0.56, mat: btnGrayMat }, // VOL -
-      { x: -0.45, mat: btnGrayMat }, // VOL +
+    const buttonSpecs: Array<{ x: number; mat: THREE.Material; toneDigit?: number; volRole?: 'down' | 'up' }> = [
+      { x: -0.56, mat: btnVolDownMat, volRole: 'down' }, // VOL -
+      { x: -0.45, mat: btnVolUpMat, volRole: 'up' },     // VOL +
       { x: -0.26, mat: btnRedMat },  // DEMO
       { x: -0.04, mat: btnGrayMat }, // TEMPO -
       { x: 0.07, mat: btnGrayMat },  // TEMPO +
@@ -457,6 +493,8 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = ({
     for (let d = 0; d < 10; d++) {
       buttonSpecs.push({ x: 0.62 + d * 0.145, mat: btnGrayMat.clone(), toneDigit: d });
     }
+    let volDownMesh: THREE.Mesh | null = null;
+    let volUpMesh: THREE.Mesh | null = null;
     for (const b of buttonSpecs) {
       const btn = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.042, 0.16), b.mat);
       btn.position.set(b.x, 0.252, -0.12);
@@ -465,7 +503,17 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = ({
         btn.userData = { toneDigit: b.toneDigit, baseY: 0.252 };
         clickableToneBtns.push(btn);
       }
+      if (b.volRole === 'down') volDownMesh = btn;
+      if (b.volRole === 'up') volUpMesh = btn;
       keyboardGroup.add(btn);
+    }
+    if (volDownMesh && volUpMesh) {
+      volButtonsRef.current = {
+        downMesh: volDownMesh,
+        downMat: btnVolDownMat,
+        upMesh: volUpMesh,
+        upMat: btnVolUpMat,
+      };
     }
 
     // Back Panel: OUTPUT Jack (3.5mm TRS) + DC 7.5V Jack
@@ -660,13 +708,16 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = ({
     });
     ro.observe(el);
 
-    // Colors for key states
+    // Colors for key & VOL button states
     const colorWhiteIdle = new THREE.Color('#fdfdfd');
     const colorBlackIdle = new THREE.Color('#18191d');
     const colorRedActive = new THREE.Color('#eb5757');
     const colorRedEmissive = new THREE.Color('#dc2626');
     const colorTargetBlue = new THREE.Color('#3d5afe');
     const colorTargetEmissive = new THREE.Color('#2563eb');
+    const colorBtnIdle = new THREE.Color('#3b404c');
+    const colorVolDown = new THREE.Color('#f59e0b');
+    const colorVolUp = new THREE.Color('#2f9e6e');
     const colorZero = new THREE.Color('#000000');
 
     let rafId = 0;
@@ -674,6 +725,22 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = ({
       rafId = requestAnimationFrame(animate);
       const activeSet = activeNotesRef.current;
       const targetSet = targetNotesRef.current;
+
+      // Animate 3D physical VOLUME - / + buttons when hardware volume changes or confirmation beep is detected
+      const vb = volButtonsRef.current;
+      if (vb) {
+        const dir = volFlashRef.current;
+        const downOn = dir === 'down' || dir === 'beep';
+        const upOn = dir === 'up' || dir === 'beep';
+        vb.downMesh.position.y += ((downOn ? 0.236 : 0.252) - vb.downMesh.position.y) * 0.35;
+        vb.upMesh.position.y += ((upOn ? 0.236 : 0.252) - vb.upMesh.position.y) * 0.35;
+        vb.downMat.color.copy(downOn ? colorVolDown : colorBtnIdle);
+        vb.downMat.emissive.copy(downOn ? colorVolDown : colorZero);
+        vb.downMat.emissiveIntensity = downOn ? 0.65 : 0;
+        vb.upMat.color.copy(upOn ? colorVolUp : colorBtnIdle);
+        vb.upMat.emissive.copy(upOn ? colorVolUp : colorZero);
+        vb.upMat.emissiveIntensity = upOn ? 0.65 : 0;
+      }
 
       keyMap.forEach((entry, midi) => {
         const isPressed = activeSet.has(midi);
@@ -744,6 +811,7 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = ({
 
       keyMeshesRef.current.clear();
       labelMeshesRef.current = [];
+      volButtonsRef.current = null;
       panelMatRef.current = null;
       cameraRef.current = null;
       controlsRef.current = null;
@@ -779,6 +847,67 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = ({
           {isCalibrating && (
             <span className="chip danger mono" style={{ fontSize: 11 }}>
               En Sol Tuşa (Fa) Basılı Tut ({calibrationProgress}/10)
+            </span>
+          )}
+          {isLearningBeep && (
+            <span className="chip accent mono" style={{ fontSize: 11 }}>
+              🔔 Şimdi SA-11’de VOL − veya VOL + tuşuna 1 kez bas!
+            </span>
+          )}
+          {isCalibratingVolMax && (
+            <span className="chip accent mono" style={{ fontSize: 11 }}>
+              🔊 SA-11 sesi MAX iken herhangi bir tuşa bas!
+            </span>
+          )}
+          {isLineInConnected && physicalVolEstimate && !isCalibrating && !isLearningBeep && !isCalibratingVolMax && (
+            <span
+              className={`chip mono ${
+                physicalVolEstimate.status === 'clipping'
+                  ? 'danger'
+                  : physicalVolEstimate.status === 'low'
+                  ? ''
+                  : 'ok'
+              }`}
+              style={{
+                fontSize: 11,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 5,
+                ...(physicalVolEstimate.status === 'low'
+                  ? { background: 'rgba(217,119,6,0.14)', color: 'var(--warn)' }
+                  : {}),
+              }}
+              title={`Algılanan Casio SA-11 fiziksel ses seviyesi: ${physicalVolEstimate.level}/5 (${physicalVolEstimate.peakDb} dBFS)`}
+            >
+              <Volume2 size={12} />
+              <span>VOL {physicalVolEstimate.level}/5</span>
+              <span style={{ display: 'inline-flex', gap: 2, alignItems: 'flex-end', height: 10 }}>
+                {[1, 2, 3, 4, 5].map((bar) => (
+                  <span
+                    key={bar}
+                    style={{
+                      width: 3,
+                      height: 3 + bar * 1.4,
+                      borderRadius: 1,
+                      background: bar <= physicalVolEstimate.level ? 'currentColor' : 'rgba(100,116,139,0.28)',
+                    }}
+                  />
+                ))}
+              </span>
+              {physicalVolEstimate.status === 'clipping' && <span>(Clipping!)</span>}
+              {physicalVolEstimate.status === 'low' && <span>(Kısık)</span>}
+            </span>
+          )}
+          {volEventLabel && (
+            <span
+              className={`chip ${volFlashDir === 'down' ? '' : volFlashDir === 'up' ? 'ok' : 'accent'}`}
+              style={{
+                fontSize: 11,
+                fontWeight: 700,
+                ...(volFlashDir === 'down' ? { background: 'rgba(217,119,6,0.16)', color: 'var(--warn)' } : {}),
+              }}
+            >
+              {volEventLabel}
             </span>
           )}
         </div>
@@ -865,6 +994,56 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = ({
                 title="Aynı anda 3–4 tuş (akor) algılama modunu aç/kapa"
               >
                 {polyphonicMode ? '🎹 Akor Modu: Açık' : '🎹 Akor Modu'}
+              </button>
+            )}
+            {onToggleAutoGain && (
+              <button
+                className={`btn btn-sm ${autoGainEnabled ? 'btn-ok' : ''}`}
+                onClick={onToggleAutoGain}
+                title="Klavyeden sesi kıstığında bile nota algılamasını ve monitör sesini koruyan Akıllı Kazanç (AGC)"
+              >
+                ⚡ Akıllı Kazanç: {autoGainEnabled ? 'Açık' : 'Kapalı'}
+              </button>
+            )}
+            {onStartLearnBeep && (
+              <button
+                className={`btn btn-sm ${isLearningBeep ? 'btn-danger' : learnedBeepHz ? 'btn-primary' : ''}`}
+                disabled={!isLineInConnected}
+                onClick={() => {
+                  if (learnedBeepHz && !isLearningBeep && onClearLearnedBeep) {
+                    onClearLearnedBeep();
+                  } else {
+                    onStartLearnBeep();
+                  }
+                }}
+                title={
+                  !isLineInConnected
+                    ? 'Önce Line-In bağlayın'
+                    : learnedBeepHz
+                    ? `Kayıtlı ses tuşu bipi: ${learnedBeepHz} Hz (sıfırlamak için tıklayın)`
+                    : 'Casio SA-11’de VOL −/+ tuşuna basınca çıkan bip sesini cihaza tanıtın'
+                }
+              >
+                <Bell size={12} />{' '}
+                {isLearningBeep
+                  ? 'Bip Bekleniyor...'
+                  : learnedBeepHz
+                  ? `Bip: ${learnedBeepHz} Hz ✕`
+                  : 'Bip Tanıt'}
+              </button>
+            )}
+            {onStartCalibrateVolMax && (
+              <button
+                className={`btn btn-sm ${isCalibratingVolMax ? 'btn-danger' : ''}`}
+                disabled={!isLineInConnected}
+                onClick={onStartCalibrateVolMax}
+                title={
+                  isLineInConnected
+                    ? 'Casio SA-11 sesi en yüksekteyken (5/5) tek tuşa basıp referansı kilitleyin'
+                    : 'Önce Line-In bağlayın'
+                }
+              >
+                <Volume2 size={12} /> {isCalibratingVolMax ? 'Max Tuş Bekleniyor...' : 'Max Ses (5/5)'}
               </button>
             )}
             {tuningCents !== 0 && (

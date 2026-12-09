@@ -9,6 +9,7 @@ export interface PitchReading {
   key: SA11Key | null;
   cents: number | null;
   rmsDb: number;
+  rawRmsDb?: number;
   confidence: number;
 }
 
@@ -16,7 +17,23 @@ export interface ChordReading {
   keys: SA11Key[];
   midis: number[];
   rmsDb: number;
+  rawRmsDb?: number;
   confidence: number;
+}
+
+export interface VolumeEstimate {
+  level: 1 | 2 | 3 | 4 | 5;
+  percent: number;
+  status: 'clipping' | 'ideal' | 'low';
+  peakDb: number;
+}
+
+export interface VolumeBeepReading {
+  detected: boolean;
+  freqHz: number | null;
+  rmsDb: number;
+  confidence: number;
+  matchedLearned: boolean;
 }
 
 export interface LiveFilterConfig {
@@ -26,6 +43,7 @@ export interface LiveFilterConfig {
   monitorOutput: boolean; // Listen to filtered Line-In through PC speakers
   monitorGain: number;    // 0.0 .. 2.5 gain to balance real keyboard with site volume
   gateThresholdDb: number;
+  autoGainEnabled?: boolean; // Adaptive low-volume pitch gate + smooth monitor AGC
 }
 
 // Precomputed right-emphasized Hann window (4096 samples) that concentrates >80% weight
@@ -375,6 +393,201 @@ export function detectPitchYIN(
   return { freq: sampleRate / betterTau, confidence };
 }
 
+// Map true physical Line-In peak dBFS to Casio SA-11's 5 physical volume levels (1/5 .. 5/5)
+export function estimateSa11VolumeLevel(peakDb: number, refMaxDb = -12): VolumeEstimate {
+  const safePeak = Number.isFinite(peakDb) ? Math.max(-96, Math.min(0, peakDb)) : -96;
+  const safeRef = Number.isFinite(refMaxDb) ? Math.max(-36, Math.min(-2, refMaxDb)) : -12;
+  const drop = Math.max(0, safeRef - safePeak);
+
+  let level: 1 | 2 | 3 | 4 | 5;
+  if (drop < 3.0) level = 5;
+  else if (drop < 8.5) level = 4;
+  else if (drop < 14.0) level = 3;
+  else if (drop < 20.0) level = 2;
+  else level = 1;
+
+  const percent = Math.max(10, Math.min(100, Math.round(100 - (drop / 26) * 85)));
+  const status: 'clipping' | 'ideal' | 'low' =
+    safePeak > -2.5 ? 'clipping' : safePeak < -44 ? 'low' : 'ideal';
+
+  return { level, percent, status, peakDb: Number(safePeak.toFixed(1)) };
+}
+
+// Measure dominant tonal frequency (200..4500 Hz) in a short audio burst — used for 1-click "Bip Tanıt"
+export function measureDominantToneHz(
+  buffer: Float32Array,
+  sampleRate: number
+): { freqHz: number | null; rmsDb: number; concentration: number } {
+  const len = Math.min(buffer.length, 1024);
+  if (len < 128 || !Number.isFinite(sampleRate) || sampleRate <= 0) {
+    return { freqHz: null, rmsDb: -96, concentration: 0 };
+  }
+  const offset = buffer.length - len;
+  let mean = 0;
+  for (let i = 0; i < len; i++) mean += buffer[offset + i];
+  mean /= len;
+
+  const xw = new Float32Array(len);
+  let sumSq = 0;
+  let rawSq = 0;
+  for (let i = 0; i < len; i++) {
+    const s = buffer[offset + i] - mean;
+    rawSq += s * s;
+    const w = 0.5 * (1 - Math.cos((2 * Math.PI * i) / (len - 1)));
+    const v = s * w;
+    xw[i] = v;
+    sumSq += v * v;
+  }
+  const rawRms = Math.sqrt(rawSq / len);
+  const rmsDb = 20 * Math.log10(Math.max(rawRms, 1e-5));
+  const winRms = Math.sqrt(sumSq / len);
+  if (winRms < 1e-4) {
+    return { freqHz: null, rmsDb, concentration: 0 };
+  }
+
+  const maxScanHz = Math.min(4500, sampleRate * 0.42);
+  const mags: number[] = [];
+  let bestF = 0;
+  let bestMag = 0;
+  for (let f = 220; f <= maxScanHz; f += 45) {
+    const m = goertzelMag(xw, f, sampleRate);
+    mags.push(m);
+    if (m > bestMag) {
+      bestMag = m;
+      bestF = f;
+    }
+  }
+  if (mags.length === 0 || bestMag <= 0) {
+    return { freqHz: null, rmsDb, concentration: 0 };
+  }
+  const sorted = [...mags].sort((a, b) => a - b);
+  const median = sorted[Math.floor(sorted.length / 2)] || 1e-6;
+  const concentration = bestMag / median;
+
+  let refinedF = bestF;
+  let refinedMag = bestMag;
+  const fLow = Math.max(180, bestF - 45);
+  const fHigh = Math.min(maxScanHz, bestF + 45);
+  for (let f = fLow; f <= fHigh; f += 6) {
+    const m = goertzelMag(xw, f, sampleRate);
+    if (m > refinedMag) {
+      refinedMag = m;
+      refinedF = f;
+    }
+  }
+  return {
+    freqHz: concentration >= 3.2 ? Math.round(refinedF) : null,
+    rmsDb,
+    concentration,
+  };
+}
+
+// Detect Casio SA-11 VOLUME button confirmation beep without interfering with F3–C6 musical keys.
+// Automatically detects high-band tonal beeps (1150–4400 Hz, above C6=1046.5 Hz) AND supports
+// user-learned beep frequencies (even if in-band via 1-click "Bip Tanıt").
+export function detectVolumeBeep(
+  buffer: Float32Array,
+  sampleRate: number,
+  noiseFloorDb = -60,
+  learnedBeepHz: number | null = null
+): VolumeBeepReading {
+  const len = Math.min(buffer.length, 1024);
+  if (len < 128 || !Number.isFinite(sampleRate) || sampleRate <= 0) {
+    return { detected: false, freqHz: null, rmsDb: -96, confidence: 0, matchedLearned: false };
+  }
+  const offset = buffer.length - len;
+  let mean = 0;
+  for (let i = 0; i < len; i++) mean += buffer[offset + i];
+  mean /= len;
+
+  const xw = new Float32Array(len);
+  let rawSq = 0;
+  let winSq = 0;
+  for (let i = 0; i < len; i++) {
+    const s = buffer[offset + i] - mean;
+    rawSq += s * s;
+    const w = 0.5 * (1 - Math.cos((2 * Math.PI * i) / (len - 1)));
+    const v = s * w;
+    xw[i] = v;
+    winSq += v * v;
+  }
+  const rawRms = Math.sqrt(rawSq / len);
+  const rmsDb = 20 * Math.log10(Math.max(rawRms, 1e-5));
+  const winRms = Math.sqrt(winSq / len);
+  const gateDb = Math.max(noiseFloorDb + 6, -54);
+
+  if (rmsDb < gateDb || winRms < 1e-4) {
+    return { detected: false, freqHz: null, rmsDb, confidence: 0, matchedLearned: false };
+  }
+
+  // Path 1: User-learned exact beep frequency ("Bip Tanıt")
+  if (learnedBeepHz && Number.isFinite(learnedBeepHz) && learnedBeepHz >= 180 && learnedBeepHz < sampleRate * 0.44) {
+    const targetMag = goertzelMag(xw, learnedBeepHz, sampleRate);
+    const sideLo = goertzelMag(xw, Math.max(120, learnedBeepHz * 0.84), sampleRate);
+    const sideHi = goertzelMag(xw, Math.min(sampleRate * 0.44, learnedBeepHz * 1.16), sampleRate);
+    const sideAvg = (sideLo + sideHi) * 0.5 + 1e-6;
+    const localRatio = targetMag / sideAvg;
+    const prominence = targetMag / (winRms + 1e-6);
+    if (localRatio >= 3.8 && prominence >= 0.25) {
+      return {
+        detected: true,
+        freqHz: Math.round(learnedBeepHz),
+        rmsDb,
+        confidence: Math.min(1, prominence),
+        matchedLearned: true,
+      };
+    }
+  }
+
+  // Path 2: Automatic high-band confirmation beep (1150–4400 Hz, cleanly above C6 = 1046.5 Hz)
+  let keyBandMax = 0;
+  for (let f = 175; f <= 1060; f += 58) {
+    const m = goertzelMag(xw, f, sampleRate);
+    if (m > keyBandMax) keyBandMax = m;
+  }
+
+  const maxHighHz = Math.min(4400, sampleRate * 0.42);
+  const highMags: number[] = [];
+  let bestHighF = 0;
+  let bestHighMag = 0;
+  for (let f = 1150; f <= maxHighHz; f += 65) {
+    const m = goertzelMag(xw, f, sampleRate);
+    highMags.push(m);
+    if (m > bestHighMag) {
+      bestHighMag = m;
+      bestHighF = f;
+    }
+  }
+  if (highMags.length === 0) {
+    return { detected: false, freqHz: null, rmsDb, confidence: 0, matchedLearned: false };
+  }
+  const sortedHigh = [...highMags].sort((a, b) => a - b);
+  const highMedian = sortedHigh[Math.floor(sortedHigh.length / 2)] || 1e-6;
+  const tonalRatio = bestHighMag / highMedian;
+  const prominence = bestHighMag / (winRms + 1e-6);
+
+  if (bestHighMag > keyBandMax * 1.55 && tonalRatio >= 4.0 && prominence >= 0.22) {
+    let refinedF = bestHighF;
+    let refinedMag = bestHighMag;
+    for (let f = Math.max(1130, bestHighF - 60); f <= Math.min(maxHighHz, bestHighF + 60); f += 10) {
+      const m = goertzelMag(xw, f, sampleRate);
+      if (m > refinedMag) {
+        refinedMag = m;
+        refinedF = f;
+      }
+    }
+    return {
+      detected: true,
+      freqHz: Math.round(refinedF),
+      rmsDb,
+      confidence: Math.min(1, prominence),
+      matchedLearned: false,
+    };
+  }
+
+  return { detected: false, freqHz: null, rmsDb, confidence: 0, matchedLearned: false };
+}
+
 /**
  * Encode Float32 mono PCM chunks into a standard 16-bit PCM WAV Blob
  */
@@ -419,12 +632,16 @@ export class SA11AudioEngine {
   private rawAnalyser: AnalyserNode | null = null;
   private filteredAnalyser: AnalyserNode | null = null;
   private filterNodes: AudioNode[] = [];
+  private agcGainNode: GainNode | null = null;
   private monitorGain: GainNode | null = null;
   private recorderNode: ScriptProcessorNode | null = null;
 
   private isRecording = false;
   private recordedChunks: Float32Array[] = [];
   private timeBuf = new Float32Array(4096);
+  private rawTimeBuf = new Float32Array(2048);
+  private noiseFloorDb = -62;
+  private currentAgcGain = 1.0;
 
   private filterConfig: LiveFilterConfig = {
     enabled: true,
@@ -433,6 +650,7 @@ export class SA11AudioEngine {
     monitorOutput: false,
     monitorGain: 1.25,
     gateThresholdDb: -38,
+    autoGainEnabled: true,
   };
 
   public ensureContext(): AudioContext {
@@ -499,6 +717,11 @@ export class SA11AudioEngine {
     this.filteredAnalyser.fftSize = 4096;
     this.filteredAnalyser.smoothingTimeConstant = 0.72;
 
+    this.agcGainNode = ctx.createGain();
+    this.agcGainNode.gain.value = 1.0;
+    this.currentAgcGain = 1.0;
+    this.noiseFloorDb = -62;
+
     this.monitorGain = ctx.createGain();
     this.monitorGain.gain.value = this.filterConfig.monitorOutput ? this.filterConfig.monitorGain : 0.0;
 
@@ -534,14 +757,18 @@ export class SA11AudioEngine {
     this.sourceNode = null;
     this.rawAnalyser = null;
     this.filteredAnalyser = null;
+    this.agcGainNode = null;
     this.monitorGain = null;
     this.recorderNode = null;
+    this.currentAgcGain = 1.0;
+    this.noiseFloorDb = -62;
   }
 
   private teardownGraph(): void {
     try { this.sourceNode?.disconnect(); } catch {}
     try { this.rawAnalyser?.disconnect(); } catch {}
     try { this.filteredAnalyser?.disconnect(); } catch {}
+    try { this.agcGainNode?.disconnect(); } catch {}
     try { this.monitorGain?.disconnect(); } catch {}
     try { this.recorderNode?.disconnect(); } catch {}
     for (const n of this.filterNodes) {
@@ -565,6 +792,10 @@ export class SA11AudioEngine {
       // Smooth gain update with zero audio clicks/crackles while dragging slider
       const target = this.filterConfig.monitorOutput ? this.filterConfig.monitorGain : 0.0;
       this.monitorGain.gain.setTargetAtTime(target, this.ctx.currentTime, 0.015);
+      if (this.agcGainNode && this.filterConfig.autoGainEnabled === false) {
+        this.currentAgcGain = 1.0;
+        this.agcGainNode.gain.setTargetAtTime(1.0, this.ctx.currentTime, 0.04);
+      }
     }
   }
 
@@ -636,19 +867,97 @@ export class SA11AudioEngine {
     silentGain.connect(this.ctx.destination);
     this.filterNodes.push(silentGain);
 
-    // Optional live monitoring (crisp full-range sound!)
+    // Optional live monitoring (crisp full-range sound + smooth AGC compensation when enabled!)
     this.monitorGain.gain.value = this.filterConfig.monitorOutput ? this.filterConfig.monitorGain : 0.0;
-    audioTail.connect(this.monitorGain);
+    if (this.agcGainNode) {
+      this.agcGainNode.gain.value = this.filterConfig.autoGainEnabled ? this.currentAgcGain : 1.0;
+      audioTail.connect(this.agcGainNode);
+      this.agcGainNode.connect(this.monitorGain);
+    } else {
+      audioTail.connect(this.monitorGain);
+    }
     this.monitorGain.connect(this.ctx.destination);
+  }
+
+  private readRawRmsDb(): number {
+    if (!this.rawAnalyser) return -96;
+    this.rawAnalyser.getFloatTimeDomainData(this.rawTimeBuf);
+    const start = Math.max(0, this.rawTimeBuf.length - 1024);
+    const count = this.rawTimeBuf.length - start;
+    let mean = 0;
+    for (let i = start; i < this.rawTimeBuf.length; i++) mean += this.rawTimeBuf[i];
+    mean /= count;
+    let sumSq = 0;
+    for (let i = start; i < this.rawTimeBuf.length; i++) {
+      const s = this.rawTimeBuf[i] - mean;
+      sumSq += s * s;
+    }
+    const rms = Math.sqrt(sumSq / count);
+    return 20 * Math.log10(Math.max(rms, 1e-5));
+  }
+
+  private updateNoiseFloorAndAgc(rawRmsDb: number, hasActiveSignal: boolean): void {
+    if (!hasActiveSignal && rawRmsDb < -42) {
+      const alpha = rawRmsDb < this.noiseFloorDb ? 0.12 : 0.025;
+      this.noiseFloorDb = Math.max(-78, Math.min(-42, this.noiseFloorDb * (1 - alpha) + rawRmsDb * alpha));
+    }
+    if (!this.agcGainNode || !this.ctx) return;
+    if (!this.filterConfig.autoGainEnabled) {
+      if (Math.abs(this.currentAgcGain - 1.0) > 0.01) {
+        this.currentAgcGain = 1.0;
+        this.agcGainNode.gain.setTargetAtTime(1.0, this.ctx.currentTime, 0.05);
+      }
+      return;
+    }
+    if (hasActiveSignal && rawRmsDb > this.noiseFloorDb + 6) {
+      const targetDb = -16;
+      const neededGain = Math.pow(10, (targetDb - rawRmsDb) / 20);
+      const clamped = Math.max(0.65, Math.min(5.0, neededGain));
+      const tc = clamped < this.currentAgcGain ? 0.035 : 0.12;
+      this.currentAgcGain = clamped;
+      this.agcGainNode.gain.setTargetAtTime(clamped, this.ctx.currentTime, tc);
+    }
+  }
+
+  private getEffectiveGateDb(): number {
+    if (this.filterConfig.autoGainEnabled) {
+      return Math.min(this.filterConfig.gateThresholdDb, Math.max(-56, this.noiseFloorDb + 7));
+    }
+    return this.filterConfig.gateThresholdDb;
+  }
+
+  public getNoiseFloorDb(): number {
+    return this.noiseFloorDb;
+  }
+
+  public getAgcGainDb(): number {
+    return Number((20 * Math.log10(Math.max(this.currentAgcGain, 0.1))).toFixed(1));
+  }
+
+  public analyzeVolumeBeep(learnedBeepHz: number | null = null): VolumeBeepReading {
+    if (!this.rawAnalyser || !this.ctx) {
+      return { detected: false, freqHz: null, rmsDb: -96, confidence: 0, matchedLearned: false };
+    }
+    this.rawAnalyser.getFloatTimeDomainData(this.rawTimeBuf);
+    return detectVolumeBeep(this.rawTimeBuf, this.ctx.sampleRate, this.noiseFloorDb, learnedBeepHz);
+  }
+
+  public measureBeepCandidateHz(): { freqHz: number | null; rmsDb: number } {
+    if (!this.rawAnalyser || !this.ctx) {
+      return { freqHz: null, rmsDb: -96 };
+    }
+    this.rawAnalyser.getFloatTimeDomainData(this.rawTimeBuf);
+    const res = measureDominantToneHz(this.rawTimeBuf, this.ctx.sampleRate);
+    return { freqHz: res.freqHz, rmsDb: res.rmsDb };
   }
 
   public analyzeLivePitch(octaveShift = 0, tuningCents = 0, calibrationMode = false): PitchReading {
     if (!this.filteredAnalyser || !this.ctx) {
-      return { freqHz: null, key: null, cents: null, rmsDb: -96, confidence: 0 };
+      return { freqHz: null, key: null, cents: null, rmsDb: -96, rawRmsDb: -96, confidence: 0 };
     }
     this.filteredAnalyser.getFloatTimeDomainData(this.timeBuf);
+    const rawRmsDb = this.readRawRmsDb();
 
-    // Compute RMS over the MOST RECENT 1024 samples (~21 ms) so key release is instant!
     const recentStart = Math.max(0, this.timeBuf.length - 1024);
     let sumSq = 0;
     for (let i = recentStart; i < this.timeBuf.length; i++) {
@@ -657,15 +966,16 @@ export class SA11AudioEngine {
     const rms = Math.sqrt(sumSq / (this.timeBuf.length - recentStart));
     const rmsDb = 20 * Math.log10(Math.max(rms, 1e-5));
 
-    if (rmsDb < this.filterConfig.gateThresholdDb) {
-      return { freqHz: null, key: null, cents: null, rmsDb, confidence: 0 };
+    const effectiveGate = this.getEffectiveGateDb();
+    if (rmsDb < effectiveGate) {
+      this.updateNoiseFloorAndAgc(rawRmsDb, false);
+      return { freqHz: null, key: null, cents: null, rmsDb, rawRmsDb, confidence: 0 };
     }
 
     if (calibrationMode) {
-      // Free-frequency YIN for calibration (when holding leftmost F key steadily)
       const { freq, confidence } = detectPitchYIN(this.timeBuf, this.ctx.sampleRate);
       if (!freq || confidence < 0.8) {
-        return { freqHz: null, key: null, cents: null, rmsDb, confidence };
+        return { freqHz: null, key: null, cents: null, rmsDb, rawRmsDb, confidence };
       }
       const adjustedFreq = freq / (Math.pow(2, octaveShift) * Math.pow(2, tuningCents / 1200));
       const match = findClosestSA11Key(adjustedFreq);
@@ -674,31 +984,34 @@ export class SA11AudioEngine {
         key: match?.key ?? null,
         cents: match?.cents ?? null,
         rmsDb,
+        rawRmsDb,
         confidence,
       };
     }
 
-    // Normal fast playing: 32-Key Right-Weighted Spectral Comb (handles rapid strikes & ringing overlaps!)
     const { key, freqHz, confidence } = detectKeySpectralComb(
       this.timeBuf,
       this.ctx.sampleRate,
       octaveShift,
       tuningCents
     );
+    this.updateNoiseFloorAndAgc(rawRmsDb, Boolean(key));
     return {
       freqHz,
       key,
       cents: key ? 0 : null,
       rmsDb,
+      rawRmsDb,
       confidence,
     };
   }
 
   public analyzeLiveChord(octaveShift = 0, tuningCents = 0, maxNotes = 4): ChordReading {
     if (!this.filteredAnalyser || !this.ctx) {
-      return { keys: [], midis: [], rmsDb: -96, confidence: 0 };
+      return { keys: [], midis: [], rmsDb: -96, rawRmsDb: -96, confidence: 0 };
     }
     this.filteredAnalyser.getFloatTimeDomainData(this.timeBuf);
+    const rawRmsDb = this.readRawRmsDb();
 
     const recentStart = Math.max(0, this.timeBuf.length - 1024);
     let sumSq = 0;
@@ -708,8 +1021,10 @@ export class SA11AudioEngine {
     const rms = Math.sqrt(sumSq / (this.timeBuf.length - recentStart));
     const rmsDb = 20 * Math.log10(Math.max(rms, 1e-5));
 
-    if (rmsDb < this.filterConfig.gateThresholdDb) {
-      return { keys: [], midis: [], rmsDb, confidence: 0 };
+    const effectiveGate = this.getEffectiveGateDb();
+    if (rmsDb < effectiveGate) {
+      this.updateNoiseFloorAndAgc(rawRmsDb, false);
+      return { keys: [], midis: [], rmsDb, rawRmsDb, confidence: 0 };
     }
 
     const { keys, midis, confidence } = detectChordSpectralComb(
@@ -719,7 +1034,8 @@ export class SA11AudioEngine {
       tuningCents,
       maxNotes
     );
-    return { keys, midis, rmsDb, confidence };
+    this.updateNoiseFloorAndAgc(rawRmsDb, midis.length > 0);
+    return { keys, midis, rmsDb, rawRmsDb, confidence };
   }
 
   public getAnalyserData(): {
