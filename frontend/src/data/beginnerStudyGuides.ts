@@ -757,7 +757,7 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
     lightMathNote:
       'Nota süreleri tam bir ikili bölme (1, 1/2, 1/4, 1/8, 1/16) sistemidir. Noktalı nota ise süreyi 1.5 katına (T × 3/2) çıkarır.',
     howToStudy: [
-      'Aşağıdaki 5 süre kartının yanındaki Play (▶) butonlarına basarak 4, 2, 1 ve yarım vuruş farkını duy.',
+      'Aşağıdaki 7 süre ve es kartının yanındaki Play (▶) butonlarına basarak birlik, noktalı ikilik, ikilik, noktalı dörtlük, dörtlük ve sekizlik farkını duy.',
       'Metronomu 72 BPM aç: Birlik notada 4 tık boyunca tuşu bırakma, İkilikte 2 tık tut.',
       'Sekizliklerde "1-ve-2-ve" diye sayarak her vuruşa iki eşit nota sığdır.',
     ],
@@ -843,7 +843,7 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
     lessonSections: [
       {
         heading: '1. Gözle Deşifre Sınavı (Görsel Refleks)',
-        body: 'Portede tek bir nota belirir ve sen klavyede doğru tuşa basarsın. Seviye 1’de sadece 5 temel tuş (Do–Sol), Seviye 2’de tam 1 oktav, Seviye 3’te tüm SA-11 beyaz tuşları ve Seviye 4’te diyezli siyah tuşlar gelir. Hedefin önce yavaş ama %90+ doğrulukla art arda 5 doğru seri (streak) yakalamak!',
+        body: 'Portede tek bir nota belirir ve sen klavyede doğru tuşa basarsın. Seviye 1’de 5 temel tuş (Do–Sol), Seviye 2–3’te tam oktav ve tüm beyaz tuşlar, Seviye 4’te diyez/bemol siyah tuşlar, Seviye 5’te Fa (Bas) Anahtarı ve Seviye 6–7’de Sol Majör (1♯) ile Fa Majör (1♭) ton donanımları gelir. Ayrıca 4 sınav modu (Gözle Deşifre, Tek Nota Kulak, Aralık Kulak ve Akor Rengi) ile tüm Aşama 5–8 becerilerini burada ölçebilirsin!',
       },
       {
         heading: '2. Kulak Eğitimi (Duyduğun Sesi Bulmak)',
@@ -1340,7 +1340,7 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
       },
       {
         heading: '3. Gizemli İkili: Yarı-Eksik (Ø7) ve Tam Eksik (°7)',
-        body: 'Bm7♭5 (Si–Re–Fa–La) minör şarkılarda gerilimi zarifçe hazırlar. C°7 (Do–Mi♭–Fa♯–La) ise tüm komşu notaları tam 3’er yarım ses uzaklıkta olan kusursuz simetrik bir akordur; film müziklerinde gerilim ve gizem anlarının vazgeçilmezidir.',
+        body: 'Bm7♭5 (Si–Re–Fa–La) minör şarkılarda gerilimi zarifçe hazırlar. C°7 (Do–Mi♭–Sol♭–La) ise tüm komşu notaları tam 3’er yarım ses uzaklıkta olan kusursuz simetrik bir akordur; film müziklerinde gerilim ve gizem anlarının vazgeçilmezidir.',
       },
     ],
     lightMathNote:
@@ -1398,10 +1398,10 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
     howToStudy: [
       'Önce sadece klavyedeki siyah tuşlara (5’li grup) özgürce basarak "yanlış notasız" 30 saniye doğaçlama yap!',
       'Sonra La3–Do4–Re4–Mi4–Sol4–La4 (La Minör Pentatonik) dizisini yukarı-aşağı akıcı çal.',
-      'Şimdi aradaki Re♯4 (Blue Note) siyah tuşunu ekleyip aşağıdaki La Blues Gamı alıştırmasını ritmik biçimde tamamla.',
+      'Şimdi aradaki Mi♭4 (♭5 Blue Note / Re♯4) siyah tuşunu ekleyip aşağıdaki La Blues Gamı alıştırmasını ritmik biçimde tamamla.',
     ],
     commonMistake:
-      'Blue Note’u (Re♯4) uzun süre tek başına basıp orada bitirmek. Bu nota en güzel, komşuları olan Re4 veya Mi4’e hızlıca kayarak çözüldüğünde duyulur.',
+      'Blue Note’u (Mi♭4 / ♭5) uzun süre tek başına basıp orada bitirmek. Bu nota en güzel, komşuları olan Re4 veya Mi4’e hızlıca kayarak çözüldüğünde duyulur.',
     sa11Tip:
       'SA-11’de 04 (Jazz Organ) veya 35 (Elec Guitar) tonunu seç, Music Maker’da bir ritim aç ve La Blues gamının 6 tuşuyla kendi ilk canlı solonu at!',
     recommendedBookId: 'mount-fundamentals',
@@ -1826,7 +1826,7 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
       },
       {
         heading: '3. Sihirli Kısa Yol: Triton İkamesi (G7 yerine D♭7!)',
-        body: 'Dm7’den Cmaj7’ye giderken ortadaki G7 yerine, C’nin sadece yarım ses üstündeki D♭7 (Do♯–Fa–Sol♯–Si) akorunu bas! Bas notası Re → Re♭ → Do diye ipek gibi yarımşar ses kayar ve kulağa anında profesyonel caz piyanisti tınısı verir.',
+        body: 'Dm7’den Cmaj7’ye giderken ortadaki G7 yerine, C’nin sadece yarım ses üstündeki D♭7 (Re♭–Fa–La♭–Si) akorunu bas! Bas notası Re → Re♭ → Do diye ipek gibi yarımşar ses kayar ve kulağa anında profesyonel caz piyanisti tınısı verir.',
       },
     ],
     lightMathNote:
@@ -1851,7 +1851,7 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
       },
       {
         q: 'Do Majör’de G7 yerine kullanılıp kromatik bas (Re → Re♭ → Do) sağlayan "Triton İkamesi" akoru hangisidir?',
-        options: ['D♭7 (Do♯–Fa–Sol♯–Si)', 'Fmaj7', 'Am7'],
+        options: ['D♭7 (Re♭–Fa–La♭–Si)', 'Fmaj7', 'Am7'],
         correctIdx: 0,
         explanation: 'D♭7 akoru G7 ile aynı triton çekirdeğini (Fa ve Si) paylaştığı için G7 yerine geçebilir.',
       },

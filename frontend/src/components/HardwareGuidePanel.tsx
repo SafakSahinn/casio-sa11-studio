@@ -31,7 +31,7 @@ export const HardwareGuidePanel: React.FC<HardwareGuidePanelProps> = ({
           </div>
 
           <p style={{ fontSize: 13.5, marginBottom: 14 }}>
-            Tahmininiz <strong>tamamen doğru</strong>! Casio SA-11'in arkasındaki <strong>OUTPUT</strong> çıkışını, bilgisayar anakartının arkasındaki <strong>MAVİ (Line-In)</strong> jakına <strong>3.5 mm TRS → 3.5 mm TRS AUX kablosu</strong> ile bağlamalısınız.
+            Casio SA-11’in arkasındaki <strong>OUTPUT</strong> çıkışını, bilgisayar anakartının arkasındaki <strong>MAVİ (Line-In)</strong> jakına <strong>3.5 mm TRS → 3.5 mm TRS AUX kablosu</strong> ile bağlamalısınız.
           </p>
 
           {/* Visual PC Motherboard Audio Jacks SVG */}

@@ -92,8 +92,8 @@ function createTopPanelTexture(selectedToneCode: string): THREE.CanvasTexture {
   // Printed 100-Tone Bank Chart (10 columns x 10 rows — just like the real SA-11!)
   const startX = 615;
   const colW = 96;
-  const startY = 58;
-  const rowH = 22;
+  const startY = 50;
+  const rowH = 20;
 
   ctx.font = '600 10.5px JetBrains Mono, monospace';
   for (let col = 0; col < 10; col++) {
@@ -106,7 +106,7 @@ function createTopPanelTexture(selectedToneCode: string): THREE.CanvasTexture {
       const isSel = t.code === selectedToneCode;
       if (isSel) {
         ctx.fillStyle = '#eb5757';
-        ctx.fillRect(x - 3, y - 12, colW - 4, 16);
+        ctx.fillRect(x - 3, y - 12, colW - 4, 15);
         ctx.fillStyle = '#ffffff';
       } else {
         ctx.fillStyle = '#cbd5e1';
@@ -115,25 +115,26 @@ function createTopPanelTexture(selectedToneCode: string): THREE.CanvasTexture {
     }
   }
 
-  // Labels above button row
+  // Labels cleanly ABOVE the 3D button row (buttons occupy canvasY 310..394)
   ctx.fillStyle = '#cbd5e1';
-  ctx.font = '700 13px Inter, sans-serif';
-  ctx.fillText('VOLUME', 625, 315);
-  ctx.fillText('DEMO', 715, 315);
-  ctx.fillText('TEMPO', 795, 315);
-  ctx.fillText('SELECT', 880, 315);
-  ctx.fillText('STOP', 950, 315);
-  ctx.fillText('TONE SELECT (0 - 9)', 1170, 304);
+  ctx.font = '700 12.5px Inter, sans-serif';
+  ctx.fillText('VOLUME', 588, 282);
+  ctx.fillText('DEMO', 694, 282);
+  ctx.fillText('TEMPO', 782, 282);
+  ctx.fillText('SELECT', 862, 282);
+  ctx.fillText('STOP', 936, 282);
+  ctx.fillText('TONE SELECT (0 - 9)', 1170, 276);
   ctx.fillStyle = '#60a5fa';
-  ctx.font = '700 14px JetBrains Mono, monospace';
+  ctx.font = '800 14.5px JetBrains Mono, monospace';
   for (let d = 0; d < 10; d++) {
-    ctx.fillText(String(d), 1018 + d * 51, 326);
+    const btnCanvasX = Math.round(((0.62 + d * 0.145 + 2.28) / 4.56) * 1600);
+    ctx.fillText(String(d), btnCanvasX - 4, 300);
   }
 
-  // Subtle rhythm strip label above keys
+  // Subtle rhythm strip label cleanly BELOW the 3D buttons (below canvasY 394)
   ctx.fillStyle = '#94a3b8';
-  ctx.font = '600 12px JetBrains Mono, monospace';
-  ctx.fillText('◄ SUPER ACCOMPANIMENT (SİYAH TUŞLAR)  •  19 AUTO-RHYTHM (BEYAZ TUŞLAR) ►', 430, 396);
+  ctx.font = '600 11.5px JetBrains Mono, monospace';
+  ctx.fillText('◄ SUPER ACCOMPANIMENT (SİYAH TUŞLAR)  •  19 AUTO-RHYTHM (BEYAZ TUŞLAR) ►', 430, 412);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.anisotropy = 8;
@@ -308,6 +309,32 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = ({
       lbl.visible = showKeyLabels;
     }
   }, [showKeyLabels]);
+
+  // Keep 3D white-key note decals synced with octaveShift (-1 / 0 / +1)
+  useEffect(() => {
+    const whiteKeys = SA11_KEYS.filter((k) => !k.isBlack);
+    labelMeshesRef.current.forEach((lbl, idx) => {
+      const k = whiteKeys[idx];
+      if (!k) return;
+      const shiftedOct = Math.floor((k.midi + octaveShift * 12) / 12) - 1;
+      const noteBase = k.note.replace(/\d+$/, '');
+      const mat = lbl.material as THREE.MeshBasicMaterial;
+      const oldTex = mat.map;
+      mat.map = createKeyLabelTexture(`${noteBase}${shiftedOct}`, k.solfege);
+      mat.needsUpdate = true;
+      oldTex?.dispose();
+    });
+  }, [octaveShift]);
+
+  // Pause/resume WebGL animation loop cleanly when 3D stage is hidden to save GPU/battery
+  const isHiddenRef = useRef<boolean>(isHidden);
+  const resumeAnimRef = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    isHiddenRef.current = isHidden;
+    if (!isHidden) {
+      resumeAnimRef.current?.();
+    }
+  }, [isHidden]);
 
   // Update top panel printed texture when selectedToneCode changes
   useEffect(() => {
@@ -721,7 +748,12 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = ({
     const colorZero = new THREE.Color('#000000');
 
     let rafId = 0;
+    let disposed = false;
     const animate = () => {
+      if (disposed || isHiddenRef.current) {
+        rafId = 0;
+        return;
+      }
       rafId = requestAnimationFrame(animate);
       const activeSet = activeNotesRef.current;
       const targetSet = targetNotesRef.current;
@@ -769,10 +801,17 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = ({
       controls.update();
       renderer.render(scene, camera);
     };
-    animate();
+    resumeAnimRef.current = () => {
+      if (!disposed && !isHiddenRef.current && rafId === 0) {
+        animate();
+      }
+    };
+    if (!isHiddenRef.current) animate();
 
     return () => {
-      cancelAnimationFrame(rafId);
+      disposed = true;
+      resumeAnimRef.current = null;
+      if (rafId !== 0) cancelAnimationFrame(rafId);
       ro.disconnect();
       onPointerUp();
       for (const timerId of toneBtnTimers.values()) {

@@ -3,12 +3,13 @@ import { CasioSA11_3D } from './components/CasioSA11_3D';
 import { EducationPanel } from './components/EducationPanel';
 import { NoteReadingLab } from './components/NoteReadingLab';
 import { RecordedTake, RecordStudioPanel } from './components/RecordStudioPanel';
-import { MusicMakerPanel } from './components/MusicMakerPanel';
+import { IncomingCapstoneComposition, MusicMakerPanel } from './components/MusicMakerPanel';
 import { HardwareGuidePanel } from './components/HardwareGuidePanel';
+import { DailyStats } from './components/DailyCoachPanel';
 import { SA11_KEYS, SA11_TONES, SA11Key } from './data/sa11Data';
 import { ACADEMIC_CURRICULUM } from './data/academicCurriculum';
 import { audioEngine, estimateSa11VolumeLevel, VolumeEstimate } from './audio/audioEngine';
-import { checkBackendHealth, requestFilterDesign } from './audio/dspClient';
+import { checkBackendHealth } from './audio/dspClient';
 import {
   BookOpen,
   Cable,
@@ -26,6 +27,52 @@ import {
 type ActiveTab = 'basics' | 'education' | 'record' | 'maker' | 'hardware';
 
 const STORAGE_KEY = 'sa11_studio_state_v1';
+const DAILY_STORAGE_KEY = 'sa11_daily_practice_v1';
+
+function getLocalDateStr(d = new Date()): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function getYesterdayStr(): string {
+  const d = new Date();
+  d.setDate(d.getDate() - 1);
+  return getLocalDateStr(d);
+}
+
+function loadDailyStats(): DailyStats {
+  const today = getLocalDateStr();
+  try {
+    const raw = localStorage.getItem(DAILY_STORAGE_KEY);
+    if (!raw) return { date: today, seconds: 0, streakDays: 0 };
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return { date: today, seconds: 0, streakDays: 0 };
+    }
+    const obj = parsed as Record<string, unknown>;
+    const savedDate = typeof obj.date === 'string' ? obj.date : '';
+    const savedSecs =
+      typeof obj.seconds === 'number' && Number.isFinite(obj.seconds) && obj.seconds >= 0
+        ? Math.floor(obj.seconds)
+        : 0;
+    const savedStreak =
+      typeof obj.streakDays === 'number' && Number.isFinite(obj.streakDays) && obj.streakDays >= 0
+        ? Math.floor(obj.streakDays)
+        : 0;
+
+    if (savedDate === today) {
+      return { date: today, seconds: savedSecs, streakDays: savedSecs > 0 ? Math.max(1, savedStreak) : savedStreak };
+    }
+    if (savedDate === getYesterdayStr() && savedSecs > 0) {
+      return { date: today, seconds: 0, streakDays: savedStreak };
+    }
+    return { date: today, seconds: 0, streakDays: 0 };
+  } catch {
+    return { date: today, seconds: 0, streakDays: 0 };
+  }
+}
 
 interface SavedState {
   progressMap?: Record<string, number>;
@@ -87,7 +134,12 @@ export function App() {
   const initial = useMemo(() => loadSavedState(), []);
   const [activeTab, setActiveTab] = useState<ActiveTab>('basics');
   const [selectedToneCode, setSelectedToneCode] = useState<string>(initial.selectedToneCode ?? '00');
-  const [sidebarOpen, setSidebarOpen] = useState<boolean>(true);
+  const [sidebarOpen, setSidebarOpen] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth > 768 : true
+  );
+  const [dailyStats, setDailyStats] = useState<DailyStats>(() => loadDailyStats());
+  const [dailyTimerRunning, setDailyTimerRunning] = useState<boolean>(false);
+  const [incomingCapstone, setIncomingCapstone] = useState<IncomingCapstoneComposition | null>(null);
   const [focusStudyMode, setFocusStudyMode] = useState<boolean>(false);
   const [isStagePinned, setIsStagePinned] = useState<boolean>(true);
   const workspaceBodyRef = useRef<HTMLDivElement | null>(null);
@@ -261,33 +313,48 @@ export function App() {
       ? [targetMidiNote]
       : [];
 
-  // Automatically configure SA-11 Active Band-Pass + 50Hz Notch pre-filter behind the scenes for clean key reading
+  // Persistent Daily Practice Timer (keeps running smoothly even when switching tabs!)
   useEffect(() => {
-    const initDsp = async () => {
-      const online = await checkBackendHealth();
-      setBackendOnline(online);
-      try {
-        const res = await requestFilterDesign({
-          approx: 'butterworth',
-          ftype: 'bandpass',
-          order: 4,
-          fc: 80,
-          fc_high: 2600,
-          fs: audioEngine.getSampleRate(),
-          topology: 'sallen-key',
-        });
-        audioEngine.updateFilterConfig({ sos: res.sos, enabled: true, notch50Hz: true });
-      } catch {
-        // Default built-in Web Audio filter remains active
-      }
-    };
-    void initDsp();
+    if (!dailyTimerRunning) return;
+    const id = window.setInterval(() => {
+      setDailyStats((prev) => {
+        const today = getLocalDateStr();
+        const isSameDay = prev.date === today;
+        const nextSecs = isSameDay ? prev.seconds + 1 : 1;
+        const nextStreak = isSameDay
+          ? prev.seconds === 0
+            ? prev.streakDays + 1
+            : Math.max(1, prev.streakDays)
+          : prev.date === getYesterdayStr() && prev.seconds > 0
+          ? prev.streakDays + 1
+          : 1;
+        const next: DailyStats = { date: today, seconds: nextSecs, streakDays: nextStreak };
+        try {
+          localStorage.setItem(DAILY_STORAGE_KEY, JSON.stringify(next));
+        } catch {}
+        return next;
+      });
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [dailyTimerRunning]);
+
+  // Check optional Python DSP backend status on startup
+  useEffect(() => {
+    void checkBackendHealth().then((online) => setBackendOnline(online));
   }, []);
 
-  // Load initial input device list
-  const refreshDevices = async () => {
+  // Load input device list (if user clicks "Yenile" before granting permission, request brief access to reveal real names/IDs)
+  const refreshDevices = async (requestPermissionIfBlank = false) => {
     try {
-      const list = await audioEngine.listInputDevices();
+      let list = await audioEngine.listInputDevices();
+      const allBlank = list.length > 0 && list.every((d) => !d.label);
+      if (requestPermissionIfBlank && allBlank && navigator.mediaDevices?.getUserMedia) {
+        try {
+          const tmp = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+          tmp.getTracks().forEach((t) => t.stop());
+          list = await audioEngine.listInputDevices();
+        } catch {}
+      }
       setDevices(list);
       const lineIn = list.find((d) => /line|hat/i.test(d.label));
       if (lineIn && !selectedDeviceId) {
@@ -793,7 +860,9 @@ export function App() {
     activeVirtualMidisRef.current.set(k.midi, shiftedMidi);
     audioEngine.noteOn(shiftedMidi, selectedToneRef.current);
     setVirtualMidiNotes((prev) => (prev.includes(k.midi) ? prev : [...prev, k.midi]));
-    setDetectedNoteLabel(`${k.note} (${k.solfege.replace(/\d/, '')})`);
+    const shiftedOct = Math.floor(shiftedMidi / 12) - 1;
+    const noteBase = k.note.replace(/\d+$/, '');
+    setDetectedNoteLabel(`${noteBase}${shiftedOct} (${k.solfege.replace(/\d/, '')})`);
     setDetectedFreqHz(shiftedFreq);
     setDetectedCents(0);
   };
@@ -951,16 +1020,22 @@ export function App() {
         <nav className="sidebar-nav">
           <div className="nav-section">Eğitim</div>
           <div
+            role="button"
+            tabIndex={0}
             className={`nav-item ${activeTab === 'basics' ? 'active' : ''}`}
             onClick={() => setActiveTab('basics')}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setActiveTab('basics'); } }}
           >
             <GraduationCap size={16} />
             <span>Temel Eğitim</span>
             <span className="nav-badge ok">Sıfırdan</span>
           </div>
           <div
+            role="button"
+            tabIndex={0}
             className={`nav-item ${activeTab === 'education' ? 'active' : ''}`}
             onClick={() => setActiveTab('education')}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setActiveTab('education'); } }}
           >
             <BookOpen size={16} />
             <span>Klavye Eğitimi</span>
@@ -969,16 +1044,22 @@ export function App() {
 
           <div className="nav-section" style={{ marginTop: 12 }}>Stüdyo & Üretim</div>
           <div
+            role="button"
+            tabIndex={0}
             className={`nav-item ${activeTab === 'record' ? 'active' : ''}`}
             onClick={() => setActiveTab('record')}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setActiveTab('record'); } }}
           >
             <Mic size={16} />
             <span>Kayıt Stüdyosu</span>
             {takes.length > 0 && <span className="nav-badge ok">{takes.length}</span>}
           </div>
           <div
+            role="button"
+            tabIndex={0}
             className={`nav-item ${activeTab === 'maker' ? 'active' : ''}`}
             onClick={() => setActiveTab('maker')}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setActiveTab('maker'); } }}
           >
             <Disc3 size={16} />
             <span>Music Maker</span>
@@ -987,8 +1068,11 @@ export function App() {
 
           <div className="nav-section" style={{ marginTop: 12 }}>Klavye & Kurulum</div>
           <div
+            role="button"
+            tabIndex={0}
             className={`nav-item ${activeTab === 'hardware' ? 'active' : ''}`}
             onClick={() => setActiveTab('hardware')}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setActiveTab('hardware'); } }}
           >
             <Cable size={16} />
             <span>Line-In & Kılavuz</span>
@@ -1201,6 +1285,11 @@ export function App() {
               onSetSightTarget={(midi) => setSightTargetMidis(midi === null ? [] : [midi])}
               onSetSightTargets={setSightTargetMidis}
               onChordModeChange={setLessonChordMode}
+              onImportProgressMap={(imported) => setProgressMap(imported)}
+              onSendToMusicMaker={(comp) => {
+                setIncomingCapstone(comp);
+                setActiveTab('maker');
+              }}
             />
           )}
 
@@ -1214,6 +1303,10 @@ export function App() {
               userPlayedMidis={userPlayedMidis}
               activePracticeLabel={activePracticeLabel}
               activeSequence={activeSequence}
+              dailyStats={dailyStats}
+              timerRunning={dailyTimerRunning}
+              onToggleTimer={() => setDailyTimerRunning((v) => !v)}
+              onStartTimer={() => setDailyTimerRunning(true)}
               onStartLesson={(practiceKey, sequence, label, toneCode, restart = false) => {
                 setActivePracticeKey(practiceKey);
                 setActiveSequence(sequence);
@@ -1250,14 +1343,27 @@ export function App() {
                   })
                 )
               }
+              onDeleteTake={(id) => {
+                setTakes((prev) => {
+                  const target = prev.find((t) => t.id === id);
+                  if (target) {
+                    if (target.rawUrl?.startsWith('blob:')) URL.revokeObjectURL(target.rawUrl);
+                    if (target.cleanedUrl?.startsWith('blob:')) URL.revokeObjectURL(target.cleanedUrl);
+                  }
+                  return prev.filter((t) => t.id !== id);
+                });
+              }}
             />
           )}
 
           {activeTab === 'maker' && (
             <MusicMakerPanel
               selectedToneCode={selectedToneCode}
+              onSelectTone={setSelectedToneCode}
               userPlayedMidis={userPlayedMidis}
               takes={takes}
+              incomingComposition={incomingCapstone}
+              onConsumeIncomingComposition={() => setIncomingCapstone(null)}
               onSequencerStepNote={(midi) => setSeqMidiNotes(midi === null ? [] : [midi])}
             />
           )}
@@ -1273,7 +1379,7 @@ export function App() {
                   void handleConnectLineIn(id);
                 }
               }}
-              onRefreshDevices={() => void refreshDevices()}
+              onRefreshDevices={() => void refreshDevices(true)}
               onConnect={() => void handleConnectLineIn()}
               onDisconnect={handleDisconnectLineIn}
             />

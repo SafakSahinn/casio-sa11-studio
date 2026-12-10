@@ -13,7 +13,12 @@ export type CuriosityVisualType =
   | 'staff_spectrogram'
   | 'z12_clock_plr'
   | 'modes_wheel'
-  | 'voice_leading_graph';
+  | 'voice_leading_graph'
+  | 'makam_koma_ruler'
+  | 'musical_form_blocks'
+  | 'hand_fingering_map'
+  | 'grand_staff_symmetry'
+  | 'expression_roadmap';
 
 interface CuriosityVisualLabProps {
   visualType: CuriosityVisualType;
@@ -71,13 +76,24 @@ const VOICE_LEADING_PRESETS: Array<{
   {
     id: 'chromatic',
     label: 'C → C♯°7 → Dm → G/B → C (Kromatik)',
-    desc: 'Bas hattı Do → Do♯ → Re diye kromatik tırmanır; üst sesler en kısa adımla akıcı bağlanır.',
+    desc: 'Bas hattı Do → Do♯ → Re diye kromatik tırmanır; C♯°7 (Do♯–Mi–Sol–Si♭) akoru Dm’ye mıknatıs gibi çekilir.',
     chords: [
       { symbol: 'C', voices: [60, 64, 67] },
-      { symbol: 'C♯°', voices: [61, 64, 67] },
+      { symbol: 'C♯°7', voices: [61, 64, 67, 70] },
       { symbol: 'Dm', voices: [62, 65, 69] },
       { symbol: 'G/B', voices: [59, 62, 67] },
       { symbol: 'C', voices: [60, 64, 67] },
+    ],
+  },
+  {
+    id: 'suspensions',
+    label: 'Csus4 → C → Gsus4 → G (4–3 Süspansiyon)',
+    desc: '4. derece (Fa) yeni akorda asılı kalır, ardından sadece 1 yarım ses aşağı (Mi) inerek çözülür.',
+    chords: [
+      { symbol: 'Csus4', voices: [60, 65, 67] },
+      { symbol: 'C', voices: [60, 64, 67] },
+      { symbol: 'Gsus4', voices: [55, 60, 62] },
+      { symbol: 'G', voices: [55, 59, 62] },
     ],
   },
 ];
@@ -152,6 +168,11 @@ export const CuriosityVisualLab: React.FC<CuriosityVisualLabProps> = ({
 
   // Interactive Voice Leading Graph state
   const [vlPresetIdx, setVlPresetIdx] = useState<number>(0);
+
+  // Interactive states for new dedicated labs (Makam, Musical Forms, Hand Crossing)
+  const [makamKey, setMakamKey] = useState<'hicaz' | 'kurdi' | 'nihavend'>('hicaz');
+  const [formKey, setFormKey] = useState<'binary' | 'ternary' | 'rondo' | 'sonata'>('rondo');
+  const [handMode, setHandMode] = useState<'position' | 'crossing'>('position');
 
   if (visualType === 'wave_vs_noise') {
     return (
@@ -779,6 +800,324 @@ export const CuriosityVisualLab: React.FC<CuriosityVisualLabProps> = ({
           <text x="300" y="146" textAnchor="middle" fontSize="9.8" fill="#64748b">
             Kesikli çizgi = ortak sabit ses (0 hareket) · Düz çizgi = en yakın yarım/tam ses geçişi
           </text>
+        </svg>
+      </div>
+    );
+  }
+
+  // Dedicated Lab 1: Turkish Makam & 53-TET Koma Ruler (Step 41)
+  if (visualType === 'makam_koma_ruler') {
+    const makams: Record<'hicaz' | 'kurdi' | 'nihavend', { title: string; formula: string; desc: string; midis: number[]; noteNames: string[] }> = {
+      hicaz: {
+        title: 'Re Hicaz Dizisi [1, 3, 1, 2]',
+        formula: 'Re – Mi♭ – Fa♯ – Sol – La – Si♭ – Do – Re',
+        desc: 'Mi♭→Fa♯ arasındaki 3 yarım seslik (Artık 2’li) sıçrama karakteristik Hicaz rengini verir; perdesiz sazlarda Mi♭ yaklaşık +1 koma tiz, Fa♯ −1 koma pest duyulur.',
+        midis: [62, 63, 66, 67, 69, 70, 72, 74],
+        noteNames: ['Re', 'Mi♭', 'Fa♯', 'Sol', 'La', 'Si♭', 'Do', 'Re'],
+      },
+      kurdi: {
+        title: 'Re Kürdi Dizisi (Phrygian)',
+        formula: 'Re – Mi♭ – Fa – Sol – La – Si♭ – Do – Re',
+        desc: '12-TET Batı Phrygian modu ile neredeyse birebir örtüşür; Casio SA-11’de en doğal çalınan Anadolu makamlarından biridir.',
+        midis: [62, 63, 65, 67, 69, 70, 72, 74],
+        noteNames: ['Re', 'Mi♭', 'Fa', 'Sol', 'La', 'Si♭', 'Do', 'Re'],
+      },
+      nihavend: {
+        title: 'Re Nihavend (Minör Renk)',
+        formula: 'Re – Mi – Fa – Sol – La – Si♭ – Do♯ – Re',
+        desc: 'Batı Armonik/Doğal Minörü ile doğrudan akrabadır; Türk sanat müziği ve modern pop bestelerinde en sık kullanılan duygusal köprüdür.',
+        midis: [62, 64, 65, 67, 69, 70, 73, 74],
+        noteNames: ['Re', 'Mi', 'Fa', 'Sol', 'La', 'Si♭', 'Do♯', 'Re'],
+      },
+    };
+    const cur = makams[makamKey];
+    const xOfCent = (c: number) => 28 + (c / 1200) * 544;
+    return (
+      <div style={{ background: '#fff', border: '1px solid var(--border)', borderRadius: 10, padding: 14 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
+          <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text-h)' }}>
+            🌙 12-TET (100¢) vs. 53-TET Türk Müziği Koma Cetveli (1 Koma ≈ 22.6¢)
+          </span>
+          <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
+            {(['hicaz', 'kurdi', 'nihavend'] as const).map((k) => (
+              <button
+                key={k}
+                className={`btn btn-sm ${makamKey === k ? 'btn-primary' : ''}`}
+                style={{ padding: '3px 9px', fontSize: 11.2 }}
+                onClick={() => {
+                  setMakamKey(k);
+                  onPreviewScale?.(makams[k].midis);
+                }}
+              >
+                {k === 'hicaz' ? 'Re Hicaz' : k === 'kurdi' ? 'Re Kürdi' : 'Re Nihavend'}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div style={{ fontSize: 12, color: 'var(--muted)', marginBottom: 8 }}>
+          <strong>{cur.title}:</strong> {cur.desc}
+        </div>
+        <svg viewBox="0 0 600 132" style={{ width: '100%', height: 'auto', display: 'block' }}>
+          <rect x="2" y="4" width="596" height="124" rx="8" fill="#f8faff" stroke="rgba(61,90,254,0.18)" />
+          {/* 53-TET subtle koma ticks */}
+          {Array.from({ length: 54 }, (_, k) => {
+            const x = xOfCent((k * 1200) / 53);
+            return <line key={`km-${k}`} x1={x} y1={52} x2={x} y2={62} stroke="rgba(217,119,6,0.38)" strokeWidth={k % 9 === 0 ? 1.5 : 0.7} />;
+          })}
+          {/* Main ruler line */}
+          <line x1="28" y1="62" x2="572" y2="62" stroke="#334155" strokeWidth="1.6" />
+          {/* 12-TET semitone ticks */}
+          {Array.from({ length: 13 }, (_, st) => {
+            const x = xOfCent(st * 100);
+            return (
+              <g key={`st-${st}`}>
+                <line x1={x} y1={62} x2={x} y2={74} stroke="#94a3b8" strokeWidth="1.1" />
+                <text x={x} y={88} textAnchor="middle" fontSize="8.5" fill="#64748b" fontFamily="JetBrains Mono, monospace">
+                  {st * 100}¢
+                </text>
+              </g>
+            );
+          })}
+          {/* Active Makam degrees plotted along 0..1200 cents */}
+          {cur.midis.map((m, idx) => {
+            const cents = (m - 62) * 100;
+            const x = xOfCent(cents);
+            const isChar = (makamKey === 'hicaz' && (idx === 1 || idx === 2)) || (makamKey === 'kurdi' && idx === 1) || (makamKey === 'nihavend' && idx === 6);
+            return (
+              <g key={`mk-${idx}`} style={{ cursor: onPreviewChord ? 'pointer' : 'default' }} onClick={() => onPreviewChord?.([m])}>
+                <circle cx={x} cy={40} r={isChar ? 9 : 7.5} fill={isChar ? '#eb5757' : '#3d5afe'} />
+                <text x={x} y={43.5} textAnchor="middle" fontSize="8.5" fontWeight="800" fill="#ffffff">
+                  {cur.noteNames[idx]}
+                </text>
+                <line x1={x} y1={49} x2={x} y2={62} stroke={isChar ? '#eb5757' : '#3d5afe'} strokeWidth="1.2" strokeDasharray="2 2" />
+              </g>
+            );
+          })}
+          <text x="300" y="114" textAnchor="middle" fontSize="9.8" fill="#475569">
+            Üst turuncu çentikler = 53-TET Koma (1 Tam Ses = 9 Koma) · Kırmızı daireler = Makamın karakteristik perdeleri (tıkla dinle!)
+          </text>
+        </svg>
+      </div>
+    );
+  }
+
+  // Dedicated Lab 2: Musical Form Blocks (Step 37)
+  if (visualType === 'musical_form_blocks') {
+    const forms: Record<
+      'binary' | 'ternary' | 'rondo' | 'sonata',
+      { title: string; blocks: Array<{ label: string; sub: string; color: string; midis: number[] }> }
+    > = {
+      binary: {
+        title: 'İkili Form (Binary: A – B · Barok Dans)',
+        blocks: [
+          { label: 'A (I → V)', sub: 'Ana tema açılışı', color: '#3d5afe', midis: [60, 64, 67, 67] },
+          { label: 'B (V → I)', sub: 'Kontrast & dönüş', color: '#2f9e6e', midis: [67, 65, 62, 60] },
+        ],
+      },
+      ternary: {
+        title: 'Üçlü Form (Ternary: A – B – A · Noktürn)',
+        blocks: [
+          { label: 'A (Tema)', sub: 'Ev tonu (I)', color: '#3d5afe', midis: [60, 64, 67] },
+          { label: 'B (Kontrast)', sub: 'Yeni ruh hali', color: '#d97706', midis: [65, 69, 72] },
+          { label: 'A (Dönüş)', sub: 'Huzurlu kapanış', color: '#3d5afe', midis: [60, 64, 67, 60] },
+        ],
+      },
+      rondo: {
+        title: 'Rondo Formu (A – B – A – C – A · Für Elise)',
+        blocks: [
+          { label: 'A', sub: 'Nakarat', color: '#3d5afe', midis: [60, 64, 67] },
+          { label: 'B', sub: '1. Bölüm', color: '#2f9e6e', midis: [65, 69, 67] },
+          { label: 'A', sub: 'Nakarat', color: '#3d5afe', midis: [60, 64, 67] },
+          { label: 'C', sub: '2. Bölüm', color: '#eb5757', midis: [69, 71, 72] },
+          { label: 'A', sub: 'Final', color: '#3d5afe', midis: [60, 64, 67, 60] },
+        ],
+      },
+      sonata: {
+        title: 'Sonat-Allegro Formu (3 Büyük Perde)',
+        blocks: [
+          { label: '1. Sergi (I → V)', sub: 'Tema 1 & Tema 2', color: '#3d5afe', midis: [60, 64, 67, 71] },
+          { label: '2. Gelişme (Gerilim)', sub: 'Modülasyon & çatışma', color: '#eb5757', midis: [62, 66, 69, 70] },
+          { label: '3. Yeniden Sergi (I)', sub: 'İki tema evde barışır', color: '#2f9e6e', midis: [60, 64, 67, 72] },
+        ],
+      },
+    };
+    const cur = forms[formKey];
+    const bw = Math.floor((560 - (cur.blocks.length - 1) * 10) / cur.blocks.length);
+    return (
+      <div style={{ background: '#fff', border: '1px solid var(--border)', borderRadius: 10, padding: 14 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
+          <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text-h)' }}>
+            🏛️ Müzik Formları Mimari Planı (Bloklara tıklayıp temayı dinle!)
+          </span>
+          <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
+            {(['binary', 'ternary', 'rondo', 'sonata'] as const).map((k) => (
+              <button
+                key={k}
+                className={`btn btn-sm ${formKey === k ? 'btn-primary' : ''}`}
+                style={{ padding: '3px 9px', fontSize: 11.2 }}
+                onClick={() => setFormKey(k)}
+              >
+                {k === 'binary' ? 'A–B' : k === 'ternary' ? 'A–B–A' : k === 'rondo' ? 'Rondo ABACA' : 'Sonat'}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div style={{ fontSize: 12, color: 'var(--muted)', marginBottom: 8 }}>{cur.title}</div>
+        <svg viewBox="0 0 600 102" style={{ width: '100%', height: 'auto', display: 'block' }}>
+          <rect x="2" y="4" width="596" height="94" rx="8" fill="#f8faff" stroke="rgba(61,90,254,0.18)" />
+          {cur.blocks.map((b, i) => {
+            const x = 20 + i * (bw + 10);
+            return (
+              <g key={`${b.label}-${i}`} style={{ cursor: onPreviewScale ? 'pointer' : 'default' }} onClick={() => onPreviewScale?.(b.midis)}>
+                <rect x={x} y={18} width={bw} height={64} rx={9} fill={b.color} opacity={0.92} />
+                <text x={x + bw / 2} y={46} textAnchor="middle" fontSize="13.5" fontWeight="800" fill="#ffffff">{b.label}</text>
+                <text x={x + bw / 2} y={66} textAnchor="middle" fontSize="9.8" fill="rgba(255,255,255,0.92)">{b.sub}</text>
+              </g>
+            );
+          })}
+        </svg>
+      </div>
+    );
+  }
+
+  // Dedicated Lab 3: Hand Biomechanics & Thumb-Under Crossing Map (Steps 8 & 36)
+  if (visualType === 'hand_fingering_map') {
+    const rightScale = [
+      { note: 'C4', f: 1, cross: false },
+      { note: 'D4', f: 2, cross: false },
+      { note: 'E4', f: 3, cross: false },
+      { note: 'F4', f: 1, cross: true },
+      { note: 'G4', f: 2, cross: false },
+      { note: 'A4', f: 3, cross: false },
+      { note: 'B4', f: 4, cross: false },
+      { note: 'C5', f: 5, cross: false },
+    ];
+    return (
+      <div style={{ background: '#fff', border: '1px solid var(--border)', borderRadius: 10, padding: 14 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
+          <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text-h)' }}>
+            🖐️ Piyano El Ayna Simetrisi (1–5) & Başparmak Altından Geçiş (Thumb-Under)
+          </span>
+          <div style={{ display: 'flex', gap: 5 }}>
+            <button className={`btn btn-sm ${handMode === 'position' ? 'btn-primary' : ''}`} style={{ padding: '3px 9px', fontSize: 11.2 }} onClick={() => setHandMode('position')}>
+              İki El Ayna Simetrisi
+            </button>
+            <button className={`btn btn-sm ${handMode === 'crossing' ? 'btn-primary' : ''}`} style={{ padding: '3px 9px', fontSize: 11.2 }} onClick={() => setHandMode('crossing')}>
+              1–2–3 | 1–2–3–4–5 Geçişi
+            </button>
+          </div>
+        </div>
+        {handMode === 'position' ? (
+          <svg viewBox="0 0 600 124" style={{ width: '100%', height: 'auto', display: 'block' }}>
+            <rect x="2" y="4" width="596" height="116" rx="8" fill="#f8faff" stroke="rgba(61,90,254,0.18)" />
+            <text x="150" y="24" textAnchor="middle" fontSize="11.5" fontWeight="800" fill="#2f9e6e">SOL EL (Fa Anahtarı · F3–C4)</text>
+            {[5, 4, 3, 2, 1].map((f, i) => (
+              <g key={`lh-${f}`}>
+                <rect x={40 + i * 44} y={36} width="36" height="54" rx="8" fill="#e9f7f0" stroke="#2f9e6e" strokeWidth="1.5" />
+                <text x={58 + i * 44} y={62} textAnchor="middle" fontSize="16" fontWeight="800" fill="#2f9e6e">{f}</text>
+                <text x={58 + i * 44} y={81} textAnchor="middle" fontSize="9.5" fill="#475569">{['Fa', 'Sol', 'La', 'Si', 'Do'][i]}</text>
+              </g>
+            ))}
+            <line x1="300" y1="20" x2="300" y2="108" stroke="#cbd5e1" strokeDasharray="4 3" />
+            <text x="450" y="24" textAnchor="middle" fontSize="11.5" fontWeight="800" fill="#3d5afe">SAĞ EL (Sol Anahtarı · C4–G4)</text>
+            {[1, 2, 3, 4, 5].map((f, i) => (
+              <g key={`rh-${f}`}>
+                <rect x={340 + i * 44} y={36} width="36" height="54" rx="8" fill="#eef1ff" stroke="#3d5afe" strokeWidth="1.5" />
+                <text x={358 + i * 44} y={62} textAnchor="middle" fontSize="16" fontWeight="800" fill="#3d5afe">{f}</text>
+                <text x={358 + i * 44} y={81} textAnchor="middle" fontSize="9.5" fill="#475569">{['Do', 'Re', 'Mi', 'Fa', 'Sol'][i]}</text>
+              </g>
+            ))}
+            <text x="300" y="110" textAnchor="middle" fontSize="9.8" fill="#64748b">
+              Her iki elde Başparmak = 1, Serçe = 5’tir (ayna simetrisi!) · Bilek gevşek ve düz tutulur
+            </text>
+          </svg>
+        ) : (
+          <svg viewBox="0 0 600 124" style={{ width: '100%', height: 'auto', display: 'block' }}>
+            <rect x="2" y="4" width="596" height="116" rx="8" fill="#f8faff" stroke="rgba(61,90,254,0.18)" />
+            {rightScale.map((item, i) => {
+              const x = 36 + i * 68;
+              return (
+                <g key={item.note}>
+                  <rect x={x} y={30} width="54" height="54" rx="8" fill={item.cross ? '#fff1f2' : '#eef1ff'} stroke={item.cross ? '#eb5757' : '#3d5afe'} strokeWidth={item.cross ? 2 : 1.3} />
+                  <text x={x + 27} y={53} textAnchor="middle" fontSize="15" fontWeight="800" fill={item.cross ? '#eb5757' : '#3d5afe'}>{item.f}</text>
+                  <text x={x + 27} y={73} textAnchor="middle" fontSize="10" fontWeight="700" fill="#334155">{item.note}</text>
+                </g>
+              );
+            })}
+            <path d="M 199 88 Q 233 108 267 88" fill="none" stroke="#eb5757" strokeWidth="2.2" markerEnd="none" />
+            <text x="300" y="112" textAnchor="middle" fontSize="10" fontWeight="700" fill="#eb5757">
+              Mi(3) → Fa(1): Başparmak 3. parmağın ALTINDAN geçer; inişte 3. parmak 1’in ÜSTÜNDEN aşar!
+            </text>
+          </svg>
+        )}
+      </div>
+    );
+  }
+
+  // Dedicated Lab 4: Grand Staff Symmetry & SA-11 Split Range (Steps 19 & 35)
+  if (visualType === 'grand_staff_symmetry') {
+    return (
+      <div style={{ background: '#fff', border: '1px solid var(--border)', borderRadius: 10, padding: 14 }}>
+        <div style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text-h)', marginBottom: 8 }}>
+          ⚖️ Büyük Porte Simetrisi (Fa3 ← Orta Do Köprüsü → Sol4) & SA-11 Sol/Sağ El Bölgesi
+        </div>
+        <svg viewBox="0 0 600 132" style={{ width: '100%', height: 'auto', display: 'block' }}>
+          <rect x="2" y="4" width="596" height="124" rx="8" fill="#f8faff" stroke="rgba(61,90,254,0.18)" />
+          <rect x="20" y="24" width="185" height="62" rx="10" fill="#e9f7f0" stroke="#2f9e6e" strokeWidth="1.6" />
+          <text x="112" y="47" textAnchor="middle" fontSize="12" fontWeight="800" fill="#2f9e6e">𝄢 FA (BAS) ANAHTARI</text>
+          <text x="112" y="65" textAnchor="middle" fontSize="10.2" fill="#334155">4. Çizgi = Fa3 (174.6 Hz)</text>
+          <text x="112" y="79" textAnchor="middle" fontSize="9.5" fill="#64748b">SA-11 Sol El Bölgesi (F3–B3)</text>
+
+          <rect x="230" y="20" width="140" height="70" rx="10" fill="#eef1ff" stroke="#3d5afe" strokeWidth="2.2" />
+          <text x="300" y="44" textAnchor="middle" fontSize="13" fontWeight="800" fill="#3d5afe">ORTA DO (C4)</text>
+          <text x="300" y="62" textAnchor="middle" fontSize="10.2" fill="#1e293b">261.63 Hz · Tam Köprü</text>
+          <text x="300" y="79" textAnchor="middle" fontSize="9.2" fill="#3d5afe">−7 ys ← C4 → +7 ys</text>
+
+          <rect x="395" y="24" width="185" height="62" rx="10" fill="#eef1ff" stroke="#3d5afe" strokeWidth="1.6" />
+          <text x="487" y="47" textAnchor="middle" fontSize="12" fontWeight="800" fill="#3d5afe">𝄞 SOL ANAHTARI</text>
+          <text x="487" y="65" textAnchor="middle" fontSize="10.2" fill="#334155">2. Çizgi = Sol4 (392.0 Hz)</text>
+          <text x="487" y="79" textAnchor="middle" fontSize="9.5" fill="#64748b">SA-11 Sağ El Melodisi (C4–C6)</text>
+
+          <text x="300" y="114" textAnchor="middle" fontSize="9.8" fill="#475569">
+            Beyer Op. 101 kuralı: Önce Sol Eli (Alberti Bası) otomatikleştir → sonra Sağ Eli ekle → yarı hızda birleştir!
+          </text>
+        </svg>
+      </div>
+    );
+  }
+
+  // Dedicated Lab 5: Expression, Tie vs Slur & Repeat Navigation Flow (Step 24)
+  if (visualType === 'expression_roadmap') {
+    return (
+      <div style={{ background: '#fff', border: '1px solid var(--border)', borderRadius: 10, padding: 14 }}>
+        <div style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text-h)', marginBottom: 8 }}>
+          🎭 İfade Haritası: Dinamik Rampası, Tie ≠ Slur ve Tekrar Akışı (||: :|| · D.C. · Coda)
+        </div>
+        <svg viewBox="0 0 600 132" style={{ width: '100%', height: 'auto', display: 'block' }}>
+          <rect x="2" y="4" width="596" height="124" rx="8" fill="#f8faff" stroke="rgba(61,90,254,0.18)" />
+          {/* Dynamics ramp */}
+          <text x="20" y="25" fontSize="10.5" fontWeight="800" fill="#3d5afe">Dinamikler (Crescendo &lt;):</text>
+          <polygon points="165,24 570,12 570,30" fill="rgba(61,90,254,0.16)" stroke="#3d5afe" strokeWidth="1.2" />
+          {['pp', 'p', 'mp', 'mf', 'f', 'ff'].map((dyn, i) => (
+            <text key={dyn} x={182 + i * 74} y={25} textAnchor="middle" fontSize="11" fontWeight="800" fontStyle="italic" fill="#1e293b">
+              {dyn}
+            </text>
+          ))}
+          {/* Tie vs Slur comparison */}
+          <rect x="20" y="44" width="270" height="72" rx="8" fill="#ffffff" stroke="#e2e8f0" />
+          <text x="32" y="61" fontSize="10.5" fontWeight="800" fill="#2f9e6e">Tie (Uzatma Bağı) — AYNI NOTA</text>
+          <circle cx="95" cy="84" r="5.5" fill="#2f9e6e" />
+          <circle cx="155" cy="84" r="5.5" fill="#2f9e6e" />
+          <path d="M 98 92 Q 125 106 152 92" fill="none" stroke="#2f9e6e" strokeWidth="2.2" />
+          <text x="180" y="88" fontSize="9.8" fill="#475569">Tek vuruş, süre toplanır!</text>
+
+          <rect x="306" y="44" width="274" height="72" rx="8" fill="#ffffff" stroke="#e2e8f0" />
+          <text x="318" y="61" fontSize="10.5" fontWeight="800" fill="#3d5afe">Slur (İfade Bağı) — FARKLI NOTALAR</text>
+          <circle cx="355" cy="88" r="5.5" fill="#3d5afe" />
+          <circle cx="395" cy="78" r="5.5" fill="#3d5afe" />
+          <circle cx="435" cy="84" r="5.5" fill="#3d5afe" />
+          <path d="M 355 74 Q 395 62 435 72" fill="none" stroke="#3d5afe" strokeWidth="2.2" />
+          <text x="454" y="88" fontSize="9.8" fill="#475569">Kesintisiz bağlı (legato)</text>
         </svg>
       </div>
     );

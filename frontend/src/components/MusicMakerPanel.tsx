@@ -4,10 +4,22 @@ import { audioEngine, encodeWavPCM16 } from '../audio/audioEngine';
 import { RecordedTake } from './RecordStudioPanel';
 import { Copy, Disc3, Download, FolderOpen, Play, Plus, Save, Square, Trash2, Upload } from 'lucide-react';
 
+export interface IncomingCapstoneComposition {
+  id: number;
+  name: string;
+  bpm: number;
+  melodyA: Array<number | null>;
+  melodyB: Array<number | null>;
+  toneCode?: string;
+}
+
 interface MusicMakerPanelProps {
   selectedToneCode: string;
+  onSelectTone?: (code: string) => void;
   userPlayedMidis: number[];
   takes: RecordedTake[];
+  incomingComposition?: IncomingCapstoneComposition | null;
+  onConsumeIncomingComposition?: () => void;
   onSequencerStepNote: (midi: number | null) => void;
 }
 
@@ -24,6 +36,7 @@ interface SavedMakerProject {
   name: string;
   updatedAt: string;
   bpm: number;
+  selectedToneCode?: string;
   playMode: 'pattern' | 'song';
   songChain: PatternSlot[];
   patterns: Record<PatternSlot, PatternData>;
@@ -108,6 +121,7 @@ function sanitizeProject(raw: unknown): SavedMakerProject | null {
     name: typeof obj.name === 'string' && obj.name.trim() ? obj.name.trim().slice(0, 48) : 'İsimsiz Beste',
     updatedAt: typeof obj.updatedAt === 'string' ? obj.updatedAt : new Date().toISOString(),
     bpm: typeof obj.bpm === 'number' && Number.isFinite(obj.bpm) ? Math.max(70, Math.min(160, Math.round(obj.bpm))) : 112,
+    selectedToneCode: typeof obj.selectedToneCode === 'string' && /^\d{2}$/.test(obj.selectedToneCode) ? obj.selectedToneCode : undefined,
     playMode: obj.playMode === 'song' ? 'song' : 'pattern',
     songChain: rawChain.length > 0 ? rawChain : ['A', 'B'],
     patterns,
@@ -128,8 +142,11 @@ function loadSavedProjects(): SavedMakerProject[] {
 
 export const MusicMakerPanel: React.FC<MusicMakerPanelProps> = ({
   selectedToneCode,
+  onSelectTone,
   userPlayedMidis,
   takes,
+  incomingComposition,
+  onConsumeIncomingComposition,
   onSequencerStepNote,
 }) => {
   const [bpm, setBpm] = useState(112);
@@ -342,6 +359,7 @@ export const MusicMakerPanel: React.FC<MusicMakerPanelProps> = ({
       name: trimmed,
       updatedAt: new Date().toISOString(),
       bpm,
+      selectedToneCode,
       playMode,
       songChain: [...songChain],
       patterns: {
@@ -353,13 +371,16 @@ export const MusicMakerPanel: React.FC<MusicMakerPanelProps> = ({
     };
     setSavedProjects((prev) => [entry, ...prev.filter((p) => p.id !== entry.id)].slice(0, 20));
     setSelectedProjectId(entry.id);
-    flashStatus(`"${trimmed}" tarayıcıya kaydedildi.`);
+    flashStatus(`"${trimmed}" (Ton #${selectedToneCode}) tarayıcıya kaydedildi.`);
   };
 
   const applyProjectData = (proj: SavedMakerProject) => {
     setIsPlaying(false);
     setProjectName(proj.name);
     setBpm(proj.bpm);
+    if (proj.selectedToneCode && onSelectTone) {
+      onSelectTone(proj.selectedToneCode);
+    }
     setPlayMode(proj.playMode);
     setSongChain([...proj.songChain]);
     setPatterns({
@@ -370,6 +391,28 @@ export const MusicMakerPanel: React.FC<MusicMakerPanelProps> = ({
     });
     setActiveSlot(proj.songChain[0] ?? 'A');
   };
+
+  // Load composition sent directly from Step 42 Capstone Workshop
+  useEffect(() => {
+    if (!incomingComposition) return;
+    setIsPlaying(false);
+    setProjectName(incomingComposition.name);
+    setBpm(Math.max(70, Math.min(160, incomingComposition.bpm)));
+    if (incomingComposition.toneCode && onSelectTone) {
+      onSelectTone(incomingComposition.toneCode);
+    }
+    setPatterns((prev) => ({
+      ...prev,
+      A: { drums: cloneDrums(prev.A.drums), melody: incomingComposition.melodyA.slice(0, 16) },
+      B: { drums: cloneDrums(prev.B.drums), melody: incomingComposition.melodyB.slice(0, 16) },
+    }));
+    setPlayMode('song');
+    setSongChain(['A', 'B']);
+    setActiveSlot('A');
+    setSelectedProjectId('');
+    flashStatus(`"${incomingComposition.name}" Adım 42’den Desen A→B’ye aktarıldı!`);
+    onConsumeIncomingComposition?.();
+  }, [incomingComposition]);
 
   const handleLoadSelectedProject = () => {
     const found = savedProjects.find((p) => p.id === selectedProjectId);
@@ -392,6 +435,7 @@ export const MusicMakerPanel: React.FC<MusicMakerPanelProps> = ({
       name: projectName.trim() || 'SA11_Proje',
       updatedAt: new Date().toISOString(),
       bpm,
+      selectedToneCode,
       playMode,
       songChain: [...songChain],
       patterns,
@@ -419,6 +463,7 @@ export const MusicMakerPanel: React.FC<MusicMakerPanelProps> = ({
         return;
       }
       applyProjectData(clean);
+      setSelectedProjectId('');
       flashStatus(`"${clean.name}" JSON dosyasından yüklendi.`);
     } catch {
       flashStatus('JSON dosyası okunamadı.');
@@ -519,26 +564,35 @@ export const MusicMakerPanel: React.FC<MusicMakerPanelProps> = ({
           const midi = pat.melody[s];
           if (midi !== null) {
             const freq = midiToFreq(midi);
-            const dur = Math.max(0.14, stepSec * 0.9);
+            const codeNum = parseInt(tone.code, 10);
+            const isOrgan = codeNum >= 4 && codeNum <= 9;
+            const isStrings = (codeNum >= 29 && codeNum <= 34) || codeNum === 57 || codeNum === 99;
+            const isBass = (codeNum >= 39 && codeNum <= 42) || codeNum === 59;
+            const isBell = codeNum >= 80 && codeNum <= 84;
+            const isWoodwind = codeNum >= 15 && codeNum <= 28;
+            const dur = Math.max(0.14, stepSec * (isStrings || isOrgan ? 1.05 : 0.9));
             const o1 = offline.createOscillator();
             const o2 = offline.createOscillator();
             const lp = offline.createBiquadFilter();
             const g = offline.createGain();
             const g2 = offline.createGain();
 
-            o1.type = tone.synthWave === 'square' ? 'square' : 'triangle';
-            o2.type = 'sine';
+            o1.type = isWoodwind || isBell ? 'sine' : isStrings || isBass ? 'sawtooth' : isOrgan ? 'square' : tone.synthWave;
+            o2.type = isBell ? 'triangle' : isStrings ? 'sawtooth' : 'sine';
             o1.frequency.setValueAtTime(freq, t0);
-            o2.frequency.setValueAtTime(freq * 2, t0);
+            o2.frequency.setValueAtTime(isBell ? freq * 2.756 : isStrings ? freq * 1.005 : freq * 2, t0);
 
             lp.type = 'lowpass';
-            lp.frequency.setValueAtTime(Math.min(6000, freq * 8), t0);
-            lp.frequency.exponentialRampToValueAtTime(Math.max(600, freq * 2), t0 + dur);
-            g2.gain.value = 0.25;
+            const startCutoff = isBass ? Math.min(1400, freq * 5) : isWoodwind ? Math.min(2800, freq * 4) : Math.min(6200, freq * 8);
+            const endCutoff = isBass ? Math.max(260, freq * 1.6) : Math.max(600, freq * 2.2);
+            lp.frequency.setValueAtTime(startCutoff, t0);
+            lp.frequency.exponentialRampToValueAtTime(endCutoff, t0 + dur);
+            g2.gain.value = isBell ? 0.35 : isStrings ? 0.45 : isOrgan ? 0.4 : 0.24;
 
+            const atk = isStrings ? 0.045 : isWoodwind ? 0.025 : 0.008;
             g.gain.setValueAtTime(0.0001, t0);
-            g.gain.linearRampToValueAtTime(0.32, t0 + 0.008);
-            g.gain.exponentialRampToValueAtTime(0.001, t0 + dur + 0.08);
+            g.gain.linearRampToValueAtTime(0.32, t0 + atk);
+            g.gain.exponentialRampToValueAtTime(0.001, t0 + dur + (isBell ? 0.24 : 0.09));
 
             o1.connect(lp);
             o2.connect(g2);
@@ -547,8 +601,8 @@ export const MusicMakerPanel: React.FC<MusicMakerPanelProps> = ({
             g.connect(masterGain);
             o1.start(t0);
             o2.start(t0);
-            o1.stop(t0 + dur + 0.1);
-            o2.stop(t0 + dur + 0.1);
+            o1.stop(t0 + dur + (isBell ? 0.26 : 0.11));
+            o2.stop(t0 + dur + (isBell ? 0.26 : 0.11));
           }
         }
       }
@@ -891,7 +945,7 @@ export const MusicMakerPanel: React.FC<MusicMakerPanelProps> = ({
         </div>
         {takes.length === 0 ? (
           <div style={{ fontSize: 13, color: 'var(--muted)' }}>
-            Kayıt Stüdyosu sekmesinde kaydettiğiniz ve aktif filtre ile temizlediğiniz klipler burada düzenleme ve eşlik için otomatik listelenir.
+            Kayıt Stüdyosu sekmesinde kaydettiğiniz ve temizlediğiniz SA-11 klipleri burada referans dinleme için otomatik listelenir.
           </div>
         ) : (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 10 }}>

@@ -11,8 +11,8 @@ import {
   ToneCategory,
 } from '../data/sa11Data';
 import { audioEngine } from '../audio/audioEngine';
-import { MusicStaffSVG } from './MusicStaffSVG';
-import { DailyCoachPanel } from './DailyCoachPanel';
+import { formatStaffNoteLabel, MusicStaffSVG } from './MusicStaffSVG';
+import { DailyCoachPanel, DailyStats } from './DailyCoachPanel';
 import { Award, BookOpen, CheckCircle2, Eye, EyeOff, Flame, Gauge, Music, Play, RotateCcw, Search, Sparkles, Square, Trophy } from 'lucide-react';
 
 interface EducationPanelProps {
@@ -33,6 +33,19 @@ interface EducationPanelProps {
   onPreviewNote: (midi: number | null) => void;
   activePracticeLabel: string | null;
   activeSequence: number[] | null;
+  dailyStats: DailyStats;
+  timerRunning: boolean;
+  onToggleTimer: () => void;
+  onStartTimer: () => void;
+}
+
+// Locale-safe search normalization: handles Turkish İ/ı/I AND English I/i identically ("insect", "PIANO", "ilkbahar", "İstanbul")
+function normalizeSearch(s: string): string {
+  return s
+    .replace(/İ/g, 'i')
+    .replace(/I/g, 'i')
+    .replace(/ı/g, 'i')
+    .toLowerCase();
 }
 
 const CATEGORIES: Array<'Tümü' | ToneCategory> = [
@@ -59,6 +72,10 @@ export const EducationPanel: React.FC<EducationPanelProps> = ({
   onPreviewNote,
   activePracticeLabel,
   activeSequence,
+  dailyStats,
+  timerRunning,
+  onToggleTimer,
+  onStartTimer,
 }) => {
   const [subTab, setSubTab] = useState<'theory' | 'songs' | 'coach' | 'tones'>('theory');
   const [showStaffLabels, setShowStaffLabels] = useState<boolean>(true);
@@ -89,28 +106,28 @@ export const EducationPanel: React.FC<EducationPanelProps> = ({
   );
 
   const filteredSongs = useMemo(() => {
-    const q = songSearch.trim().toLocaleLowerCase('tr-TR');
+    const q = normalizeSearch(songSearch.trim());
     return FAMOUS_SONGS.filter((s) => {
       if (songGenre !== 'Tümü' && s.genre !== songGenre) return false;
       if (songDiff !== 'Tümü' && s.difficulty !== songDiff) return false;
       if (!q) return true;
       return (
-        s.title.toLocaleLowerCase('tr-TR').includes(q) ||
-        s.composer.toLocaleLowerCase('tr-TR').includes(q) ||
-        s.genre.toLocaleLowerCase('tr-TR').includes(q)
+        normalizeSearch(s.title).includes(q) ||
+        normalizeSearch(s.composer).includes(q) ||
+        normalizeSearch(s.genre).includes(q)
       );
     });
   }, [songGenre, songDiff, songSearch]);
 
   const filteredTones = useMemo(() => {
-    const q = search.trim().toLocaleLowerCase('tr-TR');
+    const q = normalizeSearch(search.trim());
     return SA11_TONES.filter((t) => {
       if (category !== 'Tümü' && t.category !== category) return false;
       if (!q) return true;
       return (
         t.code.includes(q) ||
-        t.name.toLocaleLowerCase('tr-TR').includes(q) ||
-        t.category.toLocaleLowerCase('tr-TR').includes(q)
+        normalizeSearch(t.name).includes(q) ||
+        normalizeSearch(t.category).includes(q)
       );
     });
   }, [search, category]);
@@ -397,6 +414,10 @@ export const EducationPanel: React.FC<EducationPanelProps> = ({
                 </div>
                 <MusicStaffSVG
                   midiSequence={selectedLesson.targetMidiSequence}
+                  accidentalStyle={selectedLesson.accidentalStyle}
+                  keySignature={selectedLesson.keySignature}
+                  timeSignature={selectedLesson.timeSignature}
+                  fingerings={selectedLesson.fingerings}
                   currentIndex={activePracticeKey === selectedLesson.id ? (progressMap[selectedLesson.id] ?? 0) : -1}
                   completedCount={progressMap[selectedLesson.id] ?? 0}
                   livePlayedMidi={userPlayedMidis[0] ?? null}
@@ -408,7 +429,7 @@ export const EducationPanel: React.FC<EducationPanelProps> = ({
 
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                 {selectedLesson.targetMidiSequence.map((midi, idx) => {
-                  const k = SA11_KEYS.find((x) => x.midi === midi);
+                  const lbl = formatStaffNoteLabel(midi, selectedLesson.accidentalStyle ?? 'sharp');
                   const finger = selectedLesson.fingerings?.[idx];
                   const stepForLesson = progressMap[selectedLesson.id] ?? 0;
                   const isActiveThis = activePracticeKey === selectedLesson.id;
@@ -417,7 +438,15 @@ export const EducationPanel: React.FC<EducationPanelProps> = ({
                   return (
                     <div
                       key={`${midi}-${idx}`}
+                      role="button"
+                      tabIndex={0}
                       onClick={() => audioEngine.playShortNote(midi, selectedTone)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          audioEngine.playShortNote(midi, selectedTone);
+                        }
+                      }}
                       style={{
                         minWidth: 62,
                         padding: '8px 10px',
@@ -429,9 +458,9 @@ export const EducationPanel: React.FC<EducationPanelProps> = ({
                       }}
                     >
                       <div className="mono" style={{ fontWeight: 700, fontSize: 14, color: isCurrent ? 'var(--accent)' : isDone ? 'var(--ok)' : 'var(--text-h)' }}>
-                        {k?.note ?? midi}
+                        {lbl.note}
                       </div>
-                      <div style={{ fontSize: 11, color: 'var(--muted)' }}>{k?.solfege}</div>
+                      <div style={{ fontSize: 11, color: 'var(--muted)' }}>{lbl.solfege}</div>
                       {finger && (
                         <div className="mono" style={{ fontSize: 10, fontWeight: 700, color: 'var(--accent)', marginTop: 2 }}>
                           {finger}. Parmak
@@ -539,7 +568,11 @@ export const EducationPanel: React.FC<EducationPanelProps> = ({
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 440, overflowY: 'auto' }}>
-              {filteredSongs.map((song) => {
+              {filteredSongs.length === 0 ? (
+                <div style={{ padding: '20px 12px', textAlign: 'center', fontSize: 12.5, color: 'var(--muted)', background: 'var(--panel)', borderRadius: 8, border: '1px solid var(--border)' }}>
+                  Bu filtreye uygun eser bulunamadı. Tür veya zorluk seçimini "Tümü" yapabilirsiniz.
+                </div>
+              ) : filteredSongs.map((song) => {
                 const isSel = selectedSong.id === song.id;
                 const isPrac = activePracticeKey === song.id;
                 const savedStep = progressMap[song.id] ?? 0;
@@ -703,6 +736,9 @@ export const EducationPanel: React.FC<EducationPanelProps> = ({
                 </div>
                 <MusicStaffSVG
                   midiSequence={selectedSong.midiSequence}
+                  accidentalStyle={selectedSong.accidentalStyle}
+                  keySignature={selectedSong.keySignature}
+                  timeSignature={selectedSong.timeSignature}
                   currentIndex={activePracticeKey === selectedSong.id ? (progressMap[selectedSong.id] ?? 0) : -1}
                   completedCount={progressMap[selectedSong.id] ?? 0}
                   livePlayedMidi={userPlayedMidis[0] ?? null}
@@ -763,6 +799,12 @@ export const EducationPanel: React.FC<EducationPanelProps> = ({
         <DailyCoachPanel
           selectedToneCode={selectedToneCode}
           userPlayedMidis={userPlayedMidis}
+          dailyStats={dailyStats}
+          timerRunning={timerRunning}
+          onToggleTimer={onToggleTimer}
+          onStartTimer={onStartTimer}
+          activePracticeKey={activePracticeKey}
+          progressMap={progressMap}
           onPreviewNote={onPreviewNote}
           onStartCustomPractice={(key, seq, label, toneCode) => {
             onStartLesson(key, seq, label, toneCode, true);
@@ -866,7 +908,11 @@ export const EducationPanel: React.FC<EducationPanelProps> = ({
                 paddingRight: 4,
               }}
             >
-              {filteredTones.map((tone) => {
+              {filteredTones.length === 0 ? (
+                <div style={{ gridColumn: '1 / -1', padding: '24px 12px', textAlign: 'center', fontSize: 12.8, color: 'var(--muted)', background: 'var(--panel)', borderRadius: 8, border: '1px solid var(--border)' }}>
+                  Aramanızla eşleşen Casio SA-11 tonu bulunamadı.
+                </div>
+              ) : filteredTones.map((tone) => {
                 const isSel = tone.code === selectedToneCode;
                 return (
                   <button

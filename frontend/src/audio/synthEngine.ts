@@ -125,7 +125,24 @@ export class SA11SynthEngine {
     const code = tone ? parseInt(tone.code, 10) : 0;
 
     let voice: ActiveVoice | null = null;
-    if (code === 0 || code === 2 || code === 50 || code === 96 || code === 98) {
+    // Authentic Casio SA-11 Split Tones (96–99): Left hand F3–B3 (<60) vs Right hand C4–C6 (>=60)
+    if (code === 96) {
+      voice = midi < 60
+        ? this.playPlucked(ctx, out, midi, freq, safeVel, 950, 0.72, 'triangle')
+        : this.playPiano(ctx, out, midi, freq, safeVel, false);
+    } else if (code === 97) {
+      voice = midi < 60
+        ? this.playPlucked(ctx, out, midi, freq, safeVel, 950, 0.72, 'triangle')
+        : this.playBrass(ctx, out, midi, freq, safeVel);
+    } else if (code === 98) {
+      voice = midi < 60
+        ? this.playPiano(ctx, out, midi, freq, safeVel, false)
+        : this.playWoodwind(ctx, out, midi, freq, safeVel, true);
+    } else if (code === 99) {
+      voice = midi < 60
+        ? this.playStrings(ctx, out, midi, freq, safeVel)
+        : this.playWoodwind(ctx, out, midi, freq, safeVel, false);
+    } else if (code === 0 || code === 2 || code === 50) {
       voice = this.playPiano(ctx, out, midi, freq, safeVel, code === 2);
     } else if (code === 1 || code === 51 || code === 60) {
       voice = this.playElectricPiano(ctx, out, midi, freq, safeVel);
@@ -133,12 +150,15 @@ export class SA11SynthEngine {
       voice = this.playPlucked(ctx, out, midi, freq, safeVel, 4200, 0.55, 'sawtooth');
     } else if (code >= 4 && code <= 9) {
       voice = this.playOrgan(ctx, out, midi, freq, safeVel, code === 6 || code === 7);
-    } else if ((code >= 10 && code <= 14) || code === 54 || code === 97) {
+    } else if ((code >= 10 && code <= 14) || code === 54) {
       voice = this.playBrass(ctx, out, midi, freq, safeVel);
     } else if (code >= 15 && code <= 28) {
       voice = this.playWoodwind(ctx, out, midi, freq, safeVel, code >= 20 && code <= 25);
-    } else if ((code >= 29 && code <= 34) || code === 57 || code === 99) {
+    } else if ((code >= 29 && code <= 34) || code === 57) {
       voice = this.playStrings(ctx, out, midi, freq, safeVel);
+    } else if (code === 59) {
+      // Tone 59: Synth-Bass (warm filtered bass)
+      voice = this.playPlucked(ctx, out, midi, freq, safeVel, 920, 0.78, 'sawtooth');
     } else if (code >= 35 && code <= 49) {
       const isBass = code >= 39 && code <= 42;
       voice = this.playPlucked(ctx, out, midi, freq, safeVel, isBass ? 1100 : 3200, isBass ? 0.65 : 0.85, isBass ? 'triangle' : 'sawtooth');
@@ -147,7 +167,7 @@ export class SA11SynthEngine {
     } else if (code >= 80 && code <= 84) {
       voice = this.playBellMallet(ctx, out, midi, freq, safeVel, code === 81);
     } else if (code >= 85 && code <= 95) {
-      this.playPercussion(ctx, out, freq, safeVel, midi);
+      this.playPercussion(ctx, out, freq, safeVel, midi, code);
     } else {
       voice = this.playSynthLead(ctx, out, midi, freq, safeVel);
     }
@@ -463,19 +483,21 @@ export class SA11SynthEngine {
     return this.createVoiceHandle(ctx, midi, env, [o1, o2], [o1, o2, filter, env], 0.18, 0.02);
   }
 
-  // --- 10. Percussion & Drums (one-shot, auto-disconnected) ---
-  private playPercussion(ctx: AudioContext, out: AudioNode, freq: number, vel: number, midi: number): void {
+  // --- 10. Percussion & Drums (distinct by SA-11 tone code 85–95, auto-disconnected) ---
+  private playPercussion(ctx: AudioContext, out: AudioNode, freq: number, vel: number, midi: number, code: number): void {
     const now = ctx.currentTime;
-    const env = ctx.createGain();
-    env.gain.setValueAtTime(vel * 0.65, now);
-    env.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
-    env.connect(out);
-
-    if (midi % 3 === 0) {
+    // Differentiate drum/percussion kits & single percussion voices (85–95)
+    const variant = code === 85 || code === 86 ? (midi % 4) : ((code - 87) % 5);
+    if (variant === 0) {
+      // Punchy Kick / Low Tom
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(vel * 0.72, now);
+      env.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+      env.connect(out);
       const osc = ctx.createOscillator();
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(Math.min(260, freq * 0.6), now);
-      osc.frequency.exponentialRampToValueAtTime(Math.max(55, freq * 0.22), now + 0.16);
+      osc.frequency.setValueAtTime(Math.min(220, Math.max(120, freq * 0.55)), now);
+      osc.frequency.exponentialRampToValueAtTime(46, now + 0.14);
       osc.connect(env);
       osc.onended = () => {
         try { osc.disconnect(); } catch {}
@@ -485,37 +507,136 @@ export class SA11SynthEngine {
       osc.stop(now + 0.24);
       return;
     }
-    const src = ctx.createBufferSource();
-    src.buffer = this.getNoiseBuffer(ctx);
+    if (variant === 1) {
+      // Crisp Snare (noise burst + body)
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(vel * 0.55, now);
+      env.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
+      env.connect(out);
+      const src = ctx.createBufferSource();
+      src.buffer = this.getNoiseBuffer(ctx);
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = 1900;
+      bp.Q.value = 1.1;
+      src.connect(bp);
+      bp.connect(env);
+      src.onended = () => {
+        try { src.disconnect(); } catch {}
+        try { bp.disconnect(); } catch {}
+        try { env.disconnect(); } catch {}
+      };
+      src.start(now);
+      src.stop(now + 0.17);
+      return;
+    }
+    if (variant === 2) {
+      // Metallic Hi-Hat / Cymbal
+      const dur = code >= 90 ? 0.28 : 0.075;
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(vel * 0.42, now);
+      env.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      env.connect(out);
+      const src = ctx.createBufferSource();
+      src.buffer = this.getNoiseBuffer(ctx);
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = 6800;
+      src.connect(hp);
+      hp.connect(env);
+      src.onended = () => {
+        try { src.disconnect(); } catch {}
+        try { hp.disconnect(); } catch {}
+        try { env.disconnect(); } catch {}
+      };
+      src.start(now);
+      src.stop(now + dur + 0.02);
+      return;
+    }
+    if (variant === 3) {
+      // Conga / Bongo pitched membrane
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(vel * 0.65, now);
+      env.gain.exponentialRampToValueAtTime(0.0001, now + 0.19);
+      env.connect(out);
+      const osc = ctx.createOscillator();
+      osc.type = 'triangle';
+      const baseF = Math.min(480, Math.max(170, freq * 0.85));
+      osc.frequency.setValueAtTime(baseF * 1.25, now);
+      osc.frequency.exponentialRampToValueAtTime(baseF, now + 0.05);
+      osc.connect(env);
+      osc.onended = () => {
+        try { osc.disconnect(); } catch {}
+        try { env.disconnect(); } catch {}
+      };
+      osc.start(now);
+      osc.stop(now + 0.2);
+      return;
+    }
+    // Variant 4: Cowbell / Agogo / Clave dual-osc metallic ping
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(vel * 0.5, now);
+    env.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+    env.connect(out);
+    const o1 = ctx.createOscillator();
+    const o2 = ctx.createOscillator();
+    o1.type = 'square';
+    o2.type = 'square';
+    const f1 = Math.min(1400, Math.max(480, freq * 1.5));
+    o1.frequency.setValueAtTime(f1, now);
+    o2.frequency.setValueAtTime(f1 * 1.48, now);
     const bp = ctx.createBiquadFilter();
     bp.type = 'bandpass';
-    bp.frequency.value = Math.min(5000, freq * 3);
-    bp.Q.value = 1.5;
-    src.connect(bp);
+    bp.frequency.value = f1 * 1.25;
+    bp.Q.value = 3.0;
+    o1.connect(bp);
+    o2.connect(bp);
     bp.connect(env);
-    src.onended = () => {
-      try { src.disconnect(); } catch {}
+    o1.onended = () => {
+      try { o1.disconnect(); } catch {}
+      try { o2.disconnect(); } catch {}
       try { bp.disconnect(); } catch {}
       try { env.disconnect(); } catch {}
     };
-    src.start(now);
-    src.stop(now + 0.16);
+    o1.start(now);
+    o2.start(now);
+    o1.stop(now + 0.15);
+    o2.stop(now + 0.15);
   }
 
-  // --- 11. Retro Casio SFX (one-shot, auto-disconnected) ---
+  // --- 11. Retro Casio SFX (differentiated across codes 70–79, auto-disconnected) ---
   private playSfx(ctx: AudioContext, out: AudioNode, freq: number, vel: number, code: number): void {
     const now = ctx.currentTime;
-    const dur = code === 79 ? 0.04 : 0.45;
+    const dur = code === 79 ? 0.04 : code === 70 || code === 71 ? 0.28 : 0.42;
     const env = ctx.createGain();
-    env.gain.setValueAtTime(vel * 0.45, now);
+    env.gain.setValueAtTime(vel * 0.42, now);
     env.gain.exponentialRampToValueAtTime(0.0001, now + dur);
     env.connect(out);
 
     const osc = ctx.createOscillator();
-    osc.type = code === 74 ? 'sawtooth' : 'square';
-    osc.frequency.setValueAtTime(code === 74 ? freq * 2.5 : freq, now);
-    if (code === 74 || code === 75) {
+    osc.type = code === 74 ? 'sawtooth' : code === 73 || code === 76 ? 'triangle' : 'square';
+    if (code === 70 || code === 71) {
+      // Telephone / Alarm two-step chirp
+      osc.frequency.setValueAtTime(freq * 1.5, now);
+      osc.frequency.setValueAtTime(freq * 2.0, now + 0.09);
+      osc.frequency.setValueAtTime(freq * 1.5, now + 0.18);
+    } else if (code === 72) {
+      // Rising/falling siren
+      osc.frequency.setValueAtTime(freq * 0.8, now);
+      osc.frequency.exponentialRampToValueAtTime(freq * 2.2, now + 0.2);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.9, now + 0.4);
+    } else if (code === 74 || code === 75) {
+      // Laser / Sci-Fi zap downward sweep
+      osc.frequency.setValueAtTime(freq * 2.6, now);
       osc.frequency.exponentialRampToValueAtTime(Math.max(80, freq * 0.35), now + 0.35);
+    } else if (code === 76 || code === 77 || code === 78) {
+      // Retro arpeggio / warble SFX
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.setValueAtTime(freq * 1.25, now + 0.1);
+      osc.frequency.setValueAtTime(freq * 1.5, now + 0.2);
+      osc.frequency.setValueAtTime(freq * 2.0, now + 0.3);
+    } else {
+      osc.frequency.setValueAtTime(freq, now);
     }
     osc.connect(env);
     osc.onended = () => {

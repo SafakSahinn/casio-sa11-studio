@@ -28,7 +28,7 @@ export const SA11_SUPER_ACCOMP = [
 ];
 
 const PC_SHORTCUTS: Record<number, string> = {
-  53: 'z', 55: 'x', 57: 'c', 59: 'v',
+  53: 'z', 54: '1', 55: 'x', 56: '2', 57: 'c', 58: '3', 59: 'v',
   60: 'a', 61: 'w', 62: 's', 63: 'e', 64: 'd', 65: 'f', 66: 't',
   67: 'g', 68: 'y', 69: 'h', 70: 'u', 71: 'j', 72: 'k', 73: 'o', 74: 'l',
 };
@@ -271,6 +271,9 @@ export interface MusicLesson {
   exerciseTitle: string;
   targetMidiSequence: number[];
   fingerings?: number[]; // 1=Başparmak, 2=İşaret, 3=Orta, 4=Yüzük, 5=Serçe
+  accidentalStyle?: 'sharp' | 'flat' | 'mixed';
+  keySignature?: 'C' | 'G' | 'D' | 'A' | 'F' | 'Bb' | 'Eb';
+  timeSignature?: string;
 }
 
 export const MUSIC_LESSONS: MusicLesson[] = [
@@ -382,7 +385,7 @@ export const MUSIC_LESSONS: MusicLesson[] = [
     recommendedToneCode: '80',
     exerciseTitle: 'Twinkle Twinkle (Do–Sol–La geçişi):',
     targetMidiSequence: [60, 60, 67, 67, 69, 69, 67, 65, 65, 64, 64, 62, 62, 60],
-    fingerings: [1, 1, 4, 4, 5, 5, 4, 3, 3, 2, 2, 1, 1, 1],
+    fingerings: [1, 1, 4, 4, 5, 5, 4, 4, 4, 3, 3, 2, 2, 1],
   },
   {
     id: 'lesson-7-c-major-scale',
@@ -458,16 +461,19 @@ export const MUSIC_LESSONS: MusicLesson[] = [
     unit: 'Ünite 3 · Gam & Akor',
     level: 'Orta',
     title: '11. Majör Gam Kalıbı: Fa Majör (F Major)',
-    subtitle: 'T–T–Y–T–T–T–Y formülü ve Si♭ (A♯3) siyah tuşu',
-    newNotesLabel: 'Yeni Gam: Fa Majör',
-    summary: 'Tüm majör gamlar "Tam–Tam–Yarım–Tam–Tam–Tam–Yarım" aralığını izler. SA-11’in en sol tuşu F3’ten başlayan Fa Majör gamında 4. nota siyah tuştur (Si♭ / A♯3).',
+    subtitle: 'T–T–Y–T–T–T–Y formülü ve Si♭ (Bb3) siyah tuşu',
+    newNotesLabel: 'Yeni Gam: Fa Majör (1♭: Si♭)',
+    summary: 'Tüm majör gamlar "Tam–Tam–Yarım–Tam–Tam–Tam–Yarım" aralığını izler. SA-11’in en sol tuşu F3’ten başlayan Fa Majör gamında 4. nota siyah tuştur (Si♭ / Bb3).',
     theoryPoints: [
-      'Fa Majör: F3 – G3 – A3 – A♯3(B♭3) – C4 – D4 – E4 – F4.',
-      'Tek bir siyah tuşla tüm gamın karakterinin nasıl değiştiğini duyun.',
+      'Fa Majör: F3 – G3 – A3 – B♭3 (Si♭) – C4 – D4 – E4 – F4.',
+      'Sağ el Fa Majör parmak kuralı: 1–2–3–4 (Si♭’de 4. parmak!) → başparmak alttan 1–2–3–4.',
     ],
     recommendedToneCode: '30',
-    exerciseTitle: 'Fa Majör gamını çalın (F3’ten F4’e):',
+    exerciseTitle: 'Fa Majör gamını çalın (F3’ten F4’e, 1♭ donanımlı):',
     targetMidiSequence: [53, 55, 57, 58, 60, 62, 64, 65],
+    fingerings: [1, 2, 3, 4, 1, 2, 3, 4],
+    accidentalStyle: 'flat',
+    keySignature: 'F',
   },
   {
     id: 'lesson-12-chords',
@@ -506,6 +512,9 @@ export interface FamousSong {
   description: string;
   tip: string;
   midiSequence: number[];
+  accidentalStyle?: 'sharp' | 'flat' | 'mixed';
+  keySignature?: 'C' | 'G' | 'D' | 'A' | 'F' | 'Bb' | 'Eb';
+  timeSignature?: string;
 }
 
 export const FAMOUS_SONGS: FamousSong[] = [
@@ -573,6 +582,8 @@ export const FAMOUS_SONGS: FamousSong[] = [
     description: 'Canlı arpej sıçramalarıyla ritim duygusunu geliştiren en bilinen Mozart serenadı.',
     tip: 'G4–D4 sıçramalarını kısa ve enerjik (staccato) çalın; Ton 30 Strings ile orkestra hissi verir.',
     midiSequence: [67, 62, 67, 62, 67, 62, 67, 71, 74, 72, 69, 72, 69, 72, 69, 66, 69, 62],
+    keySignature: 'G',
+    timeSignature: '4/4',
   },
   {
     id: 'bach-minuet-in-g',
@@ -586,6 +597,8 @@ export const FAMOUS_SONGS: FamousSong[] = [
     description: 'Anna Magdalena Bach Defteri’nden 3/4 vals ölçüsünde, tüm konservatuvarların temel piyano parçası.',
     tip: 'Üçlü ölçü (1-2-3) hissini koruyun; Ton 03 Harpsichord (Klavsen) ile Barok tını yakalayabilirsiniz.',
     midiSequence: [74, 67, 69, 71, 72, 74, 67, 67, 76, 72, 74, 76, 78, 79, 67, 67],
+    keySignature: 'G',
+    timeSignature: '3/4',
   },
   {
     id: 'vivaldi-spring',
@@ -603,13 +616,13 @@ export const FAMOUS_SONGS: FamousSong[] = [
   {
     id: 'pachelbel-canon',
     composer: 'Johann Pachelbel',
-    title: 'Canon in D (Piyano Düzenlemesi)',
+    title: 'Canon in D (Do Majör Kolay Düzenleme)',
     genre: 'Klasik',
     era: 'Barok',
     difficulty: 'Kolay',
     bpm: 92,
     recommendedToneCode: '00',
-    description: 'İnen bas yürüyüşü ve akıcı melodisiyle sakin, duygusal piyano çalışması için ideal eser.',
+    description: 'Orijinali Re Majör olan eserin başlangıç için Do Majör’e aktarılmış, akıcı ve duygusal piyano düzenlemesi.',
     tip: 'Notaları birbirine bağlayarak (legato) yumuşak geçişlerle çalın.',
     midiSequence: [76, 74, 72, 71, 69, 67, 69, 71, 72, 71, 69, 67, 65, 64, 65, 67],
   },

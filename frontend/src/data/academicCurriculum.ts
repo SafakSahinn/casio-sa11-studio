@@ -94,6 +94,7 @@ export interface ChordDrillItem {
   name: string;
   midis: number[];
   hint: string;
+  accidentalStyle?: 'sharp' | 'flat' | 'mixed';
 }
 
 export interface RhythmPattern {
@@ -102,6 +103,10 @@ export interface RhythmPattern {
   bpm: number;
   /** Beat offsets in quarter-note units starting at 0 (e.g. [0, 1, 2, 3] for 4/4 quarters) */
   beatOffsets: number[];
+  /** Optional rest beat offsets where tapping should trigger a gentle rest warning */
+  restOffsets?: number[];
+  /** Optional accented half-beat slots (e.g. [0, 2, 4] for 7/8 = 2+2+3 in eighth-note steps) */
+  accentHalfBeats?: number[];
   /** Total loop length in quarter-note beats */
   totalBeats: number;
   labels: string[];
@@ -111,6 +116,8 @@ export interface GrandStaffDemo {
   caption: string;
   trebleMidis: number[];
   bassMidis: number[];
+  trebleFingerings?: Array<number | null>;
+  bassFingerings?: Array<number | null>;
 }
 
 export interface ReadingLesson {
@@ -136,8 +143,10 @@ export interface ReadingLesson {
   drillTitle: string;
   midis: number[];
   durations?: Array<4 | 3 | 2 | 1.5 | 1 | 0.5>;
+  fingerings?: Array<number | null>;
   clef?: 'treble' | 'bass';
   accidentalStyle?: 'sharp' | 'flat' | 'mixed';
+  noteSpellings?: Array<'sharp' | 'flat' | null>;
   keySignature?: 'C' | 'G' | 'D' | 'A' | 'F' | 'Bb' | 'Eb';
   timeSignature?: string;
   restsDemo?: {
@@ -148,6 +157,7 @@ export interface ReadingLesson {
   };
   chordDrills?: ChordDrillItem[];
   rhythmPattern?: RhythmPattern;
+  rhythmPatterns?: RhythmPattern[];
   grandStaffDemo?: GrandStaffDemo;
   kind: 'basics' | 'guided' | 'durations' | 'measure' | 'quiz';
   visualCards?: VisualDemoCard[];
@@ -416,6 +426,7 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
     ],
     drillTitle: '5 parmak simetrik yürüyüşü (1–2–3–4–5–4–3–2–1):',
     midis: [60, 62, 64, 65, 67, 65, 64, 62, 60],
+    fingerings: [1, 2, 3, 4, 5, 4, 3, 2, 1],
     kind: 'basics',
     visualCards: [
       { big: '1', title: 'Başparmak', sub: 'Do (C4)', midi: 60 },
@@ -516,6 +527,8 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
     ],
     drillTitle: 'Do4 → Do5 → Do4 tam oktav merdivenini porteden okuyup çalın:',
     midis: [60, 62, 64, 65, 67, 69, 71, 72, 71, 69, 67, 65, 64, 62, 60],
+    fingerings: [1, 2, 3, 1, 2, 3, 4, 5, 4, 3, 2, 1, 3, 2, 1],
+    timeSignature: '4/4',
     kind: 'guided',
   },
   {
@@ -610,23 +623,24 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
     rules: [
       'Metronomla birlikte önce "Dinle", sonra kendi elinizle süreleri koruyarak çalın.',
     ],
-    drillTitle: '4/4 ölçüde Birlik → Noktalı İkilik (3) → Dörtlük → Noktalı Dörtlük (1.5) → Sekizlik ritim dizisini porteden okuyup çalın:',
-    midis: [60, 64, 67, 65, 64, 62, 60, 60],
-    durations: [4, 3, 1, 1.5, 0.5, 2, 1, 1],
+    drillTitle: '4/4 ölçüde 4 tam ölçü: Birlik(4) | Noktalı İkilik(3)+Dörtlük(1) | Noktalı Dörtlük(1.5)+Sekizlik(0.5)+İkilik(2) | İkilik(2)+İkilik(2):',
+    midis: [60, 64, 67, 65, 64, 62, 64, 60],
+    durations: [4, 3, 1, 1.5, 0.5, 2, 2, 2],
     timeSignature: '4/4',
     restsDemo: {
-      caption: 'Portede Es (Sus) İşaretleri: Dörtlük Es (1v), Sekizlik Es (0.5v), İkilik Es (3. çizgi üstü = 2v) ve Birlik Es (4. çizgi altı = 4v)',
-      sequence: [60, null, 64, null, 67, null, 72, null],
-      durations: [1, 1, 0.5, 0.5, 2, 2, 1, 4],
+      caption: '3 tam 4/4 ölçüde Es (Sus) İşaretleri: Ölçü 1 (Dörtlük Es + Sekizlik Es) | Ölçü 2 (İkilik Es = 3. çizgi üstü) | Ölçü 3 (Birlik Es = 4. çizgi altı)',
+      sequence: [60, null, 64, null, 67, 72, null, null],
+      durations: [1, 1, 0.5, 0.5, 1, 2, 2, 4],
       timeSignature: '4/4',
     },
     rhythmPattern: {
-      name: '4/4 Kodály Kalıbı (Ta – Ti-Ti – Ta – Ta)',
+      name: '4/4 Kodály Kalıbı + 3. Vuruş Es (Ta – Ti-Ti – [Es] – Ta)',
       timeSig: '4/4',
       bpm: 72,
-      beatOffsets: [0, 1, 1.5, 2, 3],
+      beatOffsets: [0, 1, 1.5, 3],
+      restOffsets: [2],
       totalBeats: 4,
-      labels: ['1 (Ta)', '2 (Ti)', 've (Ti)', '3 (Ta)', '4 (Ta)'],
+      labels: ['1 (Ta)', '2 (Ti)', 've (Ti)', '3 (Es!)', '4 (Ta)'],
     },
     kind: 'durations',
   },
@@ -702,11 +716,14 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
     ],
     drillTitle: 'Fa (Bas) Anahtarlı portede Casio SA-11 sol el bölgesini (F3 → G3 → A3 → B3 → C4) okuyup çalın:',
     midis: [53, 55, 57, 59, 60, 59, 57, 55, 53],
+    fingerings: [5, 4, 3, 2, 1, 2, 3, 4, 5],
     clef: 'bass',
     grandStaffDemo: {
       caption: 'Büyük Porte (Grand Staff): Üstte Sağ El (Sol Anahtarı) + Altta Sol El (Fa Anahtarı) — Orta Do (C4) tam köprü!',
       trebleMidis: [60, 62, 64, 65, 67],
       bassMidis: [53, 55, 57, 59, 60],
+      trebleFingerings: [1, 2, 3, 4, 5],
+      bassFingerings: [5, 4, 3, 2, 1],
     },
     kind: 'guided',
     visualCards: [
@@ -744,10 +761,11 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
     ],
     drillTitle: 'Doğal La Minör (A4→A5) ve ardından Armonik dokunuşlu (G♯5→A5) diziyi çalın:',
     midis: [69, 71, 72, 74, 76, 77, 79, 81, 80, 81],
+    fingerings: [1, 2, 3, 1, 2, 3, 4, 5, 4, 5],
     kind: 'guided',
     visualCards: [
       { big: 'Am', title: 'Doğal La Minör', sub: 'La–Si–Do–Re–Mi–Fa–Sol–La', midi: 69 },
-      { big: 'G♯', title: 'Yeden Ses (Armonik)', sub: 'Sol♯ → La güçlü çekimi', midi: 68 },
+      { big: 'G♯5', title: 'Yeden Ses (Armonik)', sub: 'Sol♯5 → La5 güçlü çekimi', midi: 80 },
       { big: 'C ↔ Am', title: 'İlgili Tonlar', sub: 'Aynı beyaz tuşlar, farklı merkez', midi: 60 },
     ],
   },
@@ -779,6 +797,7 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
     ],
     drillTitle: 'Sol Majör gamını (donanımda 1♯ = Fa♯!) çalarak ton donanımını deneyimleyin:',
     midis: [67, 69, 71, 72, 74, 76, 78, 79],
+    fingerings: [1, 2, 3, 1, 2, 3, 4, 5],
     keySignature: 'G',
     kind: 'guided',
     visualCards: [
@@ -942,13 +961,61 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
     durations: [1.5, 0.5, 1, 1, 1, 1, 0.5, 1, 1.5],
     timeSignature: '3/4',
     rhythmPattern: {
-      name: 'Senkop & Salınım (1 – 2-ve – 3-ve – 4)',
+      name: '4/4 Senkop & Salınım (1 – 2-ve – 3-ve – 4)',
       timeSig: '4/4 Senkop',
       bpm: 80,
       beatOffsets: [0, 1.5, 2.5, 3],
+      accentHalfBeats: [0, 4],
       totalBeats: 4,
       labels: ['1 (Kuvvetli)', '2-ve (Senkop!)', '3-ve (Senkop!)', '4 (Kapanış)'],
     },
+    rhythmPatterns: [
+      {
+        name: '4/4 Senkop & Salınım (1 – 2-ve – 3-ve – 4)',
+        timeSig: '4/4 Senkop',
+        bpm: 80,
+        beatOffsets: [0, 1.5, 2.5, 3],
+        accentHalfBeats: [0, 4],
+        totalBeats: 4,
+        labels: ['1 (Kuvvetli)', '2-ve (Senkop!)', '3-ve (Senkop!)', '4 (Kapanış)'],
+      },
+      {
+        name: '3/4 Vals Nabzı (BUM – çak – çak)',
+        timeSig: '3/4 Vals',
+        bpm: 96,
+        beatOffsets: [0, 1, 2],
+        accentHalfBeats: [0],
+        totalBeats: 3,
+        labels: ['1 (BUM!)', '2 (çak)', '3 (çak)'],
+      },
+      {
+        name: '6/8 Bileşik Salınım [3 + 3]',
+        timeSig: '6/8',
+        bpm: 76,
+        beatOffsets: [0, 0.5, 1, 1.5, 2, 2.5],
+        accentHalfBeats: [0, 3],
+        totalBeats: 3,
+        labels: ['1 (GÜÇ)', '2', '3', '4 (Orta)', '5', '6'],
+      },
+      {
+        name: '7/8 Anadolu Aksak [2 + 2 + 3] (Horon / Türkü)',
+        timeSig: '7/8 Aksak',
+        bpm: 84,
+        beatOffsets: [0, 1, 2],
+        accentHalfBeats: [0, 2, 4],
+        totalBeats: 3.5,
+        labels: ['1–2 (Kısa 2)', '3–4 (Kısa 2)', '5–6–7 (UZUN 3!)'],
+      },
+      {
+        name: '9/8 Anadolu Aksak [2 + 2 + 2 + 3] (Zeybek / Roman)',
+        timeSig: '9/8 Aksak',
+        bpm: 84,
+        beatOffsets: [0, 1, 2, 3],
+        accentHalfBeats: [0, 2, 4, 6],
+        totalBeats: 4.5,
+        labels: ['1–2 (2)', '3–4 (2)', '5–6 (2)', '7–8–9 (UZUN 3!)'],
+      },
+    ],
     kind: 'durations',
     visualCards: [
       { big: '3/4', title: 'Vals Ölçüsü', sub: 'BİR–iki–üç (dönen dans)', midi: 60 },
@@ -1066,14 +1133,14 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
       'Min7 (m7) = Küçük 3’lü + Küçük 7’li (sıcak ve yumuşak hüzün).',
     ],
     drillTitle: '5 temel 4-sesli yedili akoru (Cmaj7, C7, Cm7, Bm7♭5, C°7) arpejle veya 4 tuşa aynı anda basarak keşfedin:',
-    midis: [60, 64, 67, 71, 60, 64, 67, 70, 60, 63, 67, 70],
+    midis: [60, 64, 67, 71, 60, 64, 67, 70, 60, 63, 67, 70, 59, 62, 65, 69, 60, 63, 66, 69],
     accidentalStyle: 'flat',
     chordDrills: [
       { symbol: 'Cmaj7', name: 'Do Majör 7 (Lo-Fi / Sıcak)', midis: [60, 64, 67, 71], hint: 'Do4 + Mi4 + Sol4 + Si4 (PC: A + D + G + J)' },
       { symbol: 'C7', name: 'Do Dominant 7 (Blues / Gerilim)', midis: [60, 64, 67, 70], hint: 'Do4 + Mi4 + Sol4 + Si♭4 (PC: A + D + G + U)' },
       { symbol: 'Cm7', name: 'Do Minör 7 (Caz / Yumuşak)', midis: [60, 63, 67, 70], hint: 'Do4 + Mi♭4 + Sol4 + Si♭4 (PC: A + E + G + U)' },
       { symbol: 'Bm7♭5', name: 'Si Yarı-Eksik 7 (Ø7)', midis: [59, 62, 65, 69], hint: 'Si3 + Re4 + Fa4 + La4 (PC: V + S + F + H)' },
-      { symbol: 'C°7', name: 'Do Tam Eksik 7 (°7 Simetrik)', midis: [60, 63, 66, 69], hint: 'Do4 + Mi♭4 + Fa♯4 + La4 (PC: A + E + T + H)' },
+      { symbol: 'C°7', name: 'Do Tam Eksik 7 (°7 Simetrik)', midis: [60, 63, 66, 69], hint: 'Do4 + Mi♭4 + Sol♭4 + La4 (PC: A + E + T + H)' },
     ],
     kind: 'guided',
     visualCards: [
@@ -1106,17 +1173,17 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
     },
     rules: [
       'Do Majör Pentatonik (Do–Re–Mi–Sol–La) ve La Minör Pentatonik (La–Do–Re–Mi–Sol) aynı 5 beyaz tuşu kullanır!',
-      'La Blues Gamı = La – Do – Re – Re♯ (Blue Note!) – Mi – Sol – La.',
+      'La Blues Gamı = La – Do – Re – Mi♭ (♭5 Blue Note!) – Mi – Sol – La.',
       'Sadece klavyedeki siyah tuşlarla bile anında pentatonik doğaçlama yapabilirsin.',
     ],
-    drillTitle: 'La Blues Gamını (La3 → Do4 → Re4 → Re♯4 → Mi4 → Sol4 → La4 ve dönüş) ritmik olarak çalın:',
+    drillTitle: 'La Blues Gamını (La3 → Do4 → Re4 → Mi♭4 → Mi4 → Sol4 → La4 ve dönüş) ritmik olarak çalın:',
     midis: [57, 60, 62, 63, 64, 67, 69, 67, 64, 63, 62, 60, 57],
     accidentalStyle: 'flat',
     kind: 'guided',
     visualCards: [
       { big: '5 Nota', title: 'C Majör Pentatonik', sub: 'Do–Re–Mi–Sol–La (uyumlu)', midi: 60 },
       { big: 'Am5', title: 'La Minör Pentatonik', sub: 'La–Do–Re–Mi–Sol (solo)', midi: 57 },
-      { big: '♭5 ★', title: 'Blue Note (Re♯4)', sub: 'Blues rengini veren sihirli tuş', midi: 63 },
+      { big: '♭5 ★', title: 'Blue Note (Mi♭4)', sub: 'Blues rengini veren ♭5 (Re♯4) tuşu', midi: 63 },
     ],
   },
   {
@@ -1182,7 +1249,7 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
       'Aldatıcı Kadans (V → vi) = Beklenmedik duygusal dönüş (G → Am).',
     ],
     drillTitle: '3 farklı kadans duygusunu (Tam: G7→C, Plagal: F→C, Aldatıcı: G→Am) akorlarla aynı anda basıp kıyaslayın:',
-    midis: [55, 59, 62, 65, 60, 64, 67, 65, 69, 72, 60, 64, 67],
+    midis: [55, 59, 62, 65, 60, 64, 67, 65, 69, 72, 60, 64, 67, 67, 71, 74, 57, 60, 64],
     chordDrills: [
       { symbol: 'V7 · G7', name: 'Tam Kadans — Gerilim', midis: [55, 59, 62, 65], hint: 'Sol3 + Si3 + Re4 + Fa4 (PC: X + V + S + F)' },
       { symbol: 'I · C', name: 'Tam Kadans — Nokta!', midis: [60, 64, 67], hint: 'Do4 + Mi4 + Sol4 (PC: A + D + G)' },
@@ -1308,13 +1375,13 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
       'L (Yeden): Do–Mi–Sol → Si–Mi–Sol (sadece Do → Si, 1 yarım ses aşağı).',
     ],
     drillTitle: 'Thomas Fiore’nin P, R ve L dönüşümlerini Do Majör merkezinden tek parmak hareketiyle deneyimleyin (C → P: Cm → C → R: Am → C → L: Em → C):',
-    midis: [60, 64, 67, 60, 63, 67, 60, 64, 67, 57, 60, 64, 60, 64, 67, 59, 64, 67, 60],
+    midis: [60, 64, 67, 60, 63, 67, 60, 64, 67, 60, 64, 69, 60, 64, 67, 59, 64, 67, 60],
     accidentalStyle: 'flat',
     chordDrills: [
       { symbol: 'C (Merkez)', name: 'Do Majör [0, 4, 7]', midis: [60, 64, 67], hint: 'Do4 + Mi4 + Sol4 (PC: A + D + G)' },
       { symbol: 'P(C) → Cm', name: 'Paralel (Mi → Mi♭, 1 adım)', midis: [60, 63, 67], hint: 'Do4 + Mi♭4 + Sol4 (PC: A + E + G)' },
       { symbol: 'C (Dönüş)', name: 'P² = e (Mi♭ → Mi)', midis: [60, 64, 67], hint: 'Do4 + Mi4 + Sol4 (PC: A + D + G)' },
-      { symbol: 'R(C) → Am', name: 'İlgili (Sol → La, 2 adım)', midis: [57, 60, 64], hint: 'La3 + Do4 + Mi4 (PC: C + A + D)' },
+      { symbol: 'R(C) → Am', name: 'İlgili (Sol → La, 2 adım · C–E sabit!)', midis: [60, 64, 69], hint: 'Do4 + Mi4 + La4 (PC: A + D + H)' },
       { symbol: 'C (Dönüş)', name: 'R² = e (La → Sol)', midis: [60, 64, 67], hint: 'Do4 + Mi4 + Sol4 (PC: A + D + G)' },
       { symbol: 'L(C) → Em', name: 'Yeden (Do → Si, 1 adım)', midis: [59, 64, 67], hint: 'Si3 + Mi4 + Sol4 (PC: V + D + G)' },
       { symbol: 'C (Final)', name: 'L² = e (Si → Do!)', midis: [60, 64, 67], hint: 'Do4 + Mi4 + Sol4 (PC: A + D + G)' },
@@ -1355,13 +1422,17 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
     ],
     drillTitle: 'Fa (Bas) Anahtarında sol el Alberti Bası kalıbını (Fa3–Do4–La3–Do4 → Sol3–Do4–Si♭3–Do4 → Fa3) çalın:',
     midis: [53, 60, 57, 60, 53, 60, 57, 60, 55, 60, 58, 60, 53],
+    fingerings: [5, 1, 3, 1, 5, 1, 3, 1, 4, 1, 2, 1, 5],
     clef: 'bass',
     accidentalStyle: 'flat',
     keySignature: 'F',
+    timeSignature: '4/4',
     grandStaffDemo: {
-      caption: 'Beyer Op. 101 Çift Porte Örneği: Altta Sol El Alberti Bası (Fa3–Do4–La3–Do4 → Sol3–Do4–Si♭3–Do4) + Üstte Sağ El Melodisi (La4–Do5–Si♭4–Sol4–La4)',
+      caption: 'Beyer Op. 101 Çift Porte Örneği: Altta Sol El Alberti Bası (Fa3–Do4–La3–Do4 → Sol3–Do4–Si♭3–Do4, PC: Z/A/C/X/3) + Üstte Sağ El Melodisi',
       trebleMidis: [69, 69, 72, 72, 70, 70, 67, 69],
       bassMidis: [53, 60, 57, 60, 55, 60, 58, 53],
+      trebleFingerings: [3, 3, 5, 5, 4, 4, 2, 3],
+      bassFingerings: [5, 1, 3, 1, 4, 1, 2, 5],
     },
     kind: 'guided',
     visualCards: [
@@ -1398,6 +1469,9 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
     ],
     drillTitle: 'Ünlü Hanon Etüt #1 ısınma kalıbını (Do4–Mi4–Fa4–Sol4–La4–Sol4–Fa4–Mi4 → Re4–Fa4–Sol4–La4–Si4–La4–Sol4–Fa4 → Do4) çalın:',
     midis: [60, 64, 65, 67, 69, 67, 65, 64, 62, 65, 67, 69, 71, 69, 67, 65, 60],
+    durations: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 4],
+    fingerings: [1, 2, 3, 4, 5, 4, 3, 2, 1, 2, 3, 4, 5, 4, 3, 2, 1],
+    timeSignature: '4/4',
     kind: 'guided',
     visualCards: [
       { big: '1-2-3|1', title: 'Başparmak Altı', sub: 'Mi(3) → Fa(1) pürüzsüz geçiş', midi: 65 },
@@ -1433,8 +1507,10 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
       'Rondo (ABACA) = Ana nakaratın (A) farklı bölümler arasında tekrar dönmesi (ör. Für Elise).',
       'Sonat-Allegro = Sergi (tanışma) → Gelişme (çatışma) → Yeniden Sergi (çözülüm).',
     ],
-    drillTitle: 'Rondo (A – B – A – C – A) formunu 3 farklı motifle çalın: A(Do–Mi–Sol) → B(Fa–La–Sol) → A → C(La–Si–Do5) → A:',
+    drillTitle: 'Rondo (A – B – A – C – A) formunu 3/4 ölçüde 5 belirgin bölümle çalın: A(Do–Mi–Sol) | B(Fa–La–Sol) | A | C(La–Si–Do5) | A:',
     midis: [60, 64, 67, 65, 69, 67, 60, 64, 67, 69, 71, 72, 60, 64, 67, 60],
+    durations: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3],
+    timeSignature: '3/4',
     kind: 'guided',
     visualCards: [
       { big: 'A–B', title: 'Binary Form', sub: 'İkili Barok dans planı', midi: 60 },
@@ -1470,14 +1546,14 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
       'Triton İkamesi: V7 (G7) yerine yarım ses üstteki ♭II7 (D♭7) basarak kromatik bas elde et (Re → Re♭ → Do).',
     ],
     drillTitle: 'Caz ii7–V7–Imaj7 yürüyüşünü, Cadd9 rengini ve Triton İkamesini (D♭7 → C6) aynı anda 4 tuşla çalın:',
-    midis: [62, 65, 69, 72, 55, 59, 62, 65, 60, 64, 67, 71, 61, 65, 68, 71, 60],
+    midis: [62, 65, 69, 72, 55, 59, 62, 65, 60, 64, 67, 71, 60, 62, 64, 67, 61, 65, 68, 71, 60, 64, 67, 69],
     accidentalStyle: 'flat',
     chordDrills: [
       { symbol: 'ii7 · Dm7', name: 'Re Minör 7 (Hazırlık)', midis: [62, 65, 69, 72], hint: 'Re4 + Fa4 + La4 + Do5 (PC: S + F + H + K)' },
       { symbol: 'V7 · G7', name: 'Sol Dominant 7 (Gerilim)', midis: [55, 59, 62, 65], hint: 'Sol3 + Si3 + Re4 + Fa4 (PC: X + V + S + F)' },
       { symbol: 'Imaj7 · Cmaj7', name: 'Do Majör 7 (Sıcak Çözülüm)', midis: [60, 64, 67, 71], hint: 'Do4 + Mi4 + Sol4 + Si4 (PC: A + D + G + J)' },
       { symbol: 'Cadd9', name: 'Pop 9’lu Işıltı (Do–Re–Mi–Sol)', midis: [60, 62, 64, 67], hint: 'Do4 + Re4 + Mi4 + Sol4 (PC: A + S + D + G)' },
-      { symbol: '♭II7 · D♭7', name: 'Triton İkamesi (G7 Yerine!)', midis: [61, 65, 68, 71], hint: 'Do♯4(Re♭) + Fa4 + Sol♯4(La♭) + Si4 (PC: W + F + Y + J)' },
+      { symbol: '♭II7 · D♭7', name: 'Triton İkamesi (G7 Yerine!)', midis: [61, 65, 68, 71], hint: 'Re♭4 + Fa4 + La♭4 + Si4 (PC: W + F + Y + J)' },
       { symbol: 'C6', name: 'Klasik Caz Kapanışı (Do–Mi–Sol–La)', midis: [60, 64, 67, 69], hint: 'Do4 + Mi4 + Sol4 + La4 (PC: A + D + G + H)' },
     ],
     kind: 'guided',
@@ -1516,10 +1592,14 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
     ],
     drillTitle: 'Çift Portedeki 1. Tür Kontrpuan örneğinin üst (soprano) melodisini çalın; ardından sol elle alttaki bası deneyin:',
     midis: [65, 64, 65, 67, 65, 64, 64, 65],
+    keySignature: 'F',
+    timeSignature: '4/4',
     grandStaffDemo: {
-      caption: '1. Tür Kontrpuan (Clausula Vera): Üst Ses (Fa4–Mi4–Fa4–Sol4–Fa4–Mi4–Mi4–Fa4) × Alt Ses (Fa3–Sol3–La3–Sol3–La3–Do4–Sol3–Fa3)',
+      caption: '1. Tür Kontrpuan (Clausula Vera · Fa Majör): Üst Ses (Fa4–Mi4–Fa4–Sol4–Fa4–Mi4–Mi4–Fa4) × Alt Ses (Fa3–Sol3–La3–Sol3–La3–Do4–Sol3–Fa3)',
       trebleMidis: [65, 64, 65, 67, 65, 64, 64, 65],
       bassMidis: [53, 55, 57, 55, 57, 60, 55, 53],
+      trebleFingerings: [2, 1, 2, 3, 2, 1, 1, 2],
+      bassFingerings: [5, 4, 3, 4, 3, 1, 4, 5],
     },
     kind: 'guided',
     visualCards: [
@@ -1557,11 +1637,12 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
     drillTitle: 'Sinematik kromatik yürüyüşü (C → C♯°7 → Dm → D♭/F [Neapolitan] → G → C) çalın:',
     midis: [60, 64, 67, 61, 64, 67, 70, 62, 65, 69, 65, 68, 73, 55, 59, 62, 60],
     accidentalStyle: 'flat',
+    noteSpellings: [null, null, null, 'sharp', null, null, 'flat', null, null, null, null, 'flat', 'flat', null, null, null, null],
     chordDrills: [
       { symbol: 'I · C', name: 'Do Majör (Başlangıç)', midis: [60, 64, 67], hint: 'Do4 + Mi4 + Sol4 (PC: A + D + G)' },
-      { symbol: 'C♯°7', name: 'Eksik Yedili Geçiş (vii°7/ii)', midis: [61, 64, 67, 70], hint: 'Do♯4 + Mi4 + Sol4 + Si♭4 (PC: W + D + G + U)' },
+      { symbol: 'C♯°7', name: 'Eksik Yedili Geçiş (vii°7/ii)', midis: [61, 64, 67, 70], hint: 'Do♯4 + Mi4 + Sol4 + Si♭4 (PC: W + D + G + U)', accidentalStyle: 'mixed' },
       { symbol: 'ii · Dm', name: 'Re Minör (Çözülüm)', midis: [62, 65, 69], hint: 'Re4 + Fa4 + La4 (PC: S + F + H)' },
-      { symbol: 'N6 · D♭/F', name: 'Neapolitan Altılısı (Epik Dram!)', midis: [65, 68, 73], hint: 'Fa4 + La♭4 + Re♭5 (PC: F + Y + O)' },
+      { symbol: 'N6 · D♭/F', name: 'Neapolitan Altılısı (Epik Dram!)', midis: [65, 68, 73], hint: 'Fa4 + La♭4 + Re♭5 (PC: F + Y + O)', accidentalStyle: 'flat' },
       { symbol: 'V · G', name: 'Sol Majör (Dominant)', midis: [55, 59, 62], hint: 'Sol3 + Si3 + Re4 (PC: X + V + S)' },
       { symbol: 'I · C', name: 'Do Majör (Final Çözülüm)', midis: [60, 64, 67], hint: 'Do4 + Mi4 + Sol4 (PC: A + D + G)' },
     ],
@@ -1636,6 +1717,14 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
     ],
     drillTitle: 'Bitirme projesinin final akor yürüyüşünü (C → Am → Dm7 → G7 → Cmaj7) veya kapanış melodisini çalın:',
     midis: [60, 64, 67, 69, 67, 64, 62, 65, 69, 67, 71, 74, 72],
+    timeSignature: '4/4',
+    grandStaffDemo: {
+      caption: 'Final 8-Ölçülük Beste Örneği: Altta Sol El Kök Basları (C–Am–Dm–G–C) + Üstte Sağ El Final Teması',
+      trebleMidis: [64, 67, 69, 67, 65, 69, 71, 72],
+      bassMidis: [60, 60, 57, 57, 62, 62, 55, 60],
+      trebleFingerings: [2, 3, 4, 3, 2, 4, 5, 5],
+      bassFingerings: [1, 1, 3, 3, 1, 1, 4, 1],
+    },
     chordDrills: [
       { symbol: 'I · C', name: 'Ölçü 1–2 · Tema A (Ev)', midis: [60, 64, 67], hint: 'Do4 + Mi4 + Sol4 (PC: A + D + G)' },
       { symbol: 'vi · Am', name: 'Ölçü 3–4 · Duygusal Açılım', midis: [57, 60, 64], hint: 'La3 + Do4 + Mi4 (PC: C + A + D)' },

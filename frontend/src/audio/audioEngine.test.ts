@@ -13,7 +13,7 @@ import { designActiveFilterLocal, processWavLocal, sosFiltFilt } from './localDs
 import { SA11_KEYS, SA11_TONES, MUSIC_LESSONS, FAMOUS_SONGS, midiToFreq } from '../data/sa11Data';
 import { ACADEMIC_CURRICULUM, ACADEMIC_BOOKS } from '../data/academicCurriculum';
 import { BEGINNER_STUDY_GUIDES } from '../data/beginnerStudyGuides';
-import { midiToStaffPosition, formatStaffNoteLabel, resolveInlineAccidental, KEY_SIGNATURE_META } from '../components/MusicStaffSVG';
+import { midiToStaffPosition, formatStaffNoteLabel, resolveInlineAccidental, KEY_SIGNATURE_META, parseBeatsPerBar, computeBarlineIndices } from '../components/MusicStaffSVG';
 
 export interface UnitTestCase {
   name: string;
@@ -297,6 +297,16 @@ export const AUDIO_ENGINE_TEST_CASES: UnitTestCase[] = [
       assert(resolveInlineAccidental(bFlatPos.diatonic, bFlatPos.accidental, 'F') === null, 'Bb3 should be suppressed in F Major key signature');
       const bNatPos = midiToStaffPosition(59, 'flat'); // B3 natural
       assert(resolveInlineAccidental(bNatPos.diatonic, bNatPos.accidental, 'F') === 'natural', 'B3 natural should show ♮ in F Major key signature');
+
+      // Beat-aware barlines verification (4/4 dotted, 4/4 restsDemo, 3/4 waltz, 7/8 & 9/8 Aksak)
+      assert(parseBeatsPerBar('4/4') === 4 && parseBeatsPerBar('3/4') === 3 && parseBeatsPerBar('6/8') === 3, 'parseBeatsPerBar basic meters');
+      assert(parseBeatsPerBar('7/8') === 3.5 && parseBeatsPerBar('9/8') === 4.5, 'parseBeatsPerBar Aksak meters');
+      const bars16 = Array.from(computeBarlineIndices(8, [4, 3, 1, 1.5, 0.5, 2, 2, 2], '4/4'));
+      assertArrayEqual(bars16, [1, 3, 6], 'Step 16 4/4 exact barline indices');
+      const barsRests = Array.from(computeBarlineIndices(8, [1, 1, 0.5, 0.5, 1, 2, 2, 4], '4/4'));
+      assertArrayEqual(barsRests, [5, 7], 'Step 16 restsDemo 4/4 exact barline indices');
+      const bars25 = Array.from(computeBarlineIndices(9, [1.5, 0.5, 1, 1, 1, 1, 0.5, 1, 1.5], '3/4'));
+      assertArrayEqual(bars25, [3, 6], 'Step 25 3/4 exact barline indices');
     },
   },
   {
@@ -441,10 +451,20 @@ export const AUDIO_ENGINE_TEST_CASES: UnitTestCase[] = [
         if (step.durations) {
           assert(step.durations.length === step.midis.length, `durations length mismatch in ${step.id}`);
         }
-        if (step.rhythmPattern) {
-          assert(step.rhythmPattern.beatOffsets.length === step.rhythmPattern.labels.length, `rhythmPattern labels mismatch in ${step.id}`);
-          assert(step.rhythmPattern.bpm >= 40 && step.rhythmPattern.bpm <= 180, `Invalid rhythmPattern bpm in ${step.id}`);
-          assert(step.rhythmPattern.totalBeats >= 2, `Invalid rhythmPattern totalBeats in ${step.id}`);
+        if (step.fingerings) {
+          assert(step.fingerings.length === step.midis.length, `fingerings length mismatch in ${step.id}`);
+        }
+        if (step.noteSpellings) {
+          assert(step.noteSpellings.length === step.midis.length, `noteSpellings length mismatch in ${step.id}`);
+        }
+        const allRhythms = [...(step.rhythmPattern ? [step.rhythmPattern] : []), ...(step.rhythmPatterns ?? [])];
+        for (const rp of allRhythms) {
+          assert(
+            rp.beatOffsets.length + (rp.restOffsets?.length ?? 0) === rp.labels.length,
+            `rhythmPattern labels mismatch in ${step.id} (${rp.timeSig})`
+          );
+          assert(rp.bpm >= 40 && rp.bpm <= 180, `Invalid rhythmPattern bpm in ${step.id}`);
+          assert(rp.totalBeats >= 2, `Invalid rhythmPattern totalBeats in ${step.id}`);
         }
         if (step.grandStaffDemo) {
           assert(step.grandStaffDemo.trebleMidis.length === step.grandStaffDemo.bassMidis.length, `grandStaffDemo lengths mismatch in ${step.id}`);

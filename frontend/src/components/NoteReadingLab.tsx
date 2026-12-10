@@ -11,12 +11,19 @@ import {
 } from '../data/academicCurriculum';
 import { BEGINNER_STUDY_GUIDES } from '../data/beginnerStudyGuides';
 import { audioEngine } from '../audio/audioEngine';
-import { MusicStaffSVG, GrandStaffSVG, formatStaffNoteLabel } from './MusicStaffSVG';
+import { AccidentalStyle, KeySignatureId, MusicStaffSVG, GrandStaffSVG, formatStaffNoteLabel } from './MusicStaffSVG';
 import { CuriosityVisualLab, CuriosityVisualType } from './CuriosityVisualLab';
+import { IncomingCapstoneComposition } from './MusicMakerPanel';
+import { CapstoneComposerWorkshop, ProgressBackupToolbar, TheoryFlashcardsModal } from './CapstoneAndTools';
 
 function getVisualTypeForLesson(id: string): CuriosityVisualType {
   if (id === 'read-0-0-sound-silence') return 'wave_vs_noise';
   if (id === 'read-0-0b-four-properties') return 'harmonics_adsr';
+  if (id === 'read-0-4-fingers-posture' || id === 'read-28-hanon-technique') return 'hand_fingering_map';
+  if (id === 'read-11-bass-clef' || id === 'read-27-beyer-two-hands') return 'grand_staff_symmetry';
+  if (id === 'read-16-expression-form') return 'expression_roadmap';
+  if (id === 'read-29-musical-forms') return 'musical_form_blocks';
+  if (id === 'read-33-turkish-makam-bridge') return 'makam_koma_ruler';
   if (
     id === 'read-0-0c-pulse-kodaly' ||
     id === 'read-8-durations' ||
@@ -27,13 +34,14 @@ function getVisualTypeForLesson(id: string): CuriosityVisualType {
   if (id === 'read-22-church-modes') {
     return 'modes_wheel';
   }
-  if (id === 'read-26-math-z12-plr' || id === 'read-33-turkish-makam-bridge') {
+  if (id === 'read-26-math-z12-plr') {
     return 'z12_clock_plr';
   }
   if (
     id === 'read-18-chord-inversions' ||
     id === 'read-23-cadences-phrases' ||
     id === 'read-24-secondary-dominants' ||
+    id === 'read-25-counterpoint-melody' ||
     id === 'read-30-jazz-pop-ii-v-i' ||
     id === 'read-32-chromatic-harmony'
   ) {
@@ -45,7 +53,6 @@ function getVisualTypeForLesson(id: string): CuriosityVisualType {
     id === 'read-14-triads' ||
     id === 'read-15-harmony' ||
     id === 'read-20-seventh-chord-types' ||
-    id === 'read-25-counterpoint-melody' ||
     id === 'read-31-counterpoint-species'
   ) {
     return 'consonance_waves';
@@ -64,7 +71,6 @@ function getVisualTypeForLesson(id: string): CuriosityVisualType {
     id === 'read-12-minor-scales' ||
     id === 'read-13-circle-fifths' ||
     id === 'read-19-diatonic-chords' ||
-    id === 'read-29-musical-forms' ||
     id === 'read-34-capstone-composition'
   ) {
     return 'circle_of_fifths';
@@ -91,8 +97,12 @@ const EAR_INTERVALS: Array<{ id: string; label: string; semitones: number; hint:
   { id: 'm3', label: 'Küçük 3’lü (m3)', semitones: 3, hint: '3 ys · Hüzünlü / Sol–Mi' },
   { id: 'M3', label: 'Büyük 3’lü (M3)', semitones: 4, hint: '4 ys · Parlak Majör' },
   { id: 'P4', label: 'Tam 4’lü (P4)', semitones: 5, hint: '5 ys · Düğün Marşı' },
+  { id: 'tritone', label: 'Triton (♯4 / ♭5)', semitones: 6, hint: '6 ys · Gerilim (Fa–Si)' },
   { id: 'P5', label: 'Tam 5’li (P5)', semitones: 7, hint: '7 ys · Star Wars' },
+  { id: 'm6', label: 'Küçük 6’lı (m6)', semitones: 8, hint: '8 ys · Dramatik özlem' },
   { id: 'M6', label: 'Büyük 6’lı (M6)', semitones: 9, hint: '9 ys · Sıcak romantik' },
+  { id: 'm7', label: 'Küçük 7’li (m7)', semitones: 10, hint: '10 ys · Blues & caz' },
+  { id: 'M7', label: 'Büyük 7’li (M7)', semitones: 11, hint: '11 ys · Parlak yeden' },
   { id: 'P8', label: 'Oktav (P8)', semitones: 12, hint: '12 ys · 2:1 aynı nota' },
 ];
 
@@ -100,11 +110,59 @@ const EAR_CHORDS: Array<{ id: string; label: string; intervals: number[]; hint: 
   { id: 'maj', label: 'Majör (Üçlü)', intervals: [0, 4, 7], hint: 'Parlak & neşeli' },
   { id: 'min', label: 'Minör (Üçlü)', intervals: [0, 3, 7], hint: 'Hüzünlü & sıcak' },
   { id: 'dim', label: 'Eksik (dim)', intervals: [0, 3, 6], hint: 'Gergin & dramatik' },
+  { id: 'aug', label: 'Artık (aug)', intervals: [0, 4, 8], hint: 'Asılı & rüya gibi' },
   { id: 'sus4', label: 'Süspansiyon (sus4)', intervals: [0, 5, 7], hint: 'Askıda / çözüm bekler' },
   { id: 'maj7', label: 'Majör 7 (Maj7)', intervals: [0, 4, 7, 11], hint: 'Rüya gibi lo-fi' },
   { id: 'dom7', label: 'Dominant 7 (7)', intervals: [0, 4, 7, 10], hint: 'Blues & kadans çekimi' },
   { id: 'min7', label: 'Minör 7 (m7)', intervals: [0, 3, 7, 10], hint: 'Yumuşak caz / R&B' },
+  { id: 'halfdim7', label: 'Yarı-Eksik (m7♭5)', intervals: [0, 3, 6, 10], hint: 'Ø7 · Minör hazırlık' },
+  { id: 'dim7', label: 'Tam Eksik (°7)', intervals: [0, 3, 6, 9], hint: 'Simetrik film gerilimi' },
 ];
+
+// Transposition presets for breaking out of C Major on Steps 12, 21, 23, 27
+const TRANSPOSE_OPTIONS: Array<{
+  id: KeySignatureId;
+  label: string;
+  semitonesFromC: number;
+  accidentalStyle: AccidentalStyle;
+}> = [
+  { id: 'C', label: 'C (0)', semitonesFromC: 0, accidentalStyle: 'sharp' },
+  { id: 'G', label: 'G (1♯)', semitonesFromC: 7, accidentalStyle: 'sharp' },
+  { id: 'F', label: 'F (1♭)', semitonesFromC: 5, accidentalStyle: 'flat' },
+  { id: 'D', label: 'D (2♯)', semitonesFromC: 2, accidentalStyle: 'sharp' },
+];
+
+const TRANSPOSABLE_LESSON_IDS = new Set([
+  'read-4-scale-step',
+  'read-13-circle-fifths',
+  'read-15-harmony',
+  'read-19-diatonic-chords',
+]);
+
+// Step 20: Interactive 3-Variant A Minor Scale Drills
+const STEP20_MINOR_VARIANTS: Record<
+  'natural' | 'harmonic' | 'melodic',
+  { label: string; subtitle: string; midis: number[]; fingerings: number[]; keySig?: KeySignatureId }
+> = {
+  natural: {
+    label: 'Doğal Minör',
+    subtitle: 'La4–Si4–Do5–Re5–Mi5–Fa5–Sol5–La5 (tamamen beyaz tuşlar)',
+    midis: [69, 71, 72, 74, 76, 77, 79, 81],
+    fingerings: [1, 2, 3, 1, 2, 3, 4, 5],
+  },
+  harmonic: {
+    label: 'Armonik Minör (G♯)',
+    subtitle: '7. derece tiz (Sol♯5) → Fa5–Sol♯5 arası dramatik 3 yarım ses sıçrama!',
+    midis: [69, 71, 72, 74, 76, 77, 80, 81, 80, 77, 76, 74, 72, 71, 69],
+    fingerings: [1, 2, 3, 1, 2, 3, 4, 5, 4, 3, 2, 1, 3, 2, 1],
+  },
+  melodic: {
+    label: 'Melodik Minör (Çıkış ♯6–♯7 / İniş ♮)',
+    subtitle: 'Çıkarken Fa♯5–Sol♯5 tizleşir; inerken Sol♮5–Fa♮5 doğal minöre döner!',
+    midis: [69, 71, 72, 74, 76, 78, 80, 81, 79, 77, 76, 74, 72, 71, 69],
+    fingerings: [1, 2, 3, 1, 2, 3, 4, 5, 4, 3, 2, 1, 3, 2, 1],
+  },
+};
 
 const WEAK_LESSONS_STORAGE_KEY = 'sa11_weak_lessons_v1';
 
@@ -161,12 +219,24 @@ interface NoteReadingLabProps {
   onSetSightTarget: (midi: number | null) => void;
   onSetSightTargets?: (midis: number[]) => void;
   onChordModeChange?: (active: boolean) => void;
+  onImportProgressMap?: (imported: Record<string, number>) => void;
+  onSendToMusicMaker?: (comp: IncomingCapstoneComposition) => void;
 }
 
-type QuizLevel = 'level1' | 'level2' | 'level3' | 'level4' | 'level5';
+type QuizLevel = 'level1' | 'level2' | 'level3' | 'level4' | 'level4b' | 'level5' | 'level6' | 'level7';
 type StudySubTab = 'all' | 'theory' | 'practice' | 'check';
 
-const QUIZ_POOLS: Record<QuizLevel, { label: string; desc: string; midis: number[]; clef?: 'treble' | 'bass' }> = {
+const QUIZ_POOLS: Record<
+  QuizLevel,
+  {
+    label: string;
+    desc: string;
+    midis: number[];
+    clef?: 'treble' | 'bass';
+    accidentalStyle?: AccidentalStyle;
+    keySignature?: KeySignatureId;
+  }
+> = {
   level1: {
     label: 'Seviye 1 · Orta Do–Sol (5 Tuş)',
     desc: 'C4, D4, E4, F4, G4 — İlk kez nota okuyanlar için',
@@ -190,12 +260,36 @@ const QUIZ_POOLS: Record<QuizLevel, { label: string; desc: string; midis: number
     desc: 'Siyah tuşlar (C♯, D♯, F♯, G♯, A♯) dahil tam okuma',
     midis: SA11_KEYS.filter((k) => k.midi >= 60 && k.midi <= 77).map((k) => k.midi),
     clef: 'treble',
+    accidentalStyle: 'sharp',
+  },
+  level4b: {
+    label: 'Seviye 4b · Bemoller Dahil (♭)',
+    desc: 'Gerçek bemol okuma: Re♭, Mi♭, Sol♭, La♭, Si♭',
+    midis: SA11_KEYS.filter((k) => k.midi >= 60 && k.midi <= 77).map((k) => k.midi),
+    clef: 'treble',
+    accidentalStyle: 'flat',
   },
   level5: {
     label: 'Seviye 5 · 𝄢 Fa (Bas) Anahtarı (F3–C4)',
     desc: 'Sol el bölgesi: Fa3, Sol3, La3, Si3, Orta Do (C4)',
     midis: [53, 55, 57, 59, 60],
     clef: 'bass',
+  },
+  level6: {
+    label: 'Seviye 6 · Sol Majör Donanımı (1♯: Fa♯)',
+    desc: 'Donanımda Fa♯! Portede gördüğün Fa notasında Fa♯ siyah tuşuna bas!',
+    midis: [62, 64, 66, 67, 69, 71, 72, 74, 76, 78, 79],
+    clef: 'treble',
+    accidentalStyle: 'sharp',
+    keySignature: 'G',
+  },
+  level7: {
+    label: 'Seviye 7 · Fa Majör Donanımı (1♭: Si♭)',
+    desc: 'Donanımda Si♭! Portede gördüğün Si notasında Si♭ siyah tuşuna bas!',
+    midis: [60, 62, 64, 65, 67, 69, 70, 72, 74, 76, 77],
+    clef: 'treble',
+    accidentalStyle: 'flat',
+    keySignature: 'F',
   },
 };
 
@@ -226,18 +320,7 @@ function generateMeasure(pool: number[]): number[] {
 }
 
 function playMetronomeClick(accent: boolean) {
-  const ctx = audioEngine.ensureContext();
-  const now = ctx.currentTime;
-  const osc = ctx.createOscillator();
-  const g = ctx.createGain();
-  osc.type = 'triangle';
-  osc.frequency.setValueAtTime(accent ? 1200 : 820, now);
-  g.gain.setValueAtTime(accent ? 0.24 : 0.14, now);
-  g.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
-  osc.connect(g);
-  g.connect(ctx.destination);
-  osc.start(now);
-  osc.stop(now + 0.05);
+  audioEngine.playMetronomeTick(accent);
 }
 
 export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
@@ -253,13 +336,21 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
   onSetSightTarget,
   onSetSightTargets,
   onChordModeChange,
+  onImportProgressMap,
+  onSendToMusicMaker,
 }) => {
   const [viewMode, setViewMode] = useState<'course' | 'library'>('course');
   const [showRoadmap, setShowRoadmap] = useState<boolean>(false);
+  const [showFlashcards, setShowFlashcards] = useState<boolean>(false);
   const [studyTab, setStudyTab] = useState<StudySubTab>('all');
   const [selectedStepId, setSelectedStepId] = useState<string>(ACADEMIC_CURRICULUM[0].id);
   const [showNames, setShowNames] = useState<boolean>(true);
+  const [showFingerings, setShowFingerings] = useState<boolean>(true);
   const [show3DHint, setShow3DHint] = useState<boolean>(true);
+  const [minorVariant, setMinorVariant] = useState<'natural' | 'harmonic' | 'melodic'>('natural');
+  const [transposeKey, setTransposeKey] = useState<KeySignatureId>('C');
+  const [rhythmPatternIdx, setRhythmPatternIdx] = useState<number>(0);
+  const [intervalDescending, setIntervalDescending] = useState<boolean>(false);
   const [isDrilling, setIsDrilling] = useState<boolean>(false);
   const [practiceStyle, setPracticeStyle] = useState<'arpeggio' | 'chord'>('chord');
   const [chordStepIdx, setChordStepIdx] = useState<number>(0);
@@ -356,14 +447,39 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
     } catch {}
   }, [weakLessons]);
 
-  // Embedded Lesson Rhythm Tapping loop + capture-phase Spacebar guard (no page scroll!)
-  const activeRhythm = currentLesson.rhythmPattern;
+  // Pause any hidden practice/exam cleanly if user switches studyTab away from Practice/All
+  useEffect(() => {
+    if (studyTab === 'theory' || studyTab === 'check') {
+      setIsDrilling(false);
+      setGrandActive(false);
+      setMeasureActive(false);
+      setQuizActive(false);
+      setRhythmActive(false);
+    }
+  }, [studyTab]);
+
+  // Embedded Lesson Rhythm Tapping loop (supports multiple meters + rest-tap warning + asymmetric Aksak accents!)
+  const rhythmChoices = currentLesson.rhythmPatterns ?? (currentLesson.rhythmPattern ? [currentLesson.rhythmPattern] : []);
+  const activeRhythm = rhythmChoices[rhythmPatternIdx] ?? rhythmChoices[0];
   const handleRhythmTapRef = useRef<() => void>(() => {});
   handleRhythmTapRef.current = () => {
     if (!rhythmActive || !activeRhythm) return;
     const beatMs = (60 / activeRhythm.bpm) * 1000;
     const loopMs = activeRhythm.totalBeats * beatMs;
     const elapsed = ((performance.now() - rhythmStartRef.current) % loopMs + loopMs) % loopMs;
+    // Check if user accidentally tapped during an explicit Rest (Es) beat!
+    if (activeRhythm.restOffsets && activeRhythm.restOffsets.length > 0) {
+      for (const ro of activeRhythm.restOffsets) {
+        let rDiff = elapsed - ro * beatMs;
+        if (rDiff > loopMs / 2) rDiff -= loopMs;
+        if (rDiff < -loopMs / 2) rDiff += loopMs;
+        if (Math.abs(rDiff) <= 120) {
+          setRhythmLastGrade({ label: 'Sus (Es) anında vurdun!', deltaMs: Math.round(rDiff), tone: 'danger' });
+          setRhythmScores((prev) => [...prev.slice(-11), 20]);
+          return;
+        }
+      }
+    }
     let bestDelta = Infinity;
     for (const off of activeRhythm.beatOffsets) {
       const targetMs = off * beatMs;
@@ -393,7 +509,8 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
       return;
     }
     rhythmStartRef.current = performance.now();
-    const totalHalfBeats = activeRhythm.totalBeats * 2;
+    const totalHalfBeats = Math.round(activeRhythm.totalBeats * 2);
+    const accents = activeRhythm.accentHalfBeats;
     let halfBeat = 0;
     playMetronomeClick(true);
     setRhythmTickBeat(0);
@@ -401,10 +518,13 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
     const id = window.setInterval(() => {
       halfBeat = (halfBeat + 1) % totalHalfBeats;
       if (halfBeat === 0) {
-        // Re-sync bar downbeat to prevent cumulative setInterval clock drift!
         rhythmStartRef.current = performance.now();
       }
-      if (halfBeat % 2 === 0) {
+      if (accents && accents.length > 0) {
+        if (accents.includes(halfBeat)) {
+          playMetronomeClick(halfBeat === 0);
+        }
+      } else if (halfBeat % 2 === 0) {
         playMetronomeClick(halfBeat === 0);
       }
       setRhythmTickBeat(halfBeat);
@@ -455,9 +575,59 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
     return () => window.clearInterval(id);
   }, [metroOn, metroBpm]);
 
+  // Derived drill data supporting Step 20 3-Minor Variant Switcher & Multi-Key Transposition (Steps 12, 21, 23, 27)
+  const isTransposable = TRANSPOSABLE_LESSON_IDS.has(currentLesson.id);
+  const transposeMeta = useMemo(
+    () => TRANSPOSE_OPTIONS.find((t) => t.id === transposeKey) ?? TRANSPOSE_OPTIONS[0],
+    [transposeKey]
+  );
+  const baseKeySemitones = currentLesson.keySignature === 'G' ? 7 : currentLesson.keySignature === 'F' ? 5 : 0;
+  const rawTransposeDelta = isTransposable ? transposeMeta.semitonesFromC - baseKeySemitones : 0;
+
+  const shiftNotesSafely = (arr: number[], delta: number): number[] => {
+    if (delta === 0) return arr;
+    let d = delta;
+    const maxM = Math.max(...arr);
+    const minM = Math.min(...arr);
+    if (maxM + d > 84) d -= 12;
+    if (minM + d < 53) d += 12;
+    return arr.map((m) => Math.max(53, Math.min(84, m + d)));
+  };
+
+  const activeDrillMidis = useMemo(() => {
+    if (currentLesson.id === 'read-12-minor-scales') {
+      return STEP20_MINOR_VARIANTS[minorVariant].midis;
+    }
+    return shiftNotesSafely(currentLesson.midis, rawTransposeDelta);
+  }, [currentLesson, minorVariant, rawTransposeDelta]);
+
+  const activeDrillFingerings = useMemo(() => {
+    if (currentLesson.id === 'read-12-minor-scales') {
+      return STEP20_MINOR_VARIANTS[minorVariant].fingerings;
+    }
+    return currentLesson.fingerings;
+  }, [currentLesson, minorVariant]);
+
+  const activeKeySignature: KeySignatureId | undefined = isTransposable
+    ? transposeMeta.id
+    : currentLesson.keySignature;
+
+  const activeAccidentalStyle: AccidentalStyle = isTransposable
+    ? transposeMeta.accidentalStyle
+    : currentLesson.accidentalStyle ?? 'sharp';
+
   const isStepDrillKind =
     currentLesson.kind === 'basics' || currentLesson.kind === 'guided' || currentLesson.kind === 'durations';
-  const chordDrills = useMemo(() => currentLesson.chordDrills ?? [], [currentLesson]);
+  const chordDrills = useMemo(() => {
+    const base = currentLesson.chordDrills ?? [];
+    if (!isTransposable || rawTransposeDelta === 0) return base;
+    return base.map((ch) => ({
+      ...ch,
+      midis: shiftNotesSafely(ch.midis, rawTransposeDelta),
+      symbol: `${ch.symbol} (${transposeMeta.id})`,
+      hint: `${transposeMeta.label} tonunda transpoze`,
+    }));
+  }, [currentLesson, isTransposable, rawTransposeDelta, transposeMeta]);
   const hasChordDrills = chordDrills.length > 0;
   const isChordPractice = hasChordDrills && practiceStyle === 'chord';
   const chordFinished = isChordPractice && chordStepIdx >= chordDrills.length;
@@ -465,10 +635,10 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
     isChordPractice && chordStepIdx < chordDrills.length ? chordDrills[chordStepIdx] : null;
 
   const drillStep = progressMap[currentLesson.id] ?? 0;
-  const drillFinished = isStepDrillKind && drillStep >= currentLesson.midis.length;
+  const drillFinished = isStepDrillKind && drillStep >= activeDrillMidis.length;
   const currentDrillTarget =
-    isDrilling && isStepDrillKind && !isChordPractice && drillStep < currentLesson.midis.length
-      ? currentLesson.midis[drillStep]
+    isDrilling && isStepDrillKind && !isChordPractice && drillStep < activeDrillMidis.length
+      ? activeDrillMidis[drillStep]
       : null;
 
   const grandDemo = currentLesson.grandStaffDemo;
@@ -534,13 +704,15 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
     activeGrandPair,
   ]);
 
-  const playIntervalQuestionAudio = (q: { root: number; item: typeof EAR_INTERVALS[number] }) => {
+  const playIntervalQuestionAudio = (q: { root: number; item: typeof EAR_INTERVALS[number] }, desc = intervalDescending) => {
     if (earAudioTimerRef.current !== null) {
       window.clearTimeout(earAudioTimerRef.current);
       earAudioTimerRef.current = null;
     }
-    const second = Math.min(84, q.root + q.item.semitones);
-    audioEngine.playShortNote(q.root, selectedToneRef.current, 420);
+    const high = Math.min(84, q.root + q.item.semitones);
+    const first = desc ? high : q.root;
+    const second = desc ? q.root : high;
+    audioEngine.playShortNote(first, selectedToneRef.current, 420);
     earAudioTimerRef.current = window.setTimeout(() => {
       earAudioTimerRef.current = null;
       audioEngine.playShortNote(second, selectedToneRef.current, 520);
@@ -994,7 +1166,11 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
 
   const selectLesson = (stepId: string) => {
     stopLessonDemo();
+    const targetLesson = ACADEMIC_CURRICULUM.find((l) => l.id === stepId);
     setSelectedStepId(stepId);
+    setMinorVariant('natural');
+    setTransposeKey(targetLesson?.keySignature ?? 'C');
+    setRhythmPatternIdx(0);
     setIsDrilling(false);
     setGrandActive(false);
     setGrandColIdx(0);
@@ -1118,13 +1294,22 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap' }}>
           {viewMode === 'course' && (
-            <button
-              className={`btn btn-sm ${showRoadmap ? 'btn-primary' : ''}`}
-              onClick={() => setShowRoadmap((v) => !v)}
-              title={`Tamamlanan ders sayısı: ${completedSteps} / ${ACADEMIC_CURRICULUM.length}`}
-            >
-              <ListChecks size={13} /> Harita ({completedSteps}/{ACADEMIC_CURRICULUM.length})
-            </button>
+            <>
+              <button
+                className={`btn btn-sm ${showFlashcards ? 'btn-primary' : ''}`}
+                onClick={() => setShowFlashcards((v) => !v)}
+                title="2 dakikalık hızlı teori ve donanım bilgi kartları"
+              >
+                <Sparkles size={13} /> Bilgi Kartları
+              </button>
+              <button
+                className={`btn btn-sm ${showRoadmap ? 'btn-primary' : ''}`}
+                onClick={() => setShowRoadmap((v) => !v)}
+                title={`Tamamlanan ders sayısı: ${completedSteps} / ${ACADEMIC_CURRICULUM.length}`}
+              >
+                <ListChecks size={13} /> Harita ({completedSteps}/{ACADEMIC_CURRICULUM.length})
+              </button>
+            </>
           )}
 
           <button
@@ -1350,6 +1535,9 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
         /* VIEW 2: SPACIOUS FULL-WIDTH 24-STEP STUDY WORKSPACE               */
         /* ================================================================= */
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          {/* Quick 2-Minute Theory Flashcards Deck */}
+          {showFlashcards && <TheoryFlashcardsModal onClose={() => setShowFlashcards(false)} />}
+
           {/* Optional Collapsible Grouped Roadmap Drawer (All Phases + Weak-Lesson Filter) */}
           {showRoadmap && (() => {
             const phaseGroups: Array<{ phase: string; steps: typeof ACADEMIC_CURRICULUM }> = [];
@@ -1393,6 +1581,25 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
                     </div>
                     <span className="chip ok mono">İlerleme: {completedSteps} / {ACADEMIC_CURRICULUM.length}</span>
                   </div>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, padding: '8px 10px', borderRadius: 9, background: 'var(--panel)', border: '1px solid var(--border)' }}>
+                  <span style={{ fontSize: 12.2, color: 'var(--muted)' }}>
+                    İlerlemeni JSON olarak yedekleyebilir veya başarı sertifikanı indirebilirsin:
+                  </span>
+                  <ProgressBackupToolbar
+                    completedSteps={completedSteps}
+                    totalSteps={ACADEMIC_CURRICULUM.length}
+                    progressMap={progressMap}
+                    weakLessons={weakLessons}
+                    onImportProgress={
+                      onImportProgressMap
+                        ? (impMap, impWeak) => {
+                            onImportProgressMap(impMap);
+                            setWeakLessons(impWeak);
+                          }
+                        : undefined
+                    }
+                  />
                 </div>
                 {phaseGroups.length === 0 ? (
                   <div style={{ fontSize: 13, color: 'var(--muted)', padding: '12px 4px' }}>
@@ -1867,6 +2074,25 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
                         <div style={{ fontSize: 12.8, color: 'var(--muted)', marginTop: 2 }}>
                           {activeRhythm.name} — Başlat’a bas, ardından <strong>Boşluk (Space)</strong>, alttaki düğme veya herhangi bir <strong>Casio SA-11 tuşu</strong> ile ritmi yakala!
                         </div>
+                        {rhythmChoices.length > 1 && (
+                          <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', marginTop: 8 }}>
+                            {rhythmChoices.map((rp, rpIdx) => (
+                              <button
+                                key={rp.timeSig}
+                                className={`btn btn-sm ${rhythmPatternIdx === rpIdx ? 'btn-primary' : ''}`}
+                                style={{ padding: '3px 9px', fontSize: 11.2 }}
+                                onClick={() => {
+                                  setRhythmActive(false);
+                                  setRhythmPatternIdx(rpIdx);
+                                  setRhythmLastGrade(null);
+                                  setRhythmScores([]);
+                                }}
+                              >
+                                {rp.timeSig}
+                              </button>
+                            ))}
+                          </div>
+                        )}
                       </div>
                       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
                         {rhythmScores.length > 0 && (
@@ -1905,7 +2131,13 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
 
                     <div style={{ display: 'grid', gridTemplateColumns: `repeat(${activeRhythm.labels.length}, minmax(0, 1fr))`, gap: 8 }}>
                       {activeRhythm.labels.map((lbl, idx) => {
-                        const targetHalfBeat = Math.round(activeRhythm.beatOffsets[idx] * 2);
+                        const isRestTile = lbl.toLowerCase().includes('es');
+                        const allSlots = [
+                          ...activeRhythm.beatOffsets.map((o) => ({ o, rest: false })),
+                          ...(activeRhythm.restOffsets ?? []).map((o) => ({ o, rest: true })),
+                        ].sort((a, b) => a.o - b.o);
+                        const slotObj = allSlots[idx];
+                        const targetHalfBeat = slotObj ? Math.round(slotObj.o * 2) : -99;
                         const isLit = rhythmActive && rhythmTickBeat === targetHalfBeat;
                         return (
                           <div
@@ -1916,9 +2148,9 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
                               textAlign: 'center',
                               fontWeight: 700,
                               fontSize: 12.5,
-                              border: `1.5px solid ${isLit ? 'var(--accent)' : 'var(--border)'}`,
-                              background: isLit ? 'var(--accent)' : '#ffffff',
-                              color: isLit ? '#ffffff' : 'var(--text-h)',
+                              border: `1.5px solid ${isLit ? (isRestTile ? 'var(--danger)' : 'var(--accent)') : isRestTile ? 'rgba(217,119,6,0.4)' : 'var(--border)'}`,
+                              background: isLit ? (isRestTile ? 'var(--danger)' : 'var(--accent)') : isRestTile ? '#fffaf2' : '#ffffff',
+                              color: isLit ? '#ffffff' : isRestTile ? 'var(--warn)' : 'var(--text-h)',
                               transition: 'all 0.1s ease',
                             }}
                           >
@@ -1948,13 +2180,26 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
                   </div>
                 )}
 
-                {/* Real Piano Grand Staff (Treble + Bass Combined) with Live Two-Hand Tracking on Steps 19, 35, 39 */}
+                {/* Step 42: Interactive 8-Bar Capstone Composer -> Music Maker Bridge */}
+                {currentLesson.id === 'read-34-capstone-composition' && (
+                  <CapstoneComposerWorkshop
+                    onPlayChord={(midis) => playChordWithVisual(midis, 780)}
+                    onPlaySequence={(midis) => playLessonDemo(midis, undefined, true)}
+                    onSendToMusicMaker={onSendToMusicMaker}
+                  />
+                )}
+
+                {/* Real Piano Grand Staff (Treble + Bass Combined) with Live Two-Hand Tracking on Steps 19, 35, 39, 42 */}
                 {currentLesson.grandStaffDemo && (
                   <GrandStaffSVG
                     trebleMidis={currentLesson.grandStaffDemo.trebleMidis}
                     bassMidis={currentLesson.grandStaffDemo.bassMidis}
+                    trebleFingerings={currentLesson.grandStaffDemo.trebleFingerings}
+                    bassFingerings={currentLesson.grandStaffDemo.bassFingerings}
+                    showFingerings={showFingerings}
                     accidentalStyle={currentLesson.accidentalStyle ?? 'sharp'}
                     keySignature={currentLesson.keySignature}
+                    timeSignature={currentLesson.timeSignature}
                     caption={currentLesson.grandStaffDemo.caption}
                     activeCol={grandActive && !grandFinished ? grandColIdx : -1}
                     completedCols={grandColIdx}
@@ -2020,7 +2265,52 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
                             </span>
                           )}
                         </div>
-                        <div style={{ fontSize: 13.5, color: 'var(--muted)', marginTop: 2 }}>{currentLesson.drillTitle}</div>
+                        <div style={{ fontSize: 13.5, color: 'var(--muted)', marginTop: 2 }}>
+                          {currentLesson.id === 'read-12-minor-scales'
+                            ? STEP20_MINOR_VARIANTS[minorVariant].subtitle
+                            : currentLesson.drillTitle}
+                        </div>
+                        {/* Step 20: Interactive 3-Variant Minor Switcher */}
+                        {currentLesson.id === 'read-12-minor-scales' && (
+                          <div className="segmented-control" style={{ marginTop: 8 }}>
+                            {(['natural', 'harmonic', 'melodic'] as const).map((mv) => (
+                              <button
+                                key={mv}
+                                className={`seg-btn ${minorVariant === mv ? 'active' : ''}`}
+                                onClick={() => {
+                                  stopLessonDemo();
+                                  setMinorVariant(mv);
+                                  onUpdateStepProgress(currentLesson.id, 0);
+                                }}
+                              >
+                                {STEP20_MINOR_VARIANTS[mv].label}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                        {/* Multi-Key Transposition Switcher on Steps 12, 21, 23, 27 */}
+                        {isTransposable && (
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 8, flexWrap: 'wrap' }}>
+                            <span style={{ fontSize: 11.8, fontWeight: 700, color: 'var(--muted)' }}>Ton (Transpozisyon):</span>
+                            <div className="segmented-control">
+                              {TRANSPOSE_OPTIONS.map((opt) => (
+                                <button
+                                  key={opt.id}
+                                  className={`seg-btn ${transposeKey === opt.id ? 'active' : ''}`}
+                                  onClick={() => {
+                                    stopLessonDemo();
+                                    setTransposeKey(opt.id);
+                                    setChordStepIdx(0);
+                                    setChordJustMatched(false);
+                                    onUpdateStepProgress(currentLesson.id, 0);
+                                  }}
+                                >
+                                  {opt.label}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        )}
                       </div>
                       <div style={{ display: 'flex', gap: 7, flexWrap: 'wrap', alignItems: 'center' }}>
                         {hasChordDrills && (
@@ -2048,10 +2338,17 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
                           </div>
                         )}
                         {currentLesson.kind !== 'basics' && !isChordPractice && (
-                          <button className="btn btn-sm" onClick={() => setShowNames((v) => !v)}>
-                            {showNames ? <Eye size={13} /> : <EyeOff size={13} />}
-                            {showNames ? 'Adlar Açık' : 'Adlar Gizli'}
-                          </button>
+                          <>
+                            <button className="btn btn-sm" onClick={() => setShowNames((v) => !v)}>
+                              {showNames ? <Eye size={13} /> : <EyeOff size={13} />}
+                              {showNames ? 'Adlar Açık' : 'Adlar Gizli'}
+                            </button>
+                            {activeDrillFingerings && activeDrillFingerings.length > 0 && (
+                              <button className="btn btn-sm" onClick={() => setShowFingerings((v) => !v)}>
+                                {showFingerings ? 'Parmak No Açık' : 'Parmak No Gizli'}
+                              </button>
+                            )}
+                          </>
                         )}
                         {isStepDrillKind && !isChordPractice && (currentLesson.stepNo === 35 || currentLesson.stepNo === 36) && (
                           <div style={{ display: 'flex', gap: 4, alignItems: 'center' }} title="Etüt hızını seçip metronomu otomatik başlat">
@@ -2094,7 +2391,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
                         ) : (
                           <button
                             className={`btn btn-sm ${isDemoPlaying ? 'btn-danger' : ''}`}
-                            onClick={() => playLessonDemo(currentLesson.midis, currentLesson.durations)}
+                            onClick={() => playLessonDemo(activeDrillMidis, currentLesson.durations)}
                           >
                             {isDemoPlaying ? <><Square size={12} /> Dinlemeyi Durdur</> : <><Play size={13} /> Önce Dinle</>}
                           </button>
@@ -2125,7 +2422,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
                               ? `Devam Et (${chordStepIdx}/${chordDrills.length})`
                               : 'Akorları Uygula'
                             : drillStep > 0 && !drillFinished
-                            ? `Devam Et (${drillStep}/${currentLesson.midis.length})`
+                            ? `Devam Et (${drillStep}/${activeDrillMidis.length})`
                             : 'Klavyede Uygula'}
                         </button>
                       </div>
@@ -2179,7 +2476,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
                                 <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-h)' }}>{ch.name}</div>
                                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
                                   {ch.midis.map((m) => {
-                                    const lbl = formatStaffNoteLabel(m, currentLesson.accidentalStyle ?? 'sharp');
+                                    const lbl = formatStaffNoteLabel(m, ch.accidentalStyle ?? activeAccidentalStyle);
                                     const heldNow = isCurrent && userPlayedMidis.includes(m);
                                     return (
                                       <span
@@ -2236,12 +2533,15 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
                       </div>
                     ) : (
                       <MusicStaffSVG
-                        midiSequence={currentLesson.midis}
+                        midiSequence={activeDrillMidis}
                         clef={currentLesson.clef ?? 'treble'}
-                        accidentalStyle={currentLesson.accidentalStyle ?? 'sharp'}
-                        keySignature={currentLesson.keySignature}
+                        accidentalStyle={activeAccidentalStyle}
+                        noteSpellings={!isTransposable ? currentLesson.noteSpellings : undefined}
+                        keySignature={activeKeySignature}
                         timeSignature={currentLesson.timeSignature}
                         durations={currentLesson.durations}
+                        fingerings={activeDrillFingerings}
+                        showFingerings={showFingerings}
                         currentIndex={isDrilling && !drillFinished ? drillStep : -1}
                         completedCount={drillStep}
                         livePlayedMidi={userPlayedMidis[0] ?? null}
@@ -2333,6 +2633,29 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
                           {showNames ? <Eye size={13} /> : <EyeOff size={13} />}
                           {showNames ? 'Adlar Açık' : 'Adlar Gizli'}
                         </button>
+                        {examMode === 'interval' && (
+                          <div className="segmented-control">
+                            <button
+                              className={`seg-btn ${!intervalDescending ? 'active' : ''}`}
+                              onClick={() => {
+                                setIntervalDescending(false);
+                                if (quizActive) playIntervalQuestionAudio(intervalQuestion, false);
+                              }}
+                            >
+                              ↗ Çıkıcı
+                            </button>
+                            <button
+                              className={`seg-btn ${intervalDescending ? 'active' : ''}`}
+                              onClick={() => {
+                                setIntervalDescending(true);
+                                if (quizActive) playIntervalQuestionAudio(intervalQuestion, true);
+                              }}
+                            >
+                              ↘ İnici
+                            </button>
+                          </div>
+                        )}
+
                         <button
                           className="btn btn-sm"
                           onClick={() => {
@@ -2356,6 +2679,8 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
                     <MusicStaffSVG
                       midiSequence={measureNotes}
                       clef={QUIZ_POOLS[measureLevel].clef ?? 'treble'}
+                      accidentalStyle={QUIZ_POOLS[measureLevel].accidentalStyle}
+                      keySignature={QUIZ_POOLS[measureLevel].keySignature}
                       currentIndex={measureActive ? measureIdx : -1}
                       completedCount={measureIdx}
                       livePlayedMidi={userPlayedMidis[0] ?? null}
@@ -2479,6 +2804,29 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
                             {show3DHint ? <Eye size={13} /> : <EyeOff size={13} />}
                             {show3DHint ? 'İpucu Açık' : 'İpucu Kapalı'}
                           </button>
+                        )}
+
+                        {examMode === 'interval' && (
+                          <div className="segmented-control">
+                            <button
+                              className={`seg-btn ${!intervalDescending ? 'active' : ''}`}
+                              onClick={() => {
+                                setIntervalDescending(false);
+                                if (quizActive) playIntervalQuestionAudio(intervalQuestion, false);
+                              }}
+                            >
+                              ↗ Çıkıcı
+                            </button>
+                            <button
+                              className={`seg-btn ${intervalDescending ? 'active' : ''}`}
+                              onClick={() => {
+                                setIntervalDescending(true);
+                                if (quizActive) playIntervalQuestionAudio(intervalQuestion, true);
+                              }}
+                            >
+                              ↘ İnici
+                            </button>
+                          </div>
                         )}
 
                         <button
@@ -2626,6 +2974,8 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
                       <MusicStaffSVG
                         midiSequence={[quizTargetMidi]}
                         clef={QUIZ_POOLS[level].clef ?? 'treble'}
+                        accidentalStyle={QUIZ_POOLS[level].accidentalStyle}
+                        keySignature={QUIZ_POOLS[level].keySignature}
                         currentIndex={0}
                         completedCount={quizFeedback === 'ok' ? 1 : 0}
                         livePlayedMidi={userPlayedMidis[0] ?? null}
@@ -2637,9 +2987,9 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = ({
                     <div style={{ marginTop: 10, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
                       <span style={{ fontSize: 13, color: 'var(--muted)' }}>
                         {examMode === 'interval'
-                          ? '8 temel aralık: m2, M2, m3, M3, P4, P5, M6 ve Oktav (P8)'
+                          ? '12 tam kromatik aralık: m2, M2, m3, M3, P4, Triton, P5, m6, M6, m7, M7 ve Oktav (P8)'
                           : examMode === 'chord'
-                          ? '7 akor rengi: Majör, Minör, Eksik, sus4, Maj7, Dominant 7 ve Minör 7'
+                          ? '10 akor rengi: Maj, Min, dim, aug, sus4, Maj7, Dom7, m7, m7♭5 (Ø7) ve Tam Eksik (°7)'
                           : QUIZ_POOLS[level].desc}
                       </span>
                       {quizFeedback === 'ok' && (

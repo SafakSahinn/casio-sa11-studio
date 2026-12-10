@@ -9,7 +9,7 @@ import {
   requestFilterDesign,
   requestWavProcessing,
 } from '../audio/dspClient';
-import { Activity, Download, Mic, Sliders, Sparkles, Square, Wand2, X } from 'lucide-react';
+import { Activity, Download, Mic, Sliders, Sparkles, Square, Trash2, Wand2, X } from 'lucide-react';
 
 export interface RecordedTake {
   id: string;
@@ -29,6 +29,7 @@ interface RecordStudioPanelProps {
   takes: RecordedTake[];
   onAddTake: (take: RecordedTake) => void;
   onUpdateTake: (id: string, patch: Partial<RecordedTake>) => void;
+  onDeleteTake?: (id: string) => void;
 }
 
 interface StudioPreset {
@@ -126,6 +127,7 @@ export const RecordStudioPanel: React.FC<RecordStudioPanelProps> = ({
   takes,
   onAddTake,
   onUpdateTake,
+  onDeleteTake,
 }) => {
   const [isRecording, setIsRecording] = useState(false);
   const [processingId, setProcessingId] = useState<string | null>(null);
@@ -159,10 +161,15 @@ export const RecordStudioPanel: React.FC<RecordStudioPanelProps> = ({
   const [approx, setApprox] = useState<ApproximationType>('bessel');
   const [ftype, setFtype] = useState<FilterResponseType>('lowpass');
   const [order, setOrder] = useState(4);
+  const [orderInput, setOrderInput] = useState('4');
   const [fc, setFc] = useState(5800);
+  const [fcInput, setFcInput] = useState('5800');
   const [fcHigh, setFcHigh] = useState(9000);
+  const [fcHighInput, setFcHighInput] = useState('9000');
   const [rp, setRp] = useState(0.5);
+  const [rpInput, setRpInput] = useState('0.5');
   const [rs, setRs] = useState(45);
+  const [rsInput, setRsInput] = useState('45');
   const [remove50Hz, setRemove50Hz] = useState(true);
   const [removeDc, setRemoveDc] = useState(true);
   const [gateDb, setGateDb] = useState(-48);
@@ -200,7 +207,7 @@ export const RecordStudioPanel: React.FC<RecordStudioPanelProps> = ({
         fc_high: safeFcHigh,
         rp: safeRp,
         rs: safeRs,
-        fs: 48000,
+        fs: audioEngine.getSampleRate(),
       },
       controller.signal
     )
@@ -221,10 +228,15 @@ export const RecordStudioPanel: React.FC<RecordStudioPanelProps> = ({
     setApprox(p.approx);
     setFtype(p.ftype);
     setOrder(p.order);
+    setOrderInput(String(p.order));
     setFc(p.fc);
+    setFcInput(String(p.fc));
     setFcHigh(p.fcHigh);
+    setFcHighInput(String(p.fcHigh));
     setRp(p.rp);
+    setRpInput(String(p.rp));
     setRs(p.rs);
+    setRsInput(String(p.rs));
     setGateDb(p.gateDb);
     setGateDbInput(String(p.gateDb));
     setRemove50Hz(p.remove50Hz);
@@ -428,6 +440,17 @@ export const RecordStudioPanel: React.FC<RecordStudioPanelProps> = ({
 
     return (
       <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 185 }}>
+        {[0, -30, -60, -90].map((db) => {
+          const y = yOf(db);
+          return (
+            <g key={`db-${db}`}>
+              <line x1={padL} y1={y} x2={W - padR} y2={y} stroke="rgba(55,53,47,0.08)" />
+              <text x={padL - 5} y={y + 3.5} textAnchor="end" fontSize="9.5" fill="#94a3b8" fontFamily="JetBrains Mono, monospace">
+                {db}
+              </text>
+            </g>
+          );
+        })}
         {[
           { f: 70, label: 'Kalın Bas' },
           { f: 260, label: 'Sıcak Alt-Orta' },
@@ -518,24 +541,32 @@ export const RecordStudioPanel: React.FC<RecordStudioPanelProps> = ({
 
             {/* Simple Musical Sliders */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10, borderTop: '1px solid var(--border)', paddingTop: 12 }}>
-              <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.2, fontWeight: 600, marginBottom: 4 }}>
-                  <span>Ton Karakteri (Sıcak ↔ Parlak)</span>
-                  <span style={{ color: 'var(--accent)' }}>{brightnessLabel}</span>
+              {ftype === 'lowpass' ? (
+                <div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.2, fontWeight: 600, marginBottom: 4 }}>
+                    <span>Ton Karakteri (Sıcak ↔ Parlak)</span>
+                    <span style={{ color: 'var(--accent)' }}>{brightnessLabel}</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={2200}
+                    max={12000}
+                    step={200}
+                    value={Math.max(2200, Math.min(12000, fc))}
+                    onChange={(e) => {
+                      const val = Number(e.target.value);
+                      setFc(val);
+                      setFcInput(String(val));
+                      setActivePresetId('custom');
+                    }}
+                    style={{ width: '100%' }}
+                  />
                 </div>
-                <input
-                  type="range"
-                  min={2200}
-                  max={12000}
-                  step={200}
-                  value={fc}
-                  onChange={(e) => {
-                    setFc(Number(e.target.value));
-                    setActivePresetId('custom');
-                  }}
-                  style={{ width: '100%' }}
-                />
-              </div>
+              ) : (
+                <div style={{ fontSize: 12, color: 'var(--muted)', background: 'var(--panel)', padding: '7px 10px', borderRadius: 8, border: '1px solid var(--border)' }}>
+                  Özel Gelişmiş Filtre aktif: <strong className="mono">{ftype.toUpperCase()}</strong> ({fc}{isBandFilter ? `–${fcHigh}` : ''} Hz). Sürgüyü kullanmak için Low-Pass veya hazır profil seçin.
+                </div>
+              )}
 
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.2, fontWeight: 600, marginBottom: 4 }}>
@@ -662,6 +693,20 @@ export const RecordStudioPanel: React.FC<RecordStudioPanelProps> = ({
                         >
                           <Download size={13} /> WAV İndir
                         </a>
+                        {onDeleteTake && (
+                          <button
+                            className="btn btn-sm"
+                            title="Kaydı Sil"
+                            aria-label={`${t.name} kaydını sil`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (selectedTakeId === t.id) setSelectedTakeId(null);
+                              onDeleteTake(t.id);
+                            }}
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        )}
                       </div>
                     </div>
 
@@ -780,14 +825,23 @@ export const RecordStudioPanel: React.FC<RecordStudioPanelProps> = ({
               <input
                 className="input mono"
                 style={{ width: '100%', minWidth: 0 }}
-                type="number"
-                min={40}
-                max={18000}
-                step={50}
-                value={fc}
+                type="text"
+                inputMode="numeric"
+                value={fcInput}
                 onChange={(e) => {
-                  setFc(Number(e.target.value));
-                  setActivePresetId('custom');
+                  const raw = e.target.value;
+                  setFcInput(raw);
+                  const num = Number(raw);
+                  if (raw.trim() !== '' && Number.isFinite(num) && num >= 40 && num <= 18000) {
+                    setFc(num);
+                    setActivePresetId('custom');
+                  }
+                }}
+                onBlur={() => {
+                  const num = Number(fcInput.trim());
+                  const clamped = fcInput.trim() !== '' && Number.isFinite(num) ? Math.max(40, Math.min(18000, Math.round(num))) : fc;
+                  setFc(clamped);
+                  setFcInput(String(clamped));
                 }}
               />
             </div>
@@ -798,14 +852,23 @@ export const RecordStudioPanel: React.FC<RecordStudioPanelProps> = ({
                 <input
                   className="input mono"
                   style={{ width: '100%', minWidth: 0 }}
-                  type="number"
-                  min={200}
-                  max={20000}
-                  step={50}
-                  value={fcHigh}
+                  type="text"
+                  inputMode="numeric"
+                  value={fcHighInput}
                   onChange={(e) => {
-                    setFcHigh(Number(e.target.value));
-                    setActivePresetId('custom');
+                    const raw = e.target.value;
+                    setFcHighInput(raw);
+                    const num = Number(raw);
+                    if (raw.trim() !== '' && Number.isFinite(num) && num >= 200 && num <= 20000) {
+                      setFcHigh(num);
+                      setActivePresetId('custom');
+                    }
+                  }}
+                  onBlur={() => {
+                    const num = Number(fcHighInput.trim());
+                    const clamped = fcHighInput.trim() !== '' && Number.isFinite(num) ? Math.max(200, Math.min(20000, Math.round(num))) : fcHigh;
+                    setFcHigh(clamped);
+                    setFcHighInput(String(clamped));
                   }}
                 />
               </div>
@@ -816,13 +879,23 @@ export const RecordStudioPanel: React.FC<RecordStudioPanelProps> = ({
               <input
                 className="input mono"
                 style={{ width: '100%', minWidth: 0 }}
-                type="number"
-                min={2}
-                max={8}
-                value={order}
+                type="text"
+                inputMode="numeric"
+                value={orderInput}
                 onChange={(e) => {
-                  setOrder(Number(e.target.value));
-                  setActivePresetId('custom');
+                  const raw = e.target.value;
+                  setOrderInput(raw);
+                  const num = Number(raw);
+                  if (raw.trim() !== '' && Number.isFinite(num) && num >= 1 && num <= 8) {
+                    setOrder(Math.round(num));
+                    setActivePresetId('custom');
+                  }
+                }}
+                onBlur={() => {
+                  const num = Number(orderInput.trim());
+                  const clamped = orderInput.trim() !== '' && Number.isFinite(num) ? Math.max(1, Math.min(8, Math.round(num))) : order;
+                  setOrder(clamped);
+                  setOrderInput(String(clamped));
                 }}
               />
             </div>
@@ -865,14 +938,23 @@ export const RecordStudioPanel: React.FC<RecordStudioPanelProps> = ({
               <input
                 className="input mono"
                 style={{ width: '100%', minWidth: 0 }}
-                type="number"
-                min={0.1}
-                max={5}
-                step={0.1}
-                value={rp}
+                type="text"
+                inputMode="decimal"
+                value={rpInput}
                 onChange={(e) => {
-                  setRp(Number(e.target.value));
-                  setActivePresetId('custom');
+                  const raw = e.target.value;
+                  setRpInput(raw);
+                  const num = Number(raw);
+                  if (raw.trim() !== '' && Number.isFinite(num) && num >= 0.1 && num <= 6) {
+                    setRp(num);
+                    setActivePresetId('custom');
+                  }
+                }}
+                onBlur={() => {
+                  const num = Number(rpInput.trim());
+                  const clamped = rpInput.trim() !== '' && Number.isFinite(num) ? Math.max(0.1, Math.min(6, Number(num.toFixed(2)))) : rp;
+                  setRp(clamped);
+                  setRpInput(String(clamped));
                 }}
               />
             </div>
@@ -882,14 +964,23 @@ export const RecordStudioPanel: React.FC<RecordStudioPanelProps> = ({
               <input
                 className="input mono"
                 style={{ width: '100%', minWidth: 0 }}
-                type="number"
-                min={20}
-                max={90}
-                step={5}
-                value={rs}
+                type="text"
+                inputMode="numeric"
+                value={rsInput}
                 onChange={(e) => {
-                  setRs(Number(e.target.value));
-                  setActivePresetId('custom');
+                  const raw = e.target.value;
+                  setRsInput(raw);
+                  const num = Number(raw);
+                  if (raw.trim() !== '' && Number.isFinite(num) && num >= 20 && num <= 90) {
+                    setRs(num);
+                    setActivePresetId('custom');
+                  }
+                }}
+                onBlur={() => {
+                  const num = Number(rsInput.trim());
+                  const clamped = rsInput.trim() !== '' && Number.isFinite(num) ? Math.max(20, Math.min(90, Math.round(num))) : rs;
+                  setRs(clamped);
+                  setRsInput(String(clamped));
                 }}
               />
             </div>
