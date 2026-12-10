@@ -704,6 +704,11 @@ export class SA11AudioEngine {
     this.disconnectLineIn();
     const seq = ++this.connectSeq;
     const ctx = this.ensureContext();
+    if (ctx.state === 'suspended') {
+      try {
+        await ctx.resume();
+      } catch {}
+    }
 
     const constraints: MediaStreamConstraints = {
       audio: {
@@ -1185,6 +1190,10 @@ export class SA11AudioEngine {
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
     osc.connect(gain);
     gain.connect(ctx.destination);
+    osc.onended = () => {
+      try { osc.disconnect(); } catch {}
+      try { gain.disconnect(); } catch {}
+    };
     osc.start(now);
     osc.stop(now + 0.05);
   }
@@ -1202,6 +1211,10 @@ export class SA11AudioEngine {
       g.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
       osc.connect(g);
       g.connect(ctx.destination);
+      osc.onended = () => {
+        try { osc.disconnect(); } catch {}
+        try { g.disconnect(); } catch {}
+      };
       osc.start(now);
       osc.stop(now + 0.2);
     } else if (kind === 'snare' || kind === 'clap') {
@@ -1220,6 +1233,11 @@ export class SA11AudioEngine {
       src.connect(hp);
       hp.connect(g);
       g.connect(ctx.destination);
+      src.onended = () => {
+        try { src.disconnect(); } catch {}
+        try { hp.disconnect(); } catch {}
+        try { g.disconnect(); } catch {}
+      };
       src.start(now);
     } else {
       // hihat
@@ -1238,6 +1256,11 @@ export class SA11AudioEngine {
       src.connect(hp);
       hp.connect(g);
       g.connect(ctx.destination);
+      src.onended = () => {
+        try { src.disconnect(); } catch {}
+        try { hp.disconnect(); } catch {}
+        try { g.disconnect(); } catch {}
+      };
       src.start(now);
     }
   }

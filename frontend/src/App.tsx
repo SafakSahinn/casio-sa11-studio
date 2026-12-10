@@ -240,6 +240,8 @@ export function App() {
   selectedToneRef.current = selectedTone;
   const octaveShiftRef = useRef(octaveShift);
   octaveShiftRef.current = octaveShift;
+  const tuningCentsRef = useRef(tuningCents);
+  tuningCentsRef.current = tuningCents;
 
   const lessonStepIndex = activePracticeKey ? (progressMap[activePracticeKey] ?? 0) : 0;
 
@@ -455,7 +457,7 @@ export function App() {
 
       // Wait until the calibration note/beep decays to silence before resuming normal detection
       if (waitForSilenceAfterCalib && !isCalibratingRef.current && !isCalibratingVolMaxRef.current) {
-        const probe = audioEngine.analyzeLivePitch(octaveShift, tuningCents, false);
+        const probe = audioEngine.analyzeLivePitch(octaveShiftRef.current, tuningCentsRef.current, false);
         const rawDb = probe.rawRmsDb ?? probe.rmsDb;
         setRmsLevelPct(Math.max(0, Math.min(100, ((rawDb + 60) / 60) * 100)));
         if (rawDb < Math.max(audioEngine.getNoiseFloorDb() + 5, -48) && !probe.key) {
@@ -466,6 +468,9 @@ export function App() {
             framesSinceNoteEnd = 20;
             beepBurstFrames = 0;
             beepSuppressed = false;
+            // Clear calibration confirmation highlight once user lifts their finger
+            setDetectedMidi(null);
+            setDetectedChordMidis([]);
           }
         } else {
           postCalibQuietFrames = 0;
@@ -483,7 +488,7 @@ export function App() {
         stableChordSet.size === 0 &&
         framesSinceNoteEnd >= 6
       ) {
-        const learnedBeep = audioEngine.analyzeVolumeBeep(learnedBeepHzRef.current, octaveShift);
+        const learnedBeep = audioEngine.analyzeVolumeBeep(learnedBeepHzRef.current, octaveShiftRef.current);
         if (learnedBeep.detected && learnedBeep.matchedLearned) {
           setRmsLevelPct(Math.max(0, Math.min(100, ((learnedBeep.rmsDb + 60) / 60) * 100)));
           pendingMidi = null;
@@ -495,7 +500,7 @@ export function App() {
       }
 
       if (effectivePolyphonicMode && !isCalibratingRef.current && !isCalibratingVolMaxRef.current) {
-        const chord = audioEngine.analyzeLiveChord(octaveShift, tuningCents, 4);
+        const chord = audioEngine.analyzeLiveChord(octaveShiftRef.current, tuningCentsRef.current, 4);
         const rawDb = chord.rawRmsDb ?? chord.rmsDb;
         const pct = Math.max(0, Math.min(100, ((rawDb + 60) / 60) * 100));
         setRmsLevelPct(pct);
@@ -561,7 +566,7 @@ export function App() {
           }
           // Check for Casio SA-11 VOLUME button confirmation beep ONLY when truly idle (no pending chord attack!)
           if (framesSinceNoteEnd >= 6 && chordOnCount.size === 0) {
-            const beep = audioEngine.analyzeVolumeBeep(learnedBeepHzRef.current, octaveShift);
+            const beep = audioEngine.analyzeVolumeBeep(learnedBeepHzRef.current, octaveShiftRef.current);
             feedBeepCandidate(beep);
           }
         }
@@ -586,7 +591,7 @@ export function App() {
         return;
       }
 
-      const reading = audioEngine.analyzeLivePitch(octaveShift, tuningCents, isCalibratingRef.current);
+      const reading = audioEngine.analyzeLivePitch(octaveShiftRef.current, tuningCentsRef.current, isCalibratingRef.current);
       const rawDb = reading.rawRmsDb ?? reading.rmsDb;
       const pct = Math.max(0, Math.min(100, ((rawDb + 60) / 60) * 100));
       setRmsLevelPct(pct);
@@ -650,6 +655,8 @@ export function App() {
             const expectedF = f3 * Math.pow(2, oct);
             const centsOffset = Math.max(-50, Math.min(50, Math.round(1200 * Math.log2(medianFreq / expectedF))));
 
+            octaveShiftRef.current = oct;
+            tuningCentsRef.current = centsOffset;
             setOctaveShift(oct);
             setTuningCents(centsOffset);
             isCalibratingRef.current = false;
@@ -725,7 +732,7 @@ export function App() {
           framesSinceNoteEnd += 1;
           // Detect Casio SA-11 VOLUME button confirmation beep when no musical key is held!
           if (framesSinceNoteEnd >= 6) {
-            const beep = audioEngine.analyzeVolumeBeep(learnedBeepHzRef.current, octaveShift);
+            const beep = audioEngine.analyzeVolumeBeep(learnedBeepHzRef.current, octaveShiftRef.current);
             feedBeepCandidate(beep);
           }
         }
@@ -737,7 +744,7 @@ export function App() {
       setDetectedMidi(null);
       setDetectedChordMidis([]);
     };
-  }, [isLineInConnected, octaveShift, tuningCents, effectivePolyphonicMode]);
+  }, [isLineInConnected, effectivePolyphonicMode]);
 
   // User-played notes ONLY (real SA-11 + mouse/PC clicks) — preview playback must NOT auto-complete lessons!
   const userPlayedMidis = useMemo(() => {
@@ -854,10 +861,20 @@ export function App() {
         setDevices(list);
         const activeId = audioEngine.getActiveInputDeviceId();
         const lineIn = list.find((d) => /line|hat/i.test(d.label));
-        // If user connected before permission revealed labels and OS default wasn't Line-In, switch to real Line-In automatically!
+        // If user connected before permission revealed labels and OS default wasn't Line-In, try switching to Line-In safely!
         if (!targetId && lineIn && activeId && lineIn.deviceId !== activeId) {
-          setSelectedDeviceId(lineIn.deviceId);
-          await audioEngine.connectLineIn(lineIn.deviceId);
+          try {
+            await audioEngine.connectLineIn(lineIn.deviceId);
+            if (audioEngine.isConnected()) {
+              setSelectedDeviceId(lineIn.deviceId);
+            }
+          } catch {
+            // If matched Line-In endpoint is unplugged/unavailable, restore working OS default cleanly
+            await audioEngine.connectLineIn();
+            if (audioEngine.isConnected()) {
+              setSelectedDeviceId(audioEngine.getActiveInputDeviceId() ?? activeId);
+            }
+          }
         } else if (activeId) {
           setSelectedDeviceId(activeId);
         } else if (lineIn && !selectedDeviceId) {

@@ -195,6 +195,11 @@ npm.cmd test
      - **Music Maker Çok Ölçülü Şarkı Modu & Proje Kaydet/Yükle (`MusicMakerPanel.tsx`):** `Desen A/B/C/D`, `Sonraki Slota Kopyala`, 8 ölçüye kadar `Şarkı Zinciri (A→B→...)` oynatma ve tam şarkı `WAV` dışa aktarma, `localStorage` (`sa11_maker_projects_v1`) proje kaydet/yükle/sil ve şema doğrulamalı `.sa11.json` indir/yükle eklendi.
      - **PWA Çevrimdışı Destek & GitHub Actions Güncellemesi (`frontend/public/manifest.webmanifest`, `sw.js`, `icon-sa11.svg`, `index.html`, `main.tsx`, `.github/workflows/deploy.yml`):** Üretim derlemesinde çevrimdışı Service Worker kaydı (`import.meta.env.PROD`), PWA manifest/ikon ve GitHub Actions `checkout@v7` / `setup-node@v7` / `upload-pages-artifact@v5` / `deploy-pages@v5` yükseltmesi tamamlandı.
      - **Doğrulama:** `tsc` (`0` hata), `13/13` birim testi (`498 ms`, ton donanımı + natürel testleri dahil), `vite build` (`3.36s`, `0` uyarı) ve canlı tarayıcı QA (`6/6` geçiş, `0` taşma, `0` JS/WebGL konsol hatası).
+  10. **Fiziksel Donanım Testi Öncesi Son Denetim & 4 Düzeltme (2026-12-10):**
+      - **Kalibrasyon Sonrası `useEffect` Sıfırlanması & Takılı Kırmızı `F3` Tuşu (`App.tsx`):** `octaveShift` ve `tuningCents` 50 Hz algılama döngüsünün bağımlılık listesinden çıkarılıp `octaveShiftRef` / `tuningCentsRef` üzerinden okunmaya alındı; böylece fiziksel `F3` kalibrasyonu tamamlandığında `waitForSilenceAfterCalib` sıfırlanmıyor ve kullanıcı parmağını kaldırdığında `F3` kırmızı takılı kalmıyor.
+      - **Line-In Otomatik Cihaz Geçişi Güvenli Geri Dönüşü (`App.tsx`):** Otomatik `/line|hat/i` geçişi başarısız olursa (ör. takılı olmayan sanal Line-In ucu) bağlantı kopmak yerine çalışan varsayılan girişe geri dönüyor.
+      - **`AudioContext.resume()` Beklemesi & Düğüm Temizliği (`audioEngine.ts`):** `connectLineIn` içinde askıdaki `AudioContext` `await ctx.resume()` ile kesin çalıştırılıyor; `playMetronomeTick` ve `playDrumHit` ses düğümleri `onended` içinde temizleniyor.
+      - **Service Worker Çevrimdışı Yanıt Koruması (`frontend/public/sw.js`):** Önbellekte olmayan kaynak çevrimdışıyken `undefined` yerine geçerli `503 Offline` yanıtı dönüyor.
 - **Ortam Notu:** Proje `C:\Projeler\Music Maker` dizinine taşındıktan sonra eski Windows üst dizin izni sorunu tamamen çözüldü. Git `dubious ownership` uyarısı `git config --global --add safe.directory "*"` ile giderildi.
 
 ---
