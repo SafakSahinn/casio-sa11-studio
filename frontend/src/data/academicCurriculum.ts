@@ -1,4 +1,4 @@
-// Graduate-Engineer-Grade 36-Step Academic Music Theory, Acoustics, Harmony & Technique Curriculum
+// Graduate-Engineer-Grade 42-Step Academic Music Theory, Acoustics, Harmony & Technique Curriculum
 // Grounded in: Andre Mount (Fundamentals, Function, and Form — SUNY Open Textbooks),
 // Thomas M. Fiore (Music and Mathematics — Univ. of Michigan), Ferdinand Beyer (Op. 101),
 // Charles-Louis Hanon (Virtuoso Pianist, Part I), Kodály Method & Conservatory Theory.
@@ -123,8 +123,8 @@ export interface GrandStaffDemo {
 export interface ReadingLesson {
   id: string;
   phase:
-    | 'Aşama 1 · Ses Fiziği, Akustik & Ritim'
-    | 'Aşama 2 · Klavye Geometrisi & Temperaman'
+    | 'Aşama 1 · Klavyeye İlk Dokunuş & Notalar'
+    | 'Aşama 2 · Parmaklar, Ritim & İlk Melodi'
     | 'Aşama 3 · Porte, Solfej & Armoni Matematiği'
     | 'Aşama 4 · Deşifre & Kulak Sınavı'
     | 'Aşama 5 · Eksiksiz Teori: Bas Anahtarı, Minör, Akorlar & Armoni'
@@ -164,17 +164,17 @@ export interface ReadingLesson {
 }
 
 export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
-  // === AŞAMA 1: SES FİZİĞİ, AKUSTİK & RİTİM ===
+  // === AŞAMA 1: KLAVYEYE İLK DOKUNUŞ & NOTALAR ===
   {
     id: 'read-0-0-sound-silence',
-    phase: 'Aşama 1 · Ses Fiziği, Akustik & Ritim',
+    phase: 'Aşama 1 · Klavyeye İlk Dokunuş & Notalar',
     stepNo: 1,
-    title: '1. Ses Fiziği: Periyodik Dalga, Gürültü & Sessizlik',
-    subtitle: 'Müziğin sinyal işleme ve akustik temeli',
-    badge: 'Akustik 101',
+    title: '1. Müzikal Ses, Gürültü & Sessizlik',
+    subtitle: 'Müziğin üç temel yapı taşı: berrak ses, düzensiz gürültü ve bilinçli sessizlik',
+    badge: 'İlk Adım',
     bookRef: 'Dave Benson — Ch. 1 (Waves & Harmonics) · Schmidt-Jones — Ch. 1.1',
     intro:
-      'Müzik aslında üç temel yapı taşından oluşur: kulağa net ve berrak gelen müzikal ses, düzensiz gürültü ve melodiyi nefes aldıran bilinçli sessizlik (es). İlk adımda bu üçünü kulağımızla ayırt etmeyi öğreniyoruz.',
+      'Müzik üç basit yapı taşından oluşur: kulağa net ve berrak gelen müzikal ses, düzensiz gürültü ve melodiyi nefes aldıran bilinçli sessizlik (es). İlk adımda bu üçünü kulağımızla ayırt edip klavyeden ilk berrak sesimizi çıkarıyoruz.',
     deepTheory: [
       'Gürültü (örneğin beyaz gürültü), tüm frekans bandına rastgele ve düzensiz dağılmış enerjiden oluşur; otokorelasyonu τ = 0 dışında sıfıra yakındır. Bu yüzden insan kulağı gürültüde belirli bir nota (perde) algılamaz.',
       'Müzikal ses ise periyodiktir ve Fourier Teoremi gereği temel frekans f₀ ile onun tam sayı katlarından (2f₀, 3f₀, 4f₀...) oluşan ayrık bir harmonik spektruma sahiptir. SA-11 klavyesindeki bir tuşa bastığınızda hoparlörden çıkan sinyal tam olarak bu ayrık harmonik toplamıdır.',
@@ -187,29 +187,154 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
         'f₀ temel frekans (algılanan nota), k·f₀ üst harmonikler, A_k her harmoniğin genliğidir. A4 notası için f₀ = 440 Hz, harmonikler 880 Hz, 1320 Hz, 1760 Hz... olarak dizilir.',
     },
     rules: [
-      'Müzikal Ses = Ayrık harmonik spektrumlu periyodik sinyal (belirli f₀ vardır).',
-      'Gürültü = Sürekli ve düzensiz spektrumlu aperiodik sinyal (belirli nota yoktur).',
-      'İnsan işitme bandı ~20 Hz – 20 kHz, Casio SA-11 temel nota bandı 174.6 Hz (F3) – 1046.5 Hz (C6) aralığındadır.',
+      'Müzikal Ses = Kulağın net bir nota olarak duyduğu düzenli, berrak ses.',
+      'Gürültü = Şelale veya rüzgar gibi belirli bir notası olmayan düzensiz ses.',
+      'Sessizlik (Es) = Notalar arasında melodiye nefes aldıran bilinçli duraklama.',
     ],
-    drillTitle: 'Önce 3 akustik deneyi dinleyin, ardından Orta Do (C4) tuşuna aralarında 1 sn sessizlik bırakarak 3 kez basın:',
+    drillTitle: 'Önce 3 ses deneyini dinleyin, ardından maviyle işaretlenen tuşa aralarında 1 sn sessizlik bırakarak 3 kez basın:',
     midis: [60, 60, 60],
     kind: 'basics',
     visualCards: [
-      { big: '🎵', title: 'Müzikal Ses (440 Hz)', sub: 'Ayrık harmonikli periyodik dalga', demoAction: 'musical_tone' },
-      { big: '🌫️', title: 'Beyaz Gürültü', sub: 'Düz spektrumlu rastgele sinyal', demoAction: 'noise' },
-      { big: '🤫', title: 'Sessizlik (Es)', sub: 'A(t) = 0 bilinçli zaman boşluğu', demoAction: 'silence' },
+      { big: '🎵', title: 'Müzikal Ses', sub: 'Net ve berrak nota sesi', demoAction: 'musical_tone' },
+      { big: '🌫️', title: 'Gürültü', sub: 'Belirli notası olmayan rüzgar/hışırtı', demoAction: 'noise' },
+      { big: '🤫', title: 'Sessizlik (Es)', sub: 'Melodiye nefes aldıran duraklama', demoAction: 'silence' },
+    ],
+  },
+  {
+    id: 'read-0-1-low-high',
+    phase: 'Aşama 1 · Klavyeye İlk Dokunuş & Notalar',
+    stepNo: 2,
+    title: '2. Klavyede Yön: Kalın (Sol) & İnce (Sağ) Sesler',
+    subtitle: 'Soldan sağa gittikçe sesler incelir, sağdan sola kalınlaşır',
+    badge: 'Klavye Yönü',
+    bookRef: 'Dave Benson — Ch. 5 (Scales & Temperaments: Equal Temperament)',
+    intro:
+      'Piyano ve Casio SA-11 klavyesi soldan sağa doğru bir merdiven gibidir: sol taraftaki tuşlar kalın (bas), sağ taraftaki tuşlar ise ince (tiz) ses verir. Bir notadan 12 tuş sağa gittiğinizde aynı notanın daha ince kardeşine (1 oktav üste) ulaşırsınız.',
+    deepTheory: [
+      'Modern piyano ve Casio SA-11, "12-Ton Eşit Temperaman (12-TET)" sistemiyle akort edilir. Herhangi bir tuştan bir sağındaki tuşa (ister beyaz ister siyah, 1 yarım ses) geçtiğinizde frekans sabit 2^(1/12) ≈ 1.059463 (%5.95) çarpanıyla artar. 12 adım sonra (2^(1/12))^12 = 2 elde edilir — yani tam 1 oktav!',
+      'Neden 12? Çünkü 2^(7/12) ≈ 1.4983 değeri, akustik açıdan en uyumlu aralık olan Tam Beşli’nin (3/2 = 1.5000) yalnızca binde 1’i kadar (−1.96 cent) uzağındadır. 12 sayısı, tüm tonlarda (transpozisyonda) aynı akort kalitesini koruyan en küçük pratik tam sayı bölümüdür.',
+      'Casio SA-11’in 32 tuşu MIDI 53 (F3 = 174.61 Hz) ile MIDI 84 (C6 = 1046.50 Hz) arasını kapsar — yani 2.58 oktavlık bir frekans penceresidir.',
+    ],
+    formulaBox: {
+      title: '12-TET MIDI → Frekans & Cent Formülü',
+      equation: 'f(n) = 440 · 2^((n − 69) / 12) Hz   |   Δc = 1200 · log₂(f₂ / f₁)',
+      explanation:
+        'A4 (n=69) = 440 Hz referanstır. 1 yarım ses = 100 cent, 1 oktav = 1200 cent. Orta Do (n=60) = 440·2^(-9/12) = 261.63 Hz.',
+    },
+    rules: [
+      'Klavyede SAĞA gittikçe ses incelir (tizleşir), SOLA gittikçe kalınlaşır (pesleşir).',
+      'Her 12 tuşta bir aynı nota adı daha ince bir katta (oktav) tekrar eder.',
+    ],
+    drillTitle: 'En soldan en sağa doğru kalın → orta → ince → en ince 4 tuşa sırayla basın:',
+    midis: [53, 60, 72, 84],
+    kind: 'basics',
+    visualCards: [
+      { big: '⬅️', title: 'En Sol (Kalın)', sub: 'SA-11 en kalın tuş (Fa3)', midi: 53 },
+      { big: '🎯', title: 'Orta Bölge', sub: 'Merkez tuş (Orta Do)', midi: 60 },
+      { big: '⬆️', title: 'İnce Bölge', sub: '1 oktav üst (İnce Do)', midi: 72 },
+      { big: '➡️', title: 'En Sağ (En İnce)', sub: 'SA-11 en ince tuş (Do6)', midi: 84 },
+    ],
+  },
+  {
+    id: 'read-0-2-black-groups',
+    phase: 'Aşama 1 · Klavyeye İlk Dokunuş & Notalar',
+    stepNo: 3,
+    title: '3. Siyah Tuş Gruplarıyla DO ve FA Bulma',
+    subtitle: '2’li ve 3’lü siyah tuş gruplarıyla klavyede kaybolmadan yerini bul',
+    badge: 'DO & FA Çapası',
+    bookRef: 'Ferdinand Beyer — Op. 101 Giriş · Schmidt-Jones — Ch. 1.1',
+    intro:
+      'Klavyedeki siyah tuşlar rastgele dizilmemiştir: hep "2 siyah – boşluk – 3 siyah" şeklinde gruplanırlar. Bu düzen sayesinde gözünüzü kapatıp dokunarak bile her DO ve FA tuşunu saniyeler içinde bulabilirsiniz.',
+    deepTheory: [
+      '12 yarım sesin 7’si beyaz (diyatonik Do Majör gamı), 5’i siyah (pentatonik kromatik aralar) olarak ayrıldığı için bu asimetri oluşur. Mi–Fa (E–F) ve Si–Do (B–C) aralarında siyah tuş olmamasının sebebi, Majör gamın [2, 2, 1, 2, 2, 2, 1] yarım seslik aralık vektöründe 3.–4. ve 7.–8. dereceler arasındaki mesafenin zaten 1 yarım ses olmasıdır.',
+      'Bu geometri sayesinde 2’li siyah grubun sol komşusu her oktavda DO (C), 3’lü siyah grubun sol komşusu ise her oktavda FA (F) olarak sabit bir uzamsal çapa (landmark) görevi görür.',
+    ],
+    rules: [
+      '2’li siyah tuş grubunun hemen solu = DO (C).',
+      '3’lü siyah tuş grubunun hemen solu = FA (F).',
+    ],
+    drillTitle: 'Klavyedeki tüm DO (C4, C5, C6) ve FA (F3, F4, F5) tuşlarını sırayla bulun:',
+    midis: [60, 72, 84, 53, 65, 77],
+    kind: 'basics',
+    visualCards: [
+      { big: '▪▪', title: '2’li Siyahın Solu = DO', sub: 'C4, C5, C6 çapaları', midi: 60 },
+      { big: '▪▪▪', title: '3’lü Siyahın Solu = FA', sub: 'F3, F4, F5 çapaları', midi: 53 },
+    ],
+  },
+  {
+    id: 'read-0-3-seven-notes',
+    phase: 'Aşama 1 · Klavyeye İlk Dokunuş & Notalar',
+    stepNo: 4,
+    title: '4. 7 Nota Adı: Do–Re–Mi–Fa–Sol–La–Si (C–B)',
+    subtitle: 'Beyaz tuşların adları ve uluslararası harf karşılıkları',
+    badge: '7 Nota',
+    bookRef: 'Schmidt-Jones — Ch. 1.1 (Pitch & Octaves)',
+    intro:
+      'Müzikte yalnızca 7 temel nota adı vardır: Do, Re, Mi, Fa, Sol, La, Si — ve sonra tekrar Do’ya döner! Uluslararası kaynaklarda ve klavye ekranlarında bu notalar C–D–E–F–G–A–B harfleriyle gösterilir.',
+    deepTheory: [
+      'Avrupa/Türk konservatuvar geleneği 11. yüzyılda Guido d’Arezzo’nun oluşturduğu "Do–Re–Mi–Fa–Sol–La–Si" hecelerini; İngiliz/Alman ve mühendislik/MIDI literatürü ise "C–D–E–F–G–A–B" harflerini + oktav numarasını (Bilimsel Perde Notasyonu, örn. C4, A4) kullanır.',
+      'Bilimsel Perde Notasyonunda (SPN) oktav numarası her C (Do) notasında 1 artar: B3 → C4 → D4 ... → B4 → C5. Bu yüzden "C4" tekil bir frekansı (261.63 Hz) ifade eder; sadece "Do" demek hangi oktav olduğunu belirtmez.',
+    ],
+    rules: [
+      'Eşleşme: Do=C, Re=D, Mi=E, Fa=F, Sol=G, La=A, Si=B.',
+      'Oktav numarası her zaman DO (C) notasında bir artar (Si3 → Do4).',
+    ],
+    drillTitle: 'Orta Do’dan (C4) İnce Do’ya (C5) 7 beyaz tuşu sırayla çalın:',
+    midis: [60, 62, 64, 65, 67, 69, 71, 72],
+    kind: 'basics',
+    visualCards: [
+      { big: 'Do / C', title: 'Orta Do (C4)', sub: '2’li siyahın solu', midi: 60 },
+      { big: 'Re / D', title: 'Re (D4)', sub: '2’li siyahın arası', midi: 62 },
+      { big: 'Mi / E', title: 'Mi (E4)', sub: '2’li siyahın sağı', midi: 64 },
+      { big: 'Fa / F', title: 'Fa (F4)', sub: '3’lü siyahın solu', midi: 65 },
+      { big: 'Sol / G', title: 'Sol (G4)', sub: 'Fa’nın sağ komşusu', midi: 67 },
+      { big: 'La / A', title: 'La (A4)', sub: 'Akort referansı (440 Hz)', midi: 69 },
+      { big: 'Si / B', title: 'Si (B4)', sub: '3’lü siyahın sağı', midi: 71 },
+    ],
+  },
+
+  // === AŞAMA 2: PARMAKLAR, SESİN ÖZELLİKLERİ, RİTİM & İLK MELODİ ===
+  {
+    id: 'read-0-4-fingers',
+    phase: 'Aşama 2 · Parmaklar, Ritim & İlk Melodi',
+    stepNo: 5,
+    title: '5. Rahat El Duruşu & 5 Parmak Pozisyonu (1–5)',
+    subtitle: 'Başparmak = 1, Serçe = 5: ilk 5 beyaz tuşta rahat çalma',
+    badge: '5 Parmak',
+    bookRef: 'Ferdinand Beyer — Op. 101 · Charles-Louis Hanon — Preface',
+    intro:
+      'Piyano notalarında tuşların üstünde görülen 1–5 rakamları parmak numaralarıdır. Avucunuzun içinde küçük bir top tutuyormuş gibi doğal bir kavisle 5 parmağınızı Do–Re–Mi–Fa–Sol üzerine yerleştirin.',
+    deepTheory: [
+      'Her iki elde de Başparmak = 1, İşaret = 2, Orta = 3, Yüzük = 4, Serçe = 5 olarak numaralanır (yani eller birbirinin ayna simetrisidir).',
+      'Anatomik olarak 4. parmak (yüzük) ile 3. ve 5. parmaklar tendon bağlantısı (juncturae tendinum) paylaştığı için 4. parmak doğuştan daha az bağımsızdır. Hanon etütleri özellikle 4. ve 5. parmağın bağımsız hareketini geliştirmek için tasarlanmıştır.',
+      'Bilek ne çökmüş ne de aşırı kalkık olmalıdır; parmak uçları doğal kavisle tuşa dik temas etmelidir.',
+    ],
+    rules: [
+      'C Pozisyonu: Sağ el 1=Do, 2=Re, 3=Mi, 4=Fa, 5=Sol.',
+      'Her tuşa aynı netlik ve eşit zaman aralığıyla, bileği kasmadan basın.',
+    ],
+    drillTitle: '5 parmakla Do–Re–Mi–Fa–Sol çıkıp inin (1–2–3–4–5–4–3–2–1):',
+    midis: [60, 62, 64, 65, 67, 65, 64, 62, 60],
+    fingerings: [1, 2, 3, 4, 5, 4, 3, 2, 1],
+    kind: 'basics',
+    visualCards: [
+      { big: '1', title: 'Başparmak', sub: 'Do (C4)', midi: 60 },
+      { big: '2', title: 'İşaret Parmağı', sub: 'Re (D4)', midi: 62 },
+      { big: '3', title: 'Orta Parmak', sub: 'Mi (E4)', midi: 64 },
+      { big: '4', title: 'Yüzük Parmağı', sub: 'Fa (F4)', midi: 65 },
+      { big: '5', title: 'Serçe Parmak', sub: 'Sol (G4)', midi: 67 },
     ],
   },
   {
     id: 'read-0-0b-four-properties',
-    phase: 'Aşama 1 · Ses Fiziği, Akustik & Ritim',
-    stepNo: 2,
-    title: '2. Sesin 4 Temel Parametresi: Yükseklik, Süre, Gürlük, Tını',
-    subtitle: 'Frekans (Hz), Zaman (s), Genlik (dB) ve Spektral Zarf (Timbre)',
-    badge: '4 Parametre',
+    phase: 'Aşama 2 · Parmaklar, Ritim & İlk Melodi',
+    stepNo: 6,
+    title: '6. Sesin 4 Özelliği: İncelik, Süre, Gürlük & Tını',
+    subtitle: 'Her müzikal sesi birbirinden ayıran dört temel nitelik',
+    badge: '4 Özellik',
     bookRef: 'Dave Benson — Ch. 1–2 · Konservatuvar Temel Müzik Teorisi 1. Ders',
     intro:
-      'Duyduğumuz her müzikal ses 4 temel özellikle tanımlanır: incelik-kalınlık (yükseklik), kısalık-uzunluk (süre), hafiflik-kuvvet (gürlük) ve enstrümanın kendine özgü ses rengi (tını).',
+      'Duyduğumuz her müzikal ses 4 basit özellikle tanımlanır: incelik-kalınlık (yükseklik), kısalık-uzunluk (süre), hafiflik-kuvvet (gürlük) ve enstrümanın kendine özgü ses rengi (tını).',
     deepTheory: [
       '1) Yükseklik (Pitch): Sinyalin temel frekansı f₀ (Hz) ile belirlenir. İnsan kulağı frekansı doğrusal değil LOGARİTMİK algılar: 200 Hz → 400 Hz sıçraması ile 400 Hz → 800 Hz sıçraması kulağa aynı aralık (1 oktav) gibi gelir.',
       '2) Süre (Duration): Sesin zaman ekseninde ne kadar sürdüğüdür (saniye veya vuruş cinsinden). Notaların içi boş/dolu şekilleri ve sap/çengelleri bu zaman parametresini kodlar.',
@@ -223,29 +348,29 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
         'Weber–Fechner yasası gereği hem işitme şiddeti (dB) hem de perde algısı (oktav = log₂(f₂/f₁)) logaritmiktir.',
     },
     rules: [
-      'Yükseklik = Temel frekans f₀ (Hz) · Süre = Zaman (vuruş) · Gürlük = Genlik (dB) · Tını = Harmonik spektrum + ADSR.',
-      'Aşağıdaki 4 deneye tıklayarak her parametreyi doğrudan kulakla doğrulayın.',
+      'Yükseklik = Sesin kalın veya ince olması · Süre = Kısa veya uzun çalınması.',
+      'Gürlük = Hafif (p) veya kuvvetli (f) çalınması · Tını = Piyano, flüt, keman gibi enstrüman rengi.',
     ],
-    drillTitle: 'Kalın (F3), Orta (C4) ve İnce (C5) notalarına basarak yükseklik eksenini klavyede doğrulayın:',
+    drillTitle: 'Kalın Fa3, Orta Do (C4) ve İnce Do (C5) tuşlarına basarak ses yüksekliği farkını duyun:',
     midis: [53, 60, 72, 60],
     kind: 'basics',
     visualCards: [
-      { big: '↕️', title: '1. Yükseklik (Hz)', sub: '174 Hz (F3) → 698 Hz (F5)', demoAction: 'pitch_hl' },
-      { big: '⏱️', title: '2. Süre (ms)', sub: '140 ms kısa → 1100 ms uzun', demoAction: 'dur_sl' },
-      { big: '🔊', title: '3. Gürlük (dB)', sub: 'piano (p) → forte (f)', demoAction: 'dyn_pf' },
-      { big: '🎨', title: '4. Tını (Spektrum)', sub: 'Aynı C4: Piyano vs Flüt vs Org', demoAction: 'timbre_cmp' },
+      { big: '↕️', title: '1. Yükseklik', sub: 'Kalın Fa3 → İnce Fa5', demoAction: 'pitch_hl' },
+      { big: '⏱️', title: '2. Süre', sub: 'Kısa vuruş → Uzun tutuş', demoAction: 'dur_sl' },
+      { big: '🔊', title: '3. Gürlük', sub: 'Hafif (p) → Kuvvetli (f)', demoAction: 'dyn_pf' },
+      { big: '🎨', title: '4. Tını (Ses Rengi)', sub: 'Aynı Do: Piyano vs Flüt vs Org', demoAction: 'timbre_cmp' },
     ],
   },
   {
     id: 'read-0-0c-pulse-kodaly',
-    phase: 'Aşama 1 · Ses Fiziği, Akustik & Ritim',
-    stepNo: 3,
-    title: '3. Zaman Ekseni: Nabız (Pulse), BPM, Ölçü & Bona',
-    subtitle: 'Zamanı eşit periyotlara bölme: T_beat = 60 / BPM',
+    phase: 'Aşama 2 · Parmaklar, Ritim & İlk Melodi',
+    stepNo: 7,
+    title: '7. Ritim, Nabız & Tempo (Ta / Ti-Ti)',
+    subtitle: 'Müziğin kalp atışı: eşit vuruşlarla ritim hissi kazanma',
     badge: 'Ritim & Bona',
     bookRef: 'Schmidt-Jones — Ch. 1.2 (Time Signatures & Rhythm) · Kodály Metodu',
     intro:
-      'Müzikte zaman, yürürken attığımız eşit adımlar gibi düzenli bir nabızla akar. Bu eşit vuruşlara Nabız (Pulse), şarkının hızına Tempo (BPM), vuruşların gruplanmasına ise Ölçü denir.',
+      'Müzikte zaman, yürürken attığımız eşit adımlar gibi düzenli bir nabızla akar. Bu eşit vuruşlara Nabız (Pulse), şarkının hızına Tempo (BPM), vuruşların 4’erli gruplanmasına ise Ölçü denir.',
     deepTheory: [
       'Bir şarkının temposu 120 BPM ise her vuruşun süresi tam T_beat = 60 / 120 = 0.50 saniyedir. Bu vuruşlar genellikle 2’şerli, 3’erli veya 4’erli gruplara (Ölçü / Bar) bölünür; örneğin 4/4 ölçü, her ölçüde 4 tane dörtlük vuruş olduğunu ve 1. vuruşun güçlü vurgulandığını belirtir.',
       'Konservatuvar eğitiminde ritmi ve perdeyi aynı anda öğrenmek bilişsel yükü artırır. Bu yüzden önce "Bona" (ses yüksekliğini düşünmeden sadece ritim ve nota adıyla okuma) ve Kodály heceleri (Ta = 1 vuruş, Ti-Ti = yarım+yarım, Ta-a = 2 vuruş, Şş = sus) çalışılır.',
@@ -259,7 +384,7 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
     },
     rules: [
       'Önce üstteki Metronom’u 76 BPM açın ve vuruşla senkronize olun.',
-      'Bona = Sadece ritim & ad okuma · Solfej = Ritim + doğru frekansla (tonla) okuma.',
+      'Kodály heceleri: Ta = 1 vuruş · Ti-Ti = iki hızlı yarım vuruş · Ta-a = 2 vuruş · Şş = sessiz.',
     ],
     drillTitle: 'Orta Do (C4) üzerinde metronomla birlikte 4 eşit vuruş (Ta–Ta–Ta–Ta) basın:',
     midis: [60, 60, 60, 60],
@@ -274,22 +399,22 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
     },
     kind: 'basics',
     visualCards: [
-      { big: 'Ta', title: 'Dörtlük (1 vuruş)', sub: 'T = 60/BPM', midi: 60 },
-      { big: 'Ti-Ti', title: '2×Sekizlik (½+½)', sub: 'T/2 + T/2', midi: 60 },
-      { big: 'Ta-a', title: 'İkilik (2 vuruş)', sub: '2·T', midi: 60 },
+      { big: 'Ta', title: 'Dörtlük (1 vuruş)', sub: 'Tek normal adım', midi: 60 },
+      { big: 'Ti-Ti', title: '2×Sekizlik (½+½)', sub: 'İki hızlı adım', midi: 60 },
+      { big: 'Ta-a', title: 'İkilik (2 vuruş)', sub: 'Uzun tutulan ses', midi: 60 },
       { big: 'Şş', title: 'Dörtlük Sus', sub: '1 vuruş sessiz', demoAction: 'silence' },
     ],
   },
   {
     id: 'read-0-0d-sol-mi',
-    phase: 'Aşama 1 · Ses Fiziği, Akustik & Ritim',
-    stepNo: 4,
-    title: '4. İlk Melodik Aralık: Küçük Üçlü (Sol – Mi / 6:5 Oranı)',
-    subtitle: 'Kodály metodunun evrensel ilk 2 notası ve aralık fiziği',
-    badge: 'İlk Aralık',
+    phase: 'Aşama 2 · Parmaklar, Ritim & İlk Melodi',
+    stepNo: 8,
+    title: '8. İlk Melodin: Sol–Mi Aralığı & İlk Şarkıya Geçiş',
+    subtitle: 'İnsan kulağının en doğal 2 notasıyla melodi çalma ve Neşeye Övgü’ye hazırlık',
+    badge: 'İlk Melodi',
     bookRef: 'Kodály Relative Solfège · Dave Benson — Ch. 4 (Consonance)',
     intro:
-      'Müzik pedagojisinde (Kodály) öğrenciye 7 nota birden verilmez; insan kulağının doğuştan en kolay ayırt ettiği iki sesli aralık olan "Sol – Mi" (Küçük Üçlü / Minor 3rd, 3 yarım ses) ile başlanır.',
+      'Artık notaların yerini ve 5 parmağını biliyorsun! Şimdi insan kulağının doğuştan en kolay tanıdığı iki ses olan "Sol – Mi" (5. ve 3. parmak) ile ilk küçük melodini çalacak, ardından dilersen tek tıkla ilk gerçek şarkına (Neşeye Övgü) geçebileceksin.',
     deepTheory: [
       'Sol4 (392.00 Hz) ile Mi4 (329.63 Hz) arasındaki frekans oranı 392 / 329.63 ≈ 1.1892 = 2^(3/12) olup doğal 6:5 = 1.20 oranına çok yakındır. Küçük tam sayı oranlarına yakın frekans çiftleri iç kulaktaki baziler zarda minimum vuruntu (beating / Helmholtz pürüzlülüğü) ürettiği için kulağa uyumlu (konsonant) gelir.',
       'Guguk kuşu çağrısı ve dünyanın hemen her kültüründeki çocuk tekerlemeleri bu doğal Sol–Mi aralığı üzerine kuruludur.',
@@ -300,140 +425,16 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
       explanation: '3 yarım seslik mesafe (300 cent) — kulağın ilk melodik referans aralığı.',
     },
     rules: [
-      'Sol (G4) daha ince, Mi (E4) ondan 3 yarım ses (1 beyaz tuş atlayarak) daha kalındır.',
-      'Önce "Dinle" ile aralığı kulağınıza yerleştirin, ardından klavyede çalın.',
+      '5. parmak Sol (G4), 3. parmak Mi (E4) tuşuna gelir (arada Fa tuşunu atlıyoruz).',
+      'Önce "Dinle" ile melodiyi kulağına yerleştir, ardından çalıp ilk gerçek şarkına geç!',
     ],
-    drillTitle: 'Kodály Sol–Mi kalıbını çalın (Sol–Mi–Sol–Mi–Sol–Sol–Mi):',
+    drillTitle: 'Kodály Sol–Mi melodisini çalın (Sol–Mi–Sol–Mi–Sol–Sol–Mi):',
     midis: [67, 64, 67, 64, 67, 67, 64],
+    fingerings: [5, 3, 5, 3, 5, 5, 3],
     kind: 'basics',
     visualCards: [
-      { big: 'Sol', title: 'G4 · 392.0 Hz', sub: 'Üst ses', midi: 67 },
-      { big: 'Mi', title: 'E4 · 329.6 Hz', sub: 'Alt ses (−3 yarım ses)', midi: 64 },
-    ],
-  },
-
-  // === AŞAMA 2: KLAVYE GEOMETRİSİ & TEMPERAMAN ===
-  {
-    id: 'read-0-1-low-high',
-    phase: 'Aşama 2 · Klavye Geometrisi & Temperaman',
-    stepNo: 5,
-    title: '5. 12-TET Eşit Temperaman & Casio SA-11 Frekans Haritası',
-    subtitle: 'Neden 1 oktav 12 eşit yarım sese bölünür?',
-    badge: '12-TET Matematiği',
-    bookRef: 'Dave Benson — Ch. 5 (Scales & Temperaments: Equal Temperament)',
-    intro:
-      'Modern piyano ve Casio SA-11, "12-Ton Eşit Temperaman (12-TET)" sistemiyle akort edilir. Bir oktav (frekansın 2 katına çıkması) geometrik dizi oluşturacak şekilde tam 12 eşit yarım sese bölünür.',
-    deepTheory: [
-      'Herhangi bir tuştan bir sağındaki tuşa (ister beyaz ister siyah, 1 yarım ses) geçtiğinizde frekans sabit 2^(1/12) ≈ 1.059463 (%5.95) çarpanıyla artar. 12 adım sonra (2^(1/12))^12 = 2 elde edilir — yani tam 1 oktav!',
-      'Neden 12? Çünkü 2^(7/12) ≈ 1.4983 değeri, akustik açıdan en uyumlu aralık olan Tam Beşli’nin (3/2 = 1.5000) yalnızca binde 1’i kadar (−1.96 cent) uzağındadır. 12 sayısı, tüm tonlarda (transpozisyonda) aynı akort kalitesini koruyan en küçük pratik tam sayı bölümüdür.',
-      'Casio SA-11’in 32 tuşu MIDI 53 (F3 = 174.61 Hz) ile MIDI 84 (C6 = 1046.50 Hz) arasını kapsar — yani 2.58 oktavlık bir frekans penceresidir.',
-    ],
-    formulaBox: {
-      title: '12-TET MIDI → Frekans & Cent Formülü',
-      equation: 'f(n) = 440 · 2^((n − 69) / 12) Hz   |   Δc = 1200 · log₂(f₂ / f₁)',
-      explanation:
-        'A4 (n=69) = 440 Hz referanstır. 1 yarım ses = 100 cent, 1 oktav = 1200 cent. Orta Do (n=60) = 440·2^(-9/12) = 261.63 Hz.',
-    },
-    rules: [
-      'Klavyede her 1 tuş sağa = ×1.05946 frekans artışı (+100 cent).',
-      'Her 12 tuş sağa = ×2.00000 frekans (1 oktav).',
-    ],
-    drillTitle: 'F3 (174 Hz) → C4 (261 Hz) → C5 (523 Hz) → C6 (1046 Hz) oktav haritasını basın:',
-    midis: [53, 60, 72, 84],
-    kind: 'basics',
-    visualCards: [
-      { big: 'F3', title: '174.6 Hz (MIDI 53)', sub: 'SA-11 en sol tuş', midi: 53 },
-      { big: 'C4', title: '261.6 Hz (MIDI 60)', sub: 'Orta Do', midi: 60 },
-      { big: 'C5', title: '523.3 Hz (MIDI 72)', sub: '2 × C4 (1 Oktav)', midi: 72 },
-      { big: 'C6', title: '1046.5 Hz (MIDI 84)', sub: '4 × C4 (2 Oktav)', midi: 84 },
-    ],
-  },
-  {
-    id: 'read-0-2-black-groups',
-    phase: 'Aşama 2 · Klavye Geometrisi & Temperaman',
-    stepNo: 6,
-    title: '6. Klavye Geometrisi: 7 Beyaz + 5 Siyah Asimetrisi',
-    subtitle: '2’li ve 3’lü siyah tuş gruplarıyla anında konum bulma',
-    badge: 'Klavye Geometrisi',
-    bookRef: 'Ferdinand Beyer — Op. 101 Giriş · Schmidt-Jones — Ch. 1.1',
-    intro:
-      '12 yarım sesin 7’si beyaz (diyatonik Do Majör gamı), 5’i siyah (pentatonik kromatik aralar) olarak ayrıldığı için klavyede doğal bir "2 siyah – boşluk – 3 siyah" asimetrisi oluşur. Bu asimetri, gözünüzü kapatıp dokunarak bile her notayı bulmanızı sağlar.',
-    deepTheory: [
-      'Mi–Fa (E–F) ve Si–Do (B–C) aralarında siyah tuş olmamasının sebebi, Majör gamın [2, 2, 1, 2, 2, 2, 1] yarım seslik aralık vektöründe 3.–4. ve 7.–8. dereceler arasındaki mesafenin zaten 1 yarım ses olmasıdır.',
-      'Bu geometri sayesinde 2’li siyah grubun sol komşusu her oktavda DO (C), 3’lü siyah grubun sol komşusu ise her oktavda FA (F) olarak sabit bir uzamsal çapa (landmark) görevi görür.',
-    ],
-    rules: [
-      '2’li siyah tuş grubunun hemen solu = DO (C).',
-      '3’lü siyah tuş grubunun hemen solu = FA (F).',
-    ],
-    drillTitle: '3 farklı oktavdaki DO (C4, C5, C6) ve FA (F3, F4, F5) çapalarını basın:',
-    midis: [60, 72, 84, 53, 65, 77],
-    kind: 'basics',
-    visualCards: [
-      { big: '▪▪', title: '2’li Siyahın Solu = DO', sub: 'C4, C5, C6 çapaları', midi: 60 },
-      { big: '▪▪▪', title: '3’lü Siyahın Solu = FA', sub: 'F3, F4, F5 çapaları', midi: 53 },
-    ],
-  },
-  {
-    id: 'read-0-3-seven-notes',
-    phase: 'Aşama 2 · Klavye Geometrisi & Temperaman',
-    stepNo: 7,
-    title: '7. Diyatonik Alfabe & Bilimsel Perde Notasyonu (SPN)',
-    subtitle: 'Guido d’Arezzo Solfeji (Do–Si) vs. Uluslararası Harf Sistemi (C–B)',
-    badge: 'Notasyon Sistemi',
-    bookRef: 'Schmidt-Jones — Ch. 1.1 (Pitch & Octaves)',
-    intro:
-      'Avrupa/Türk konservatuvar geleneği 11. yüzyılda Guido d’Arezzo’nun oluşturduğu "Do–Re–Mi–Fa–Sol–La–Si" hecelerini; İngiliz/Alman ve mühendislik/MIDI literatürü ise "C–D–E–F–G–A–B" harflerini + oktav numarasını (Bilimsel Perde Notasyonu, örn. C4, A4) kullanır.',
-    deepTheory: [
-      'Bilimsel Perde Notasyonunda (Scientific Pitch Notation — SPN) oktav numarası her C (Do) notasında 1 artar: B3 → C4 → D4 ... → B4 → C5. Bu yüzden "C4" tekil ve belirsizlikten uzak bir frekansı (261.63 Hz) ifade eder; sadece "Do" demek hangi oktav olduğunu belirtmez.',
-      'Her iki sistemi paralel bilmek hem konservatuvar solfej kitaplarını (Dandelot, Beyer) hem de mühendislik/DAW/MIDI araçlarını akıcı kullanmanızı sağlar.',
-    ],
-    rules: [
-      'Eşleşme: Do=C, Re=D, Mi=E, Fa=F, Sol=G, La=A, Si=B.',
-      'Oktav numarası her zaman DO (C) notasında değişir (B3 → C4).',
-    ],
-    drillTitle: 'C4’ten C5’e diyatonik 7 notayı ve oktav kapanışını sırayla çalın:',
-    midis: [60, 62, 64, 65, 67, 69, 71, 72],
-    kind: 'basics',
-    visualCards: [
-      { big: 'Do / C', title: 'C4 · 261.6 Hz', sub: 'MIDI 60', midi: 60 },
-      { big: 'Re / D', title: 'D4 · 293.7 Hz', sub: 'MIDI 62', midi: 62 },
-      { big: 'Mi / E', title: 'E4 · 329.6 Hz', sub: 'MIDI 64', midi: 64 },
-      { big: 'Fa / F', title: 'F4 · 349.2 Hz', sub: 'MIDI 65', midi: 65 },
-      { big: 'Sol / G', title: 'G4 · 392.0 Hz', sub: 'MIDI 67', midi: 67 },
-      { big: 'La / A', title: 'A4 · 440.0 Hz', sub: 'MIDI 69 (Ref)', midi: 69 },
-      { big: 'Si / B', title: 'B4 · 493.9 Hz', sub: 'MIDI 71', midi: 71 },
-    ],
-  },
-  {
-    id: 'read-0-4-fingers',
-    phase: 'Aşama 2 · Klavye Geometrisi & Temperaman',
-    stepNo: 8,
-    title: '8. Biyomekanik El Duruşu & Parmak Numaralandırma (1–5)',
-    subtitle: 'Beyer & Hanon tekniği: bilek dengesi ve parmak bağımsızlığı',
-    badge: 'El Biyomekaniği',
-    bookRef: 'Ferdinand Beyer — Op. 101 · Charles-Louis Hanon — Preface',
-    intro:
-      'Piyano notalarında tuşların üstünde görülen 1–5 rakamları parmak numaralarıdır. Doğru el biyomekaniği, ön kol kaslarını yormadan eşit tuş basıncı ve yüksek hız kazanmanın temelidir.',
-    deepTheory: [
-      'Her iki elde de Başparmak = 1, İşaret = 2, Orta = 3, Yüzük = 4, Serçe = 5 olarak numaralanır (yani eller birbirinin ayna simetrisidir).',
-      'Anatomik olarak 4. parmak (yüzük) ile 3. ve 5. parmaklar tendon bağlantısı (juncturae tendinum) paylaştığı için 4. parmak doğuştan daha az bağımsızdır. Hanon etütleri özellikle 4. ve 5. parmağın bağımsız hareketini geliştirmek için tasarlanmıştır.',
-      'Bilek ne çökmüş ne de aşırı kalkık olmalıdır; parmak uçları doğal kavisle tuşa dik temas etmelidir.',
-    ],
-    rules: [
-      'C Pozisyonu: Sağ el 1=Do, 2=Re, 3=Mi, 4=Fa, 5=Sol.',
-      'Her tuşa aynı netlik ve eşit zaman aralığıyla basın.',
-    ],
-    drillTitle: '5 parmak simetrik yürüyüşü (1–2–3–4–5–4–3–2–1):',
-    midis: [60, 62, 64, 65, 67, 65, 64, 62, 60],
-    fingerings: [1, 2, 3, 4, 5, 4, 3, 2, 1],
-    kind: 'basics',
-    visualCards: [
-      { big: '1', title: 'Başparmak', sub: 'Do (C4)', midi: 60 },
-      { big: '2', title: 'İşaret Parmağı', sub: 'Re (D4)', midi: 62 },
-      { big: '3', title: 'Orta Parmak', sub: 'Mi (E4)', midi: 64 },
-      { big: '4', title: 'Yüzük Parmağı', sub: 'Fa (F4)', midi: 65 },
-      { big: '5', title: 'Serçe Parmak', sub: 'Sol (G4)', midi: 67 },
+      { big: 'Sol', title: 'Sol (G4) · 5. Parmak', sub: 'Üst ses', midi: 67 },
+      { big: 'Mi', title: 'Mi (E4) · 3. Parmak', sub: 'Alt ses (1 beyaz tuş atla)', midi: 64 },
     ],
   },
 
@@ -442,9 +443,9 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
     id: 'read-1-staff-clef',
     phase: 'Aşama 3 · Porte, Solfej & Armoni Matematiği',
     stepNo: 9,
-    title: '9. Porte (Dizek) Koordinat Sistemi & Sol Anahtarı',
-    subtitle: '2B Zaman–Frekans Grafiği olarak Müzik Notasyonu',
-    badge: 'Porte Geometrisi',
+    title: '9. Porte (Dizek) & Sol Anahtarı: Notaların Haritası',
+    subtitle: '5 çizgi, 4 boşluk ve alttan 2. çizgideki Sol (G4) referansı',
+    badge: 'Porte & Sol Anahtarı',
     bookRef: 'Schmidt-Jones — Ch. 1.1 (The Staff & Clefs)',
     intro:
       'Porte (dizek), müziği kağıda döktüğümüz 5 çizgili haritadır: soldan sağa doğru okudukça zaman ilerler, notalar yukarı çıktıkça ses incelir ve aşağı indikçe kalınlaşır.',
@@ -453,10 +454,10 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
       'Sol Anahtarı (Treble Clef / G-Clef, 𝄞) tarihsel olarak stilize bir "G" harfidir ve kıvrım merkezi alttan 2. çizgiyi (y = 2) işaret ederek o çizgiyi G4 (Sol4 = 392 Hz) olarak sabitler. Bu tek referans noktası, dizekteki tüm diğer çizgi ve aralıkların frekansını benzersiz biçimde tanımlar.',
     ],
     rules: [
-      'X ekseni = Zaman (soldan sağa) · Y ekseni = Diyatonik Yükseklik (aşağıdan yukarıya).',
-      '2. çizgi = G4 (Sol4) referans noktasıdır.',
+      'Soldan sağa = Zaman ilerler · Aşağıdan yukarıya = Ses incelir.',
+      'Sol Anahtarının kıvrıldığı 2. çizgi her zaman Sol (G4) notasıdır.',
     ],
-    drillTitle: 'Referans çizgisi Sol (G4) ve komşuları Fa4–Sol4–La4 üzerinde koordinat pratiği:',
+    drillTitle: 'Referans çizgisi Sol (G4) ve komşuları Fa4–Sol4–La4 üzerinde porte pratiği:',
     midis: [67, 67, 65, 67, 69, 67],
     kind: 'guided',
   },
@@ -464,12 +465,12 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
     id: 'read-2-lines',
     phase: 'Aşama 3 · Porte, Solfej & Armoni Matematiği',
     stepNo: 10,
-    title: '10. Çizgi Koordinatları (Mi – Sol – Si – Re – Fa)',
-    subtitle: 'Tek sayılı diyatonik adımlar: 5 yatay çizgi',
+    title: '10. Portedeki 5 Çizgi Notası (Mi – Sol – Si – Re – Fa)',
+    subtitle: 'Alttan üste 5 çizginin notalarını görsel hafızaya alma',
     badge: '5 Çizgi',
     bookRef: 'Schmidt-Jones — Ch. 1.1 · Beyer Op. 101',
     intro:
-      'Portedeki 5 çizgi, diyatonik merdivende birer nota atlayarak (3’lü aralıklarla) yükselir: E4 (1. çizgi) → G4 (2. çizgi) → B4 (3. çizgi) → D5 (4. çizgi) → F5 (5. çizgi).',
+      'Portedeki 5 çizgi, alttan üste doğru birer nota atlayarak yükselir: 1. çizgi Mi, 2. çizgi Sol, 3. çizgi Si, 4. çizgi Re, 5. çizgi Fa. Bu 5 notayı ezberlediğinde notaların yarısını şimdiden okuyabilirsin!',
     deepTheory: [
       'Dikkat ederseniz bir çizgiden hemen üstündeki çizgiye çıkmak her zaman diyatonik olarak +2 basamak (3’lü aralık) demektir. Bu örüntü sayesinde tek tek saymak yerine 5 çizgiyi bir bütün blok olarak (Mi–Sol–Si–Re–Fa) görsel hafızaya kazıyabilirsiniz.',
       '3. çizgi (Si4) dizeğin geometrik orta eksenidir; tipografi kuralı gereği 3. çizginin altındaki notaların sapları yukarı, 3. çizgi ve üstündekilerin sapları aşağı çizilir.',
@@ -486,20 +487,20 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
     id: 'read-3-spaces',
     phase: 'Aşama 3 · Porte, Solfej & Armoni Matematiği',
     stepNo: 11,
-    title: '11. Aralık Koordinatları (Fa – La – Do – Mi / F–A–C–E)',
-    subtitle: '4 boşluk ve F Maj7 akoru ilişkisi',
-    badge: '4 Aralık',
+    title: '11. Portedeki 4 Boşluk Notası (Fa – La – Do – Mi / F–A–C–E)',
+    subtitle: 'Çizgilerin arasındaki 4 boşluk ve akılda kalıcı F-A-C-E kısayolu',
+    badge: '4 Boşluk',
     bookRef: 'Schmidt-Jones — Ch. 1.1',
     intro:
-      '5 çizginin arasındaki 4 boşluk alttan üste Fa4 – La4 – Do5 – Mi5 notalarını taşır. İngilizce harf karşılıkları olan F–A–C–E aynı zamanda bir "Fa Majör 7 (Fmaj7)" akorunun 4 sesidir!',
+      '5 çizginin arasındaki 4 boşluk alttan üste Fa – La – Do – Mi notalarını taşır. Harf karşılıkları olan F–A–C–E ("yüz") kelimesi bu 4 boşluğu ömür boyu unutmamanı sağlar!',
     deepTheory: [
-      'Çizgi notaları (E–G–B–D–F) ile aralık notaları (F–A–C–E) birbirinin içine geçerek kesintisiz diyatonik ekseni (E–F–G–A–B–C–D–E–F) oluşturur.',
+      'Çizgi notaları (E–G–B–D–F) ile aralık notaları (F–A–C–E) birbirinin içine geçerek kesintisiz diyatonik ekseni (E–F–G–A–B–C–D–E–F) oluşturur. F–A–C–E aynı zamanda bir "Fa Majör 7 (Fmaj7)" akorunun 4 sesidir.',
       'Hızlı deşifrede 1. aralık = Fa, 2. aralık = La (440 Hz), 3. aralık = İnce Do (C5), 4. aralık = Mi5 olarak anında tanınmalıdır.',
     ],
     rules: [
-      '1. Aralık: F4 · 2. Aralık: A4 (440 Hz) · 3. Aralık: C5 · 4. Aralık: E5.',
+      '1. Boşluk: Fa4 (F) · 2. Boşluk: La4 (A) · 3. Boşluk: Do5 (C) · 4. Boşluk: Mi5 (E).',
     ],
-    drillTitle: '4 aralık notasını (Fa–La–Do–Mi) çıkıp inin:',
+    drillTitle: '4 boşluk notasını (Fa–La–Do–Mi) çıkıp inin:',
     midis: [65, 69, 72, 76, 72, 69, 65],
     kind: 'guided',
   },
@@ -529,6 +530,14 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
     midis: [60, 62, 64, 65, 67, 69, 71, 72, 71, 69, 67, 65, 64, 62, 60],
     fingerings: [1, 2, 3, 1, 2, 3, 4, 5, 4, 3, 2, 1, 3, 2, 1],
     timeSignature: '4/4',
+    rhythmPattern: {
+      name: '4/4 Sabit Gam Nabzı (Eşit Dörtlükler — Başparmak Geçişinde Hızlanma!)',
+      timeSig: '4/4',
+      bpm: 76,
+      beatOffsets: [0, 1, 2, 3],
+      totalBeats: 4,
+      labels: ['Do (1)', 'Re (2)', 'Mi (3)', 'Fa (1-alt!)'],
+    },
     kind: 'guided',
   },
   {
@@ -633,15 +642,25 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
       durations: [1, 1, 0.5, 0.5, 1, 2, 2, 4],
       timeSignature: '4/4',
     },
-    rhythmPattern: {
-      name: '4/4 Kodály Kalıbı + 3. Vuruş Es (Ta – Ti-Ti – [Es] – Ta)',
-      timeSig: '4/4',
-      bpm: 72,
-      beatOffsets: [0, 1, 1.5, 3],
-      restOffsets: [2],
-      totalBeats: 4,
-      labels: ['1 (Ta)', '2 (Ti)', 've (Ti)', '3 (Es!)', '4 (Ta)'],
-    },
+    rhythmPatterns: [
+      {
+        name: 'Bölüm A · Temel Süreler (İkilik + Dörtlük: Ta-a – Ta – Ta)',
+        timeSig: '4/4',
+        bpm: 72,
+        beatOffsets: [0, 2, 3],
+        totalBeats: 4,
+        labels: ['1–2 (Ta-a · 2 vuruş)', '3 (Ta · 1 vuruş)', '4 (Ta · 1 vuruş)'],
+      },
+      {
+        name: 'Bölüm B · Sekizlik & 3. Vuruş Es (Ta – Ti-Ti – [Es] – Ta)',
+        timeSig: '4/4',
+        bpm: 72,
+        beatOffsets: [0, 1, 1.5, 3],
+        restOffsets: [2],
+        totalBeats: 4,
+        labels: ['1 (Ta)', '2 (Ti)', 've (Ti)', '3 (Es!)', '4 (Ta)'],
+      },
+    ],
     kind: 'durations',
   },
 
@@ -841,6 +860,13 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
       { symbol: 'Am', name: 'La Minör', midis: [57, 60, 64], hint: 'La3 + Do4 + Mi4 (PC: C + A + D)' },
       { symbol: 'G', name: 'Sol Majör', midis: [67, 71, 74], hint: 'Sol4 + Si4 + Re5 (PC: G + J + L)' },
     ],
+    grandStaffDemo: {
+      caption: 'İki El Köprü Pratiği (Kolay · Tamamen Beyaz Tuşlar): Sol el tek kök bas (Do4–Fa3–Sol3–Do4), sağ el basit üst sesler!',
+      trebleMidis: [64, 69, 71, 72],
+      bassMidis: [60, 53, 55, 60],
+      trebleFingerings: [1, 3, 4, 5],
+      bassFingerings: [1, 5, 4, 1],
+    },
     kind: 'guided',
     visualCards: [
       { big: 'C', title: 'Do Majör [0,4,7]', sub: 'Do – Mi – Sol (Parlak)', midi: 60 },
@@ -884,6 +910,13 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
       { symbol: 'V7 · G7', name: 'Dominant 7 (Güçlü Çekim)', midis: [55, 59, 62, 65], hint: 'Sol3 + Si3 + Re4 + Fa4 (PC: X + V + S + F)' },
       { symbol: 'I · C', name: 'Tam Kadans Çözülümü', midis: [60, 64, 67], hint: 'Do4 + Mi4 + Sol4 — Eve dönüş!' },
     ],
+    grandStaffDemo: {
+      caption: 'İki El I–IV–V–I Kadans Köprüsü: Sol el kök baslar (Do4–Fa3–Sol3–Do4), sağ el melodik çözülüm (Mi4–Fa4–Re4–Do4)',
+      trebleMidis: [64, 65, 62, 60],
+      bassMidis: [60, 53, 55, 60],
+      trebleFingerings: [3, 4, 2, 1],
+      bassFingerings: [1, 5, 4, 1],
+    },
     kind: 'guided',
     visualCards: [
       { big: 'I (C)', title: 'Tonik · Ev', sub: 'Do – Mi – Sol (Huzur)', midi: 60 },
@@ -1450,7 +1483,7 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
     badge: 'Hanon & Teknik',
     bookRef: 'Charles-Louis Hanon — The Virtuoso Pianist Part I (Etüt 1–20) · Beyer Op. 101',
     intro:
-      '5 parmağımız var ama bir gamda 8 nota var — peki piyanistler kesintisiz nasıl 2–3 oktav çıkıp iniyor? Cevap: "Başparmak Altından Geçiş" (Thumb-Under)! Bu son adımda hem bu altın tekniği hem de kütüphanemizdeki ünlü Hanon Etüt #1 ısınmasını öğreniyorsun.',
+      'Adım 12’de Do Majör gamında tanıştığımız "Başparmak Altından Geçiş" (Thumb-Under) tekniğini şimdi hızlandırıp otomatikleştiriyoruz! Bu adımda hem 1–2–3–[1] geçişini kalıcı hale getirecek hem de ünlü Hanon Etüt #1 ısınmasıyla 4. ve 5. parmaklarını güçlendireceksin.',
     deepTheory: [
       '1 Oktav Do Majör Gamı Altın Parmak Sırası (Sağ El):\n• Çıkış: Do(1) – Re(2) – Mi(3) → [Başparmak 3. parmağın ALTINDAN geçer!] → Fa(1) – Sol(2) – La(3) – Si(4) – Do5(5).\n• İniş: Do5(5) – Si(4) – La(3) – Sol(2) – Fa(1) → [3. parmak başparmağın ÜSTÜNDEN aşar!] → Mi(3) – Re(2) – Do(1).',
       'Hanon Etüt #1 (Parmak Bağımsızlığı Klasiği): 1. parmakla 2. parmak arasında 1 tuş atlayarak (Do → Mi → Fa → Sol → La → Sol → Fa → Mi → Re → Fa → Sol → La → Si...) ilerler. Özellikle doğal olarak zayıf olan 4. (yüzük) ve 5. (serçe) parmakları diğerleriyle eşit güce getirir.',

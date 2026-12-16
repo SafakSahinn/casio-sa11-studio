@@ -1,7 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { midiToFreq, SA11_KEYS, SA11_TONES } from '../data/sa11Data';
+import { SA11_KEYS, SA11_TONES } from '../data/sa11Data';
 import { audioEngine, encodeWavPCM16 } from '../audio/audioEngine';
+import { synthEngine } from '../audio/synthEngine';
 import { RecordedTake } from './RecordStudioPanel';
+import { showToast } from './ToastHost';
 import { Copy, Disc3, Download, FolderOpen, Play, Plus, Save, Square, Trash2, Upload } from 'lucide-react';
 
 export interface IncomingCapstoneComposition {
@@ -140,7 +142,7 @@ function loadSavedProjects(): SavedMakerProject[] {
   }
 }
 
-export const MusicMakerPanel: React.FC<MusicMakerPanelProps> = ({
+export const MusicMakerPanel: React.FC<MusicMakerPanelProps> = React.memo(({
   selectedToneCode,
   onSelectTone,
   userPlayedMidis,
@@ -241,7 +243,7 @@ export const MusicMakerPanel: React.FC<MusicMakerPanelProps> = ({
     }
   }, [userPlayedMidis, liveCaptureStep, activeSlot]);
 
-  // Live 16-step sequencer supporting both Single Pattern and Multi-Bar Song Chain (A→B→...)
+  // Live 16-step Web Audio lookahead sequencer (sample-accurate AudioContext.currentTime clock, zero drift)
   useEffect(() => {
     if (!isPlaying) {
       setCurrentStep(-1);
@@ -250,12 +252,17 @@ export const MusicMakerPanel: React.FC<MusicMakerPanelProps> = ({
       return;
     }
 
+    const ctx = audioEngine.ensureContext();
     let cancelled = false;
-    let timerId: number | null = null;
+    const lookaheadSec = 0.1;
+    const schedulePollMs = 25;
+    let nextNoteTime = ctx.currentTime + 0.03;
 
-    const tick = () => {
-      if (cancelled) return;
-      const stepMs = (60 / Math.max(40, bpmRef.current) / 4) * 1000;
+    const uiQueue: Array<{ time: number; step: number; chainIdx: number; midi: number | null }> = [];
+    let rafId: number | null = null;
+
+    const scheduleStep = (time: number) => {
+      const stepSec = 60 / Math.max(40, bpmRef.current) / 4;
       const s = stepRef.current;
       const isSong = playModeRef.current === 'song';
       const chain = songChainRef.current.length > 0 ? songChainRef.current : (['A'] as PatternSlot[]);
@@ -263,37 +270,66 @@ export const MusicMakerPanel: React.FC<MusicMakerPanelProps> = ({
       const slot: PatternSlot = isSong ? chain[cIdx] : activeSlotRef.current;
       const pat = patternsRef.current[slot];
 
-      setCurrentStep(s);
-      setPlayingChainIdx(cIdx);
-
       for (const row of DRUM_ROWS) {
         if (pat.drums[row.id][s]) {
-          audioEngine.playDrumHit(row.id);
+          audioEngine.playDrumHit(row.id, time);
         }
       }
 
       const midi = pat.melody[s];
       if (midi !== null) {
         const tone = SA11_TONES.find((t) => t.code === toneRef.current) ?? SA11_TONES[0];
-        audioEngine.playShortNote(midi, tone, Math.max(120, stepMs * 0.85));
-        onSequencerStepNoteRef.current(midi);
-      } else {
-        onSequencerStepNoteRef.current(null);
+        audioEngine.scheduleNoteAt(midi, tone, time, Math.max(0.12, stepSec * 0.85), 0.55);
       }
+
+      uiQueue.push({ time, step: s, chainIdx: cIdx, midi });
 
       const nextStep = (s + 1) % 16;
       stepRef.current = nextStep;
       if (nextStep === 0 && isSong) {
         chainIdxRef.current = (cIdx + 1) % chain.length;
       }
-      timerId = window.setTimeout(tick, stepMs);
+      nextNoteTime += stepSec;
     };
 
-    tick();
+    const scheduler = () => {
+      if (cancelled) return;
+      // Recover gracefully if tab was backgrounded and clock jumped ahead
+      if (nextNoteTime < ctx.currentTime - 0.15) {
+        nextNoteTime = ctx.currentTime + 0.02;
+      }
+      while (nextNoteTime < ctx.currentTime + lookaheadSec) {
+        scheduleStep(nextNoteTime);
+      }
+    };
+
+    let lastShownStep = -1;
+    let lastShownChain = -2;
+    const drawPlayhead = () => {
+      if (cancelled) return;
+      const now = ctx.currentTime;
+      let latest: { time: number; step: number; chainIdx: number; midi: number | null } | null = null;
+      while (uiQueue.length > 0 && uiQueue[0].time <= now + 0.01) {
+        latest = uiQueue.shift()!;
+      }
+      if (latest && (latest.step !== lastShownStep || latest.chainIdx !== lastShownChain)) {
+        lastShownStep = latest.step;
+        lastShownChain = latest.chainIdx;
+        setCurrentStep(latest.step);
+        setPlayingChainIdx(latest.chainIdx);
+        onSequencerStepNoteRef.current(latest.midi);
+      }
+      rafId = window.requestAnimationFrame(drawPlayhead);
+    };
+
+    scheduler();
+    const timerId = window.setInterval(scheduler, schedulePollMs);
+    rafId = window.requestAnimationFrame(drawPlayhead);
 
     return () => {
       cancelled = true;
-      if (timerId !== null) window.clearTimeout(timerId);
+      window.clearInterval(timerId);
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
       onSequencerStepNoteRef.current(null);
     };
   }, [isPlaying]);
@@ -492,10 +528,6 @@ export const MusicMakerPanel: React.FC<MusicMakerPanelProps> = ({
       masterGain.connect(masterComp);
       masterComp.connect(offline.destination);
 
-      const nBuf = offline.createBuffer(1, Math.floor(sr * 0.2), sr);
-      const nData = nBuf.getChannelData(0);
-      for (let i = 0; i < nData.length; i++) nData[i] = Math.random() * 2 - 1;
-
       const tone = SA11_TONES.find((t) => t.code === selectedToneCode) ?? SA11_TONES[0];
 
       for (let barIdx = 0; barIdx < barsToRender.length; barIdx++) {
@@ -503,106 +535,16 @@ export const MusicMakerPanel: React.FC<MusicMakerPanelProps> = ({
         for (let s = 0; s < 16; s++) {
           const t0 = (barIdx * 16 + s) * stepSec;
 
-          if (pat.drums.kick[s]) {
-            const o = offline.createOscillator();
-            const g = offline.createGain();
-            o.frequency.setValueAtTime(145, t0);
-            o.frequency.exponentialRampToValueAtTime(42, t0 + 0.12);
-            g.gain.setValueAtTime(0.45, t0);
-            g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.18);
-            o.connect(g);
-            g.connect(masterGain);
-            o.start(t0);
-            o.stop(t0 + 0.2);
-          }
-          if (pat.drums.snare[s]) {
-            const src = offline.createBufferSource();
-            src.buffer = nBuf;
-            const bp = offline.createBiquadFilter();
-            bp.type = 'bandpass';
-            bp.frequency.value = 1800;
-            const g = offline.createGain();
-            g.gain.setValueAtTime(0.28, t0);
-            g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.12);
-            src.connect(bp);
-            bp.connect(g);
-            g.connect(masterGain);
-            src.start(t0);
-            src.stop(t0 + 0.13);
-          }
-          if (pat.drums.clap[s]) {
-            const src = offline.createBufferSource();
-            src.buffer = nBuf;
-            const bp = offline.createBiquadFilter();
-            bp.type = 'bandpass';
-            bp.frequency.value = 1200;
-            const g = offline.createGain();
-            g.gain.setValueAtTime(0.26, t0);
-            g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.12);
-            src.connect(bp);
-            bp.connect(g);
-            g.connect(masterGain);
-            src.start(t0);
-            src.stop(t0 + 0.13);
-          }
-          if (pat.drums.hihat[s]) {
-            const src = offline.createBufferSource();
-            src.buffer = nBuf;
-            const hp = offline.createBiquadFilter();
-            hp.type = 'highpass';
-            hp.frequency.value = 7500;
-            const g = offline.createGain();
-            g.gain.setValueAtTime(0.16, t0);
-            g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.045);
-            src.connect(hp);
-            hp.connect(g);
-            g.connect(masterGain);
-            src.start(t0);
-            src.stop(t0 + 0.05);
+          for (const row of DRUM_ROWS) {
+            if (pat.drums[row.id][s]) {
+              audioEngine.scheduleDrumHit(offline, row.id, t0, masterGain);
+            }
           }
 
           const midi = pat.melody[s];
           if (midi !== null) {
-            const freq = midiToFreq(midi);
-            const codeNum = parseInt(tone.code, 10);
-            const isOrgan = codeNum >= 4 && codeNum <= 9;
-            const isStrings = (codeNum >= 29 && codeNum <= 34) || codeNum === 57 || codeNum === 99;
-            const isBass = (codeNum >= 39 && codeNum <= 42) || codeNum === 59;
-            const isBell = codeNum >= 80 && codeNum <= 84;
-            const isWoodwind = codeNum >= 15 && codeNum <= 28;
-            const dur = Math.max(0.14, stepSec * (isStrings || isOrgan ? 1.05 : 0.9));
-            const o1 = offline.createOscillator();
-            const o2 = offline.createOscillator();
-            const lp = offline.createBiquadFilter();
-            const g = offline.createGain();
-            const g2 = offline.createGain();
-
-            o1.type = isWoodwind || isBell ? 'sine' : isStrings || isBass ? 'sawtooth' : isOrgan ? 'square' : tone.synthWave;
-            o2.type = isBell ? 'triangle' : isStrings ? 'sawtooth' : 'sine';
-            o1.frequency.setValueAtTime(freq, t0);
-            o2.frequency.setValueAtTime(isBell ? freq * 2.756 : isStrings ? freq * 1.005 : freq * 2, t0);
-
-            lp.type = 'lowpass';
-            const startCutoff = isBass ? Math.min(1400, freq * 5) : isWoodwind ? Math.min(2800, freq * 4) : Math.min(6200, freq * 8);
-            const endCutoff = isBass ? Math.max(260, freq * 1.6) : Math.max(600, freq * 2.2);
-            lp.frequency.setValueAtTime(startCutoff, t0);
-            lp.frequency.exponentialRampToValueAtTime(endCutoff, t0 + dur);
-            g2.gain.value = isBell ? 0.35 : isStrings ? 0.45 : isOrgan ? 0.4 : 0.24;
-
-            const atk = isStrings ? 0.045 : isWoodwind ? 0.025 : 0.008;
-            g.gain.setValueAtTime(0.0001, t0);
-            g.gain.linearRampToValueAtTime(0.32, t0 + atk);
-            g.gain.exponentialRampToValueAtTime(0.001, t0 + dur + (isBell ? 0.24 : 0.09));
-
-            o1.connect(lp);
-            o2.connect(g2);
-            g2.connect(lp);
-            lp.connect(g);
-            g.connect(masterGain);
-            o1.start(t0);
-            o2.start(t0);
-            o1.stop(t0 + dur + (isBell ? 0.26 : 0.11));
-            o2.stop(t0 + dur + (isBell ? 0.26 : 0.11));
+            const dur = Math.max(0.14, stepSec * 0.9);
+            synthEngine.scheduleNote(offline, midi, t0, dur, tone, 0.58, masterGain);
           }
         }
       }
@@ -619,7 +561,10 @@ export const MusicMakerPanel: React.FC<MusicMakerPanelProps> = ({
       window.setTimeout(() => URL.revokeObjectURL(url), 4000);
     } catch (e) {
       if (isMountedRef.current) {
-        alert(e instanceof Error ? `WAV dışa aktarma hatası: ${e.message}` : 'WAV dışa aktarma başarısız oldu.');
+        showToast(
+          e instanceof Error ? `WAV dışa aktarma hatası: ${e.message}` : 'WAV dışa aktarma başarısız oldu.',
+          'error'
+        );
       }
     } finally {
       if (isMountedRef.current) {
@@ -965,4 +910,4 @@ export const MusicMakerPanel: React.FC<MusicMakerPanelProps> = ({
       </div>
     </div>
   );
-};
+});

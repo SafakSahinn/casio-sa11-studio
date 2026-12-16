@@ -39,7 +39,6 @@ export interface VolumeBeepReading {
 export interface LiveFilterConfig {
   enabled: boolean;
   notch50Hz: boolean;
-  sos: number[][] | null; // From Python scipy.signal.butter/cheby/bessel/ellip
   monitorOutput: boolean; // Listen to filtered Line-In through PC speakers
   monitorGain: number;    // 0.0 .. 2.5 gain to balance real keyboard with site volume
   gateThresholdDb: number;
@@ -638,6 +637,49 @@ export function encodeWavPCM16(chunks: Float32Array[], sampleRate: number): Blob
   return new Blob([buffer], { type: 'audio/wav' });
 }
 
+const PCM_RECORDER_WORKLET_CODE = `
+class SA11PcmRecorderProcessor extends AudioWorkletProcessor {
+  constructor() {
+    super();
+    this.recording = false;
+    this.buf = new Float32Array(2048);
+    this.offset = 0;
+    this.port.onmessage = (ev) => {
+      const msg = ev.data;
+      if (!msg || typeof msg !== 'object') return;
+      if (msg.type === 'start') {
+        this.recording = true;
+        this.offset = 0;
+      } else if (msg.type === 'stop') {
+        if (this.recording && this.offset > 0) {
+          const tail = this.buf.slice(0, this.offset);
+          this.port.postMessage(tail, [tail.buffer]);
+        }
+        this.recording = false;
+        this.offset = 0;
+      }
+    };
+  }
+  process(inputs) {
+    if (!this.recording) return true;
+    const input = inputs[0];
+    if (!input || !input[0]) return true;
+    const ch = input[0];
+    for (let i = 0; i < ch.length; i++) {
+      this.buf[this.offset++] = ch[i];
+      if (this.offset >= this.buf.length) {
+        const out = this.buf;
+        this.buf = new Float32Array(2048);
+        this.offset = 0;
+        this.port.postMessage(out, [out.buffer]);
+      }
+    }
+    return true;
+  }
+}
+registerProcessor('sa11-pcm-recorder', SA11PcmRecorderProcessor);
+`;
+
 export class SA11AudioEngine {
   private ctx: AudioContext | null = null;
   private stream: MediaStream | null = null;
@@ -647,7 +689,9 @@ export class SA11AudioEngine {
   private filterNodes: AudioNode[] = [];
   private agcGainNode: GainNode | null = null;
   private monitorGain: GainNode | null = null;
-  private recorderNode: ScriptProcessorNode | null = null;
+  private recorderWorkletNode: AudioWorkletNode | null = null;
+  private recorderFallbackNode: ScriptProcessorNode | null = null;
+  private workletLoadedContexts = new WeakSet<AudioContext>();
 
   private isRecording = false;
   private recordedChunks: Float32Array[] = [];
@@ -659,7 +703,6 @@ export class SA11AudioEngine {
   private filterConfig: LiveFilterConfig = {
     enabled: true,
     notch50Hz: true,
-    sos: null,
     monitorOutput: false,
     monitorGain: 1.25,
     gateThresholdDb: -38,
@@ -748,19 +791,62 @@ export class SA11AudioEngine {
     this.monitorGain = ctx.createGain();
     this.monitorGain.gain.value = this.filterConfig.monitorOutput ? this.filterConfig.monitorGain : 0.0;
 
-    // PCM Recorder tap (captures clean audio post-filter or raw, capped at MAX_RECORD_SECONDS)
+    // PCM Recorder tap: prefer off-main-thread AudioWorkletNode, with ScriptProcessorNode fallback
     const maxChunks = Math.ceil((ctx.sampleRate * SA11AudioEngine.MAX_RECORD_SECONDS) / 2048);
-    this.recorderNode = ctx.createScriptProcessor(2048, 1, 1);
-    this.recorderNode.onaudioprocess = (ev) => {
-      if (this.isRecording) {
-        if (this.recordedChunks.length >= maxChunks) {
-          this.isRecording = false;
+    let workletReady = false;
+    if (typeof AudioWorkletNode !== 'undefined' && ctx.audioWorklet) {
+      try {
+        if (!this.workletLoadedContexts.has(ctx)) {
+          const blob = new Blob([PCM_RECORDER_WORKLET_CODE], { type: 'application/javascript' });
+          const blobUrl = URL.createObjectURL(blob);
+          try {
+            await ctx.audioWorklet.addModule(blobUrl);
+            this.workletLoadedContexts.add(ctx);
+          } finally {
+            URL.revokeObjectURL(blobUrl);
+          }
+        }
+        // Re-check race condition after awaiting addModule
+        if (seq !== this.connectSeq) {
+          acquiredStream.getTracks().forEach((t) => t.stop());
           return;
         }
-        const input = ev.inputBuffer.getChannelData(0);
-        this.recordedChunks.push(new Float32Array(input));
+        const workletNode = new AudioWorkletNode(ctx, 'sa11-pcm-recorder', {
+          numberOfInputs: 1,
+          numberOfOutputs: 1,
+          channelCount: 1,
+        });
+        workletNode.port.onmessage = (ev: MessageEvent<Float32Array>) => {
+          if (!this.isRecording) return;
+          if (this.recordedChunks.length >= maxChunks) {
+            this.isRecording = false;
+            workletNode.port.postMessage({ type: 'stop' });
+            return;
+          }
+          if (ev.data instanceof Float32Array) {
+            this.recordedChunks.push(ev.data);
+          }
+        };
+        this.recorderWorkletNode = workletNode;
+        workletReady = true;
+      } catch {
+        workletReady = false;
       }
-    };
+    }
+
+    if (!workletReady) {
+      this.recorderFallbackNode = ctx.createScriptProcessor(2048, 1, 1);
+      this.recorderFallbackNode.onaudioprocess = (ev) => {
+        if (this.isRecording) {
+          if (this.recordedChunks.length >= maxChunks) {
+            this.isRecording = false;
+            return;
+          }
+          const input = ev.inputBuffer.getChannelData(0);
+          this.recordedChunks.push(new Float32Array(input));
+        }
+      };
+    }
 
     this.rebuildFilterGraph();
   }
@@ -769,8 +855,14 @@ export class SA11AudioEngine {
     this.connectSeq++;
     this.isRecording = false;
     this.recordedChunks = [];
-    if (this.recorderNode) {
-      this.recorderNode.onaudioprocess = null;
+    if (this.recorderWorkletNode) {
+      try {
+        this.recorderWorkletNode.port.postMessage({ type: 'stop' });
+        this.recorderWorkletNode.port.onmessage = null;
+      } catch {}
+    }
+    if (this.recorderFallbackNode) {
+      this.recorderFallbackNode.onaudioprocess = null;
     }
     this.teardownGraph();
     if (this.stream) {
@@ -782,7 +874,8 @@ export class SA11AudioEngine {
     this.filteredAnalyser = null;
     this.agcGainNode = null;
     this.monitorGain = null;
-    this.recorderNode = null;
+    this.recorderWorkletNode = null;
+    this.recorderFallbackNode = null;
     this.currentAgcGain = 1.0;
     this.noiseFloorDb = -62;
   }
@@ -793,7 +886,8 @@ export class SA11AudioEngine {
     try { this.filteredAnalyser?.disconnect(); } catch {}
     try { this.agcGainNode?.disconnect(); } catch {}
     try { this.monitorGain?.disconnect(); } catch {}
-    try { this.recorderNode?.disconnect(); } catch {}
+    try { this.recorderWorkletNode?.disconnect(); } catch {}
+    try { this.recorderFallbackNode?.disconnect(); } catch {}
     for (const n of this.filterNodes) {
       try { n.disconnect(); } catch {}
     }
@@ -826,7 +920,8 @@ export class SA11AudioEngine {
   }
 
   private rebuildFilterGraph(): void {
-    if (!this.ctx || !this.sourceNode || !this.rawAnalyser || !this.filteredAnalyser || !this.monitorGain || !this.recorderNode) {
+    const activeRecorder: AudioNode | null = this.recorderWorkletNode ?? this.recorderFallbackNode;
+    if (!this.ctx || !this.sourceNode || !this.rawAnalyser || !this.filteredAnalyser || !this.monitorGain || !activeRecorder) {
       return;
     }
     this.teardownGraph();
@@ -885,11 +980,11 @@ export class SA11AudioEngine {
       this.filterNodes.push(antiAliasLp);
     }
 
-    // Connect recorder (silent sink to destination so ScriptProcessor runs)
-    audioTail.connect(this.recorderNode);
+    // Connect recorder (silent sink to destination so AudioWorklet / fallback stays pulled)
+    audioTail.connect(activeRecorder);
     const silentGain = this.ctx.createGain();
     silentGain.gain.value = 0;
-    this.recorderNode.connect(silentGain);
+    activeRecorder.connect(silentGain);
     silentGain.connect(this.ctx.destination);
     this.filterNodes.push(silentGain);
 
@@ -1117,10 +1212,12 @@ export class SA11AudioEngine {
   public startRecording(): void {
     this.recordedChunks = [];
     this.isRecording = true;
+    this.recorderWorkletNode?.port.postMessage({ type: 'start' });
   }
 
   public stopRecording(): { blob: Blob; durationSec: number } {
     this.isRecording = false;
+    this.recorderWorkletNode?.port.postMessage({ type: 'stop' });
     const sr = this.getSampleRate();
     const total = this.recordedChunks.reduce((acc, c) => acc + c.length, 0);
     const blob = encodeWavPCM16(this.recordedChunks, sr);
@@ -1167,6 +1264,17 @@ export class SA11AudioEngine {
     this.noteOffTimers.set(midi, id);
   }
 
+  public scheduleNoteAt(
+    midi: number,
+    tone: SA11Tone | undefined,
+    startTime: number,
+    durationSec: number,
+    velocity = 0.55
+  ): void {
+    const ctx = this.ensureContext();
+    synthEngine.scheduleNote(ctx, midi, startTime, durationSec, tone, velocity);
+  }
+
   public playChord(midis: number[], tone?: SA11Tone, durationMs = 700): void {
     const vel = Math.max(0.28, 0.62 / Math.sqrt(Math.max(1, midis.length)));
     for (const m of midis) {
@@ -1198,9 +1306,14 @@ export class SA11AudioEngine {
     osc.stop(now + 0.05);
   }
 
-  public playDrumHit(kind: 'kick' | 'snare' | 'hihat' | 'clap'): void {
-    const ctx = this.ensureContext();
-    const now = ctx.currentTime;
+  public scheduleDrumHit(
+    ctx: BaseAudioContext,
+    kind: 'kick' | 'snare' | 'hihat' | 'clap',
+    startTime: number,
+    destination?: AudioNode
+  ): void {
+    const out = destination ?? ctx.destination;
+    const now = Math.max(0, startTime);
 
     if (kind === 'kick') {
       const osc = ctx.createOscillator();
@@ -1210,7 +1323,7 @@ export class SA11AudioEngine {
       g.gain.setValueAtTime(0.45, now);
       g.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
       osc.connect(g);
-      g.connect(ctx.destination);
+      g.connect(out);
       osc.onended = () => {
         try { osc.disconnect(); } catch {}
         try { g.disconnect(); } catch {}
@@ -1232,13 +1345,14 @@ export class SA11AudioEngine {
       g.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
       src.connect(hp);
       hp.connect(g);
-      g.connect(ctx.destination);
+      g.connect(out);
       src.onended = () => {
         try { src.disconnect(); } catch {}
         try { hp.disconnect(); } catch {}
         try { g.disconnect(); } catch {}
       };
       src.start(now);
+      src.stop(now + 0.13);
     } else {
       // hihat
       const bufSize = Math.floor(ctx.sampleRate * 0.045);
@@ -1255,14 +1369,20 @@ export class SA11AudioEngine {
       g.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
       src.connect(hp);
       hp.connect(g);
-      g.connect(ctx.destination);
+      g.connect(out);
       src.onended = () => {
         try { src.disconnect(); } catch {}
         try { hp.disconnect(); } catch {}
         try { g.disconnect(); } catch {}
       };
       src.start(now);
+      src.stop(now + 0.05);
     }
+  }
+
+  public playDrumHit(kind: 'kick' | 'snare' | 'hihat' | 'clap', startTime?: number): void {
+    const ctx = this.ensureContext();
+    this.scheduleDrumHit(ctx, kind, startTime ?? ctx.currentTime);
   }
 }
 

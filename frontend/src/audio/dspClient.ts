@@ -80,9 +80,24 @@ export interface WavProcessResult {
   cleaned_wav_base64: string;
 }
 
+const configuredApiBase: string = (() => {
+  try {
+    const raw = (globalThis as unknown as { __SA11_API_BASE_URL__?: string }).__SA11_API_BASE_URL__;
+    return typeof raw === 'string' ? raw.trim().replace(/\/+$/, '') : '';
+  } catch {
+    return '';
+  }
+})();
+
 const isLocalHost =
   typeof window !== 'undefined' &&
   (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+
+const canQueryBackend = Boolean(configuredApiBase) || isLocalHost;
+
+function apiUrl(path: string): string {
+  return configuredApiBase ? `${configuredApiBase}${path}` : path;
+}
 
 async function fetchWithTimeout(
   url: string,
@@ -111,9 +126,9 @@ async function fetchWithTimeout(
 }
 
 export async function checkBackendHealth(): Promise<boolean> {
-  if (!isLocalHost) return false;
+  if (!canQueryBackend) return false;
   try {
-    const res = await fetchWithTimeout('/api/health', {}, 2500);
+    const res = await fetchWithTimeout(apiUrl('/api/health'), {}, 2500);
     return res.ok;
   } catch {
     return false;
@@ -121,9 +136,9 @@ export async function checkBackendHealth(): Promise<boolean> {
 }
 
 export async function fetchFilterPresets(): Promise<FilterPreset[]> {
-  if (isLocalHost) {
+  if (canQueryBackend) {
     try {
-      const res = await fetchWithTimeout('/api/dsp/presets', {}, 2500);
+      const res = await fetchWithTimeout(apiUrl('/api/dsp/presets'), {}, 2500);
       if (res.ok) {
         const json = await res.json();
         return json.presets as FilterPreset[];
@@ -139,10 +154,10 @@ export async function requestFilterDesign(
   params: FilterDesignParams,
   signal?: AbortSignal
 ): Promise<FilterDesignResult> {
-  if (isLocalHost) {
+  if (canQueryBackend) {
     try {
       const res = await fetchWithTimeout(
-        '/api/dsp/design-filter',
+        apiUrl('/api/dsp/design-filter'),
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -179,7 +194,7 @@ export async function requestWavProcessing(
   },
   signal?: AbortSignal
 ): Promise<WavProcessResult> {
-  if (isLocalHost) {
+  if (canQueryBackend) {
     try {
       const form = new FormData();
       form.append('file', wavBlob, 'sa11_recording.wav');
@@ -198,7 +213,7 @@ export async function requestWavProcessing(
       form.append('normalize_peak', String(opts.normalize_peak));
 
       const res = await fetchWithTimeout(
-        '/api/dsp/process-wav',
+        apiUrl('/api/dsp/process-wav'),
         {
           method: 'POST',
           body: form,

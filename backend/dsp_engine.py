@@ -451,12 +451,14 @@ def process_wav_audio(
         if len(y) > 3 * (2 * len(sos_dc) + 1):
             y = signal.sosfiltfilt(sos_dc, y)
 
-    # 2. 50 Hz Mains Hum + 100 Hz & 150 Hz Harmonics Notch Cascade
+    # 2. 50 Hz Mains Hum + 100 Hz & 150 Hz Harmonics Notch Cascade (Zero-Phase SOS)
     if remove_50hz_hum and len(y) > 64:
         for hum_freq, q_val in ((50.0, 30.0), (100.0, 35.0), (150.0, 35.0)):
             if hum_freq < fs * 0.45:
                 b_n, a_n = signal.iirnotch(hum_freq, q_val, fs)
-                y = signal.filtfilt(b_n, a_n, y)
+                sos_n = signal.tf2sos(b_n, a_n)
+                if len(y) > 3 * (2 * len(sos_n) + 1):
+                    y = signal.sosfiltfilt(sos_n, y)
 
     # 3. User-Designed Active Filter (Zero-Phase SOS)
     sos_main = _design_digital_sos(approx, ftype, order, fc, fc_high, rp, rs, float(fs))

@@ -12,6 +12,7 @@ import {
 } from '../data/sa11Data';
 import { audioEngine } from '../audio/audioEngine';
 import { formatStaffNoteLabel, MusicStaffSVG } from './MusicStaffSVG';
+import { formatWrongKeyHint } from './note-reading/noteReadingConfig';
 import { DailyCoachPanel, DailyStats } from './DailyCoachPanel';
 import { Award, BookOpen, CheckCircle2, Eye, EyeOff, Flame, Gauge, Music, Play, RotateCcw, Search, Sparkles, Square, Trophy } from 'lucide-react';
 
@@ -60,7 +61,7 @@ const CATEGORIES: Array<'Tümü' | ToneCategory> = [
   'Split & Kombine',
 ];
 
-export const EducationPanel: React.FC<EducationPanelProps> = ({
+export const EducationPanel: React.FC<EducationPanelProps> = React.memo(({
   selectedToneCode,
   onSelectTone,
   activePracticeKey,
@@ -83,12 +84,51 @@ export const EducationPanel: React.FC<EducationPanelProps> = ({
   const [selectedSong, setSelectedSong] = useState<FamousSong>(FAMOUS_SONGS[0]);
   const [songGenre, setSongGenre] = useState<'Tümü' | SongGenre>('Tümü');
   const [songDiff, setSongDiff] = useState<'Tümü' | 'Kolay' | 'Orta' | 'İleri'>('Tümü');
+  const [whiteKeysOnly, setWhiteKeysOnly] = useState<boolean>(false);
   const [songSearch, setSongSearch] = useState('');
   const [previewSpeed, setPreviewSpeed] = useState<number>(1.0);
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState<'Tümü' | ToneCategory>('Tümü');
   const [isPreviewing, setIsPreviewing] = useState(false);
   const previewTimersRef = useRef<number[]>([]);
+  const [wrongKeyHint, setWrongKeyHint] = useState<string | null>(null);
+  const prevPlayedRef = useRef<Set<number>>(new Set());
+  const wrongHintTimerRef = useRef<number | null>(null);
+
+  // Auto-select song tab when external bridge (e.g., "İlk Gerçek Şarkını Çal") activates a FamousSong
+  useEffect(() => {
+    if (!activePracticeKey) return;
+    const matchedSong = FAMOUS_SONGS.find((s) => s.id === activePracticeKey);
+    if (matchedSong) {
+      setSelectedSong(matchedSong);
+      setSubTab('songs');
+    }
+  }, [activePracticeKey]);
+
+  // Directional wrong-key feedback during active lesson or song practice
+  useEffect(() => {
+    const prev = prevPlayedRef.current;
+    const newlyPressed = userPlayedMidis.filter((m) => !prev.has(m));
+    prevPlayedRef.current = new Set(userPlayedMidis);
+
+    if (!activeSequence || lessonStepIndex >= activeSequence.length || newlyPressed.length === 0) {
+      return;
+    }
+    const target = activeSequence[lessonStepIndex];
+    if (newlyPressed.includes(target)) {
+      setWrongKeyHint(null);
+    } else {
+      setWrongKeyHint(formatWrongKeyHint(newlyPressed[0], target));
+      if (wrongHintTimerRef.current !== null) window.clearTimeout(wrongHintTimerRef.current);
+      wrongHintTimerRef.current = window.setTimeout(() => setWrongKeyHint(null), 2600);
+    }
+  }, [userPlayedMidis, activeSequence, lessonStepIndex]);
+
+  useEffect(() => {
+    return () => {
+      if (wrongHintTimerRef.current !== null) window.clearTimeout(wrongHintTimerRef.current);
+    };
+  }, []);
 
   const selectedTone = useMemo(
     () => SA11_TONES.find((t) => t.code === selectedToneCode) ?? SA11_TONES[0],
@@ -107,9 +147,11 @@ export const EducationPanel: React.FC<EducationPanelProps> = ({
 
   const filteredSongs = useMemo(() => {
     const q = normalizeSearch(songSearch.trim());
+    const blackMidiSet = new Set(SA11_KEYS.filter((k) => k.isBlack).map((k) => k.midi));
     return FAMOUS_SONGS.filter((s) => {
       if (songGenre !== 'Tümü' && s.genre !== songGenre) return false;
       if (songDiff !== 'Tümü' && s.difficulty !== songDiff) return false;
+      if (whiteKeysOnly && s.midiSequence.some((m) => blackMidiSet.has(m))) return false;
       if (!q) return true;
       return (
         normalizeSearch(s.title).includes(q) ||
@@ -117,7 +159,7 @@ export const EducationPanel: React.FC<EducationPanelProps> = ({
         normalizeSearch(s.genre).includes(q)
       );
     });
-  }, [songGenre, songDiff, songSearch]);
+  }, [songGenre, songDiff, whiteKeysOnly, songSearch]);
 
   const filteredTones = useMemo(() => {
     const q = normalizeSearch(search.trim());
@@ -148,28 +190,43 @@ export const EducationPanel: React.FC<EducationPanelProps> = ({
     };
   }, []);
 
-  const playSequencePreview = (seq: number[], tone: SA11Tone, bpm = 110, speed = 1.0) => {
+  const playSequencePreview = (
+    seq: number[],
+    tone: SA11Tone,
+    bpm = 110,
+    speed = 1.0,
+    durations?: number[]
+  ) => {
     stopPreview();
     setIsPreviewing(true);
     const effectiveBpm = Math.max(40, bpm * speed);
-    const stepMs = Math.round((60 / effectiveBpm) * 1000 * 0.72);
-    const noteMs = Math.max(160, Math.round(stepMs * 0.82));
+    const beatMs = (60 / effectiveBpm) * 1000;
+    const defaultStepMs = Math.round(beatMs * 0.72);
 
+    let cursorMs = 0;
     seq.forEach((midi, idx) => {
+      const stepMs =
+        durations && durations[idx] !== undefined
+          ? Math.max(120, Math.round(durations[idx] * beatMs))
+          : defaultStepMs;
+      const noteMs = Math.max(140, Math.round(stepMs * 0.85));
+      const startAt = cursorMs;
+      cursorMs += stepMs;
+
       const startId = window.setTimeout(() => {
         audioEngine.playShortNote(midi, tone, noteMs);
         onPreviewNote(midi);
-      }, idx * stepMs);
+      }, startAt);
       const clearId = window.setTimeout(() => {
         onPreviewNote(null);
-      }, idx * stepMs + noteMs);
+      }, startAt + noteMs);
       previewTimersRef.current.push(startId, clearId);
     });
 
     const endId = window.setTimeout(() => {
       setIsPreviewing(false);
       onPreviewNote(null);
-    }, seq.length * stepMs + 80);
+    }, cursorMs + 80);
     previewTimersRef.current.push(endId);
   };
 
@@ -255,6 +312,22 @@ export const EducationPanel: React.FC<EducationPanelProps> = ({
           )}
         </div>
       </div>
+
+      {wrongKeyHint && activePracticeKey && (
+        <div
+          style={{
+            padding: '9px 14px',
+            borderRadius: 10,
+            background: 'rgba(217, 119, 6, 0.12)',
+            border: '1px solid rgba(217, 119, 6, 0.35)',
+            color: 'var(--warn)',
+            fontSize: 13,
+            fontWeight: 700,
+          }}
+        >
+          ⚠ {wrongKeyHint}
+        </div>
+      )}
 
       {/* TAB 1: Basic Music Theory Curriculum (12-Stage Conservatory Method) */}
       {subTab === 'theory' && (
@@ -542,6 +615,15 @@ export const EducationPanel: React.FC<EducationPanelProps> = ({
               />
             </div>
 
+            <button
+              className={`btn btn-sm ${whiteKeysOnly ? 'btn-primary' : ''}`}
+              style={{ justifyContent: 'center', fontSize: 12 }}
+              onClick={() => setWhiteKeysOnly((v) => !v)}
+              title="Siyah tuş içermeyen, sıfırdan başlayanlar için en kolay eserleri filtrele"
+            >
+              🎹 {whiteKeysOnly ? 'Sadece Beyaz Tuşlar: Açık ✓' : 'Başlangıç Filtresi (Sadece Beyaz Tuşlar)'}
+            </button>
+
             <div style={{ display: 'flex', gap: 6 }}>
               <select
                 className="select"
@@ -675,7 +757,7 @@ export const EducationPanel: React.FC<EducationPanelProps> = ({
                       className="btn btn-sm"
                       onClick={() => {
                         const t = SA11_TONES.find((x) => x.code === selectedSong.recommendedToneCode) ?? SA11_TONES[0];
-                        playSequencePreview(selectedSong.midiSequence, t, selectedSong.bpm, previewSpeed);
+                        playSequencePreview(selectedSong.midiSequence, t, selectedSong.bpm, previewSpeed, selectedSong.durations);
                       }}
                     >
                       <Play size={13} /> Eseri Dinle (3D İzle)
@@ -736,6 +818,9 @@ export const EducationPanel: React.FC<EducationPanelProps> = ({
                 </div>
                 <MusicStaffSVG
                   midiSequence={selectedSong.midiSequence}
+                  durations={selectedSong.durations}
+                  fingerings={selectedSong.fingerings}
+                  showFingerings={true}
                   accidentalStyle={selectedSong.accidentalStyle}
                   keySignature={selectedSong.keySignature}
                   timeSignature={selectedSong.timeSignature}
@@ -950,4 +1035,4 @@ export const EducationPanel: React.FC<EducationPanelProps> = ({
       )}
     </div>
   );
-};
+});

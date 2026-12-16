@@ -5,17 +5,17 @@
 import { midiToFreq, SA11Tone } from '../data/sa11Data';
 
 interface ActiveVoice {
-  stop: (immediate?: boolean) => void;
+  stop: (immediate?: boolean, atTime?: number) => void;
 }
 
 export class SA11SynthEngine {
-  private masterCtx: AudioContext | null = null;
+  private masterCtx: BaseAudioContext | null = null;
   private masterGain: GainNode | null = null;
   private compressor: DynamicsCompressorNode | null = null;
   private voices = new Map<number, ActiveVoice>();
   private noiseBuffer: AudioBuffer | null = null;
 
-  private ensureMaster(ctx: AudioContext): AudioNode {
+  private ensureMaster(ctx: BaseAudioContext): AudioNode {
     if (!this.compressor || !this.masterGain || this.masterCtx !== ctx) {
       this.masterCtx = ctx;
       this.compressor = ctx.createDynamicsCompressor();
@@ -35,15 +35,18 @@ export class SA11SynthEngine {
   }
 
   private createVoiceHandle(
-    ctx: AudioContext,
+    ctx: BaseAudioContext,
     midi: number,
     env: GainNode,
     oscs: OscillatorNode[],
     nodesToDisconnect: AudioNode[],
     releaseSec: number,
     immediateReleaseSec = 0.02,
-    autoStopAfterSec?: number
+    autoStopAfterSec?: number,
+    startTime?: number,
+    trackVoice = true
   ): ActiveVoice {
+    const tStart = startTime ?? ctx.currentTime;
     let stopped = false;
     let cleanedUp = false;
 
@@ -55,20 +58,20 @@ export class SA11SynthEngine {
           n.disconnect();
         } catch {}
       }
-      if (this.voices.get(midi) === handle) {
+      if (trackVoice && this.voices.get(midi) === handle) {
         this.voices.delete(midi);
       }
     };
 
     const handle: ActiveVoice = {
-      stop: (immediate) => {
+      stop: (immediate, atTime) => {
         if (stopped) return;
         stopped = true;
-        const t = ctx.currentTime;
+        const t = atTime !== undefined ? Math.max(tStart, atTime) : ctx.currentTime;
         const rel = immediate ? immediateReleaseSec : releaseSec;
         try {
           const gParam = env.gain as AudioParam & { cancelAndHoldAtTime?: (time: number) => AudioParam };
-          if (typeof gParam.cancelAndHoldAtTime === 'function') {
+          if (atTime === undefined && typeof gParam.cancelAndHoldAtTime === 'function') {
             gParam.cancelAndHoldAtTime(t);
           } else {
             env.gain.cancelScheduledValues(t);
@@ -85,7 +88,7 @@ export class SA11SynthEngine {
     };
 
     if (autoStopAfterSec !== undefined) {
-      const stopAt = ctx.currentTime + autoStopAfterSec;
+      const stopAt = tStart + autoStopAfterSec;
       for (const o of oscs) {
         try {
           o.stop(stopAt);
@@ -106,7 +109,7 @@ export class SA11SynthEngine {
     }
   }
 
-  private getNoiseBuffer(ctx: AudioContext): AudioBuffer {
+  private getNoiseBuffer(ctx: BaseAudioContext): AudioBuffer {
     if (!this.noiseBuffer || this.noiseBuffer.sampleRate !== ctx.sampleRate) {
       const len = ctx.sampleRate * 1;
       const buf = ctx.createBuffer(1, len, ctx.sampleRate);
@@ -117,63 +120,106 @@ export class SA11SynthEngine {
     return this.noiseBuffer;
   }
 
-  public noteOn(ctx: AudioContext, midi: number, tone?: SA11Tone, velocity = 0.55): void {
-    this.noteOff(midi, true);
-    const out = this.ensureMaster(ctx);
+  private triggerVoice(
+    ctx: BaseAudioContext,
+    out: AudioNode,
+    midi: number,
+    now: number,
+    tone?: SA11Tone,
+    velocity = 0.55,
+    trackVoice = true
+  ): ActiveVoice | null {
     const freq = midiToFreq(midi);
     const safeVel = Math.max(0.01, Math.min(1, Number.isFinite(velocity) ? velocity : 0.55));
     const code = tone ? parseInt(tone.code, 10) : 0;
 
-    let voice: ActiveVoice | null = null;
     // Authentic Casio SA-11 Split Tones (96–99): Left hand F3–B3 (<60) vs Right hand C4–C6 (>=60)
     if (code === 96) {
-      voice = midi < 60
-        ? this.playPlucked(ctx, out, midi, freq, safeVel, 950, 0.72, 'triangle')
-        : this.playPiano(ctx, out, midi, freq, safeVel, false);
+      return midi < 60
+        ? this.playPlucked(ctx, out, midi, freq, safeVel, 950, 0.72, 'triangle', now, trackVoice)
+        : this.playPiano(ctx, out, midi, freq, safeVel, false, now, trackVoice);
     } else if (code === 97) {
-      voice = midi < 60
-        ? this.playPlucked(ctx, out, midi, freq, safeVel, 950, 0.72, 'triangle')
-        : this.playBrass(ctx, out, midi, freq, safeVel);
+      return midi < 60
+        ? this.playPlucked(ctx, out, midi, freq, safeVel, 950, 0.72, 'triangle', now, trackVoice)
+        : this.playBrass(ctx, out, midi, freq, safeVel, now, trackVoice);
     } else if (code === 98) {
-      voice = midi < 60
-        ? this.playPiano(ctx, out, midi, freq, safeVel, false)
-        : this.playWoodwind(ctx, out, midi, freq, safeVel, true);
+      return midi < 60
+        ? this.playPiano(ctx, out, midi, freq, safeVel, false, now, trackVoice)
+        : this.playWoodwind(ctx, out, midi, freq, safeVel, true, now, trackVoice);
     } else if (code === 99) {
-      voice = midi < 60
-        ? this.playStrings(ctx, out, midi, freq, safeVel)
-        : this.playWoodwind(ctx, out, midi, freq, safeVel, false);
+      return midi < 60
+        ? this.playStrings(ctx, out, midi, freq, safeVel, now, trackVoice)
+        : this.playWoodwind(ctx, out, midi, freq, safeVel, false, now, trackVoice);
     } else if (code === 0 || code === 2 || code === 50) {
-      voice = this.playPiano(ctx, out, midi, freq, safeVel, code === 2);
+      return this.playPiano(ctx, out, midi, freq, safeVel, code === 2, now, trackVoice);
     } else if (code === 1 || code === 51 || code === 60) {
-      voice = this.playElectricPiano(ctx, out, midi, freq, safeVel);
+      return this.playElectricPiano(ctx, out, midi, freq, safeVel, now, trackVoice);
     } else if (code === 3 || code === 52) {
-      voice = this.playPlucked(ctx, out, midi, freq, safeVel, 4200, 0.55, 'sawtooth');
+      return this.playPlucked(ctx, out, midi, freq, safeVel, 4200, 0.55, 'sawtooth', now, trackVoice);
     } else if (code >= 4 && code <= 9) {
-      voice = this.playOrgan(ctx, out, midi, freq, safeVel, code === 6 || code === 7);
+      return this.playOrgan(ctx, out, midi, freq, safeVel, code === 6 || code === 7, now, trackVoice);
     } else if ((code >= 10 && code <= 14) || code === 54) {
-      voice = this.playBrass(ctx, out, midi, freq, safeVel);
+      return this.playBrass(ctx, out, midi, freq, safeVel, now, trackVoice);
     } else if (code >= 15 && code <= 28) {
-      voice = this.playWoodwind(ctx, out, midi, freq, safeVel, code >= 20 && code <= 25);
+      return this.playWoodwind(ctx, out, midi, freq, safeVel, code >= 20 && code <= 25, now, trackVoice);
     } else if ((code >= 29 && code <= 34) || code === 57) {
-      voice = this.playStrings(ctx, out, midi, freq, safeVel);
+      return this.playStrings(ctx, out, midi, freq, safeVel, now, trackVoice);
     } else if (code === 59) {
-      // Tone 59: Synth-Bass (warm filtered bass)
-      voice = this.playPlucked(ctx, out, midi, freq, safeVel, 920, 0.78, 'sawtooth');
+      return this.playPlucked(ctx, out, midi, freq, safeVel, 920, 0.78, 'sawtooth', now, trackVoice);
     } else if (code >= 35 && code <= 49) {
       const isBass = code >= 39 && code <= 42;
-      voice = this.playPlucked(ctx, out, midi, freq, safeVel, isBass ? 1100 : 3200, isBass ? 0.65 : 0.85, isBass ? 'triangle' : 'sawtooth');
+      return this.playPlucked(
+        ctx,
+        out,
+        midi,
+        freq,
+        safeVel,
+        isBass ? 1100 : 3200,
+        isBass ? 0.65 : 0.85,
+        isBass ? 'triangle' : 'sawtooth',
+        now,
+        trackVoice
+      );
     } else if (code >= 70 && code <= 79) {
-      this.playSfx(ctx, out, freq, safeVel, code);
+      this.playSfx(ctx, out, freq, safeVel, code, now);
+      return null;
     } else if (code >= 80 && code <= 84) {
-      voice = this.playBellMallet(ctx, out, midi, freq, safeVel, code === 81);
+      return this.playBellMallet(ctx, out, midi, freq, safeVel, code === 81, now, trackVoice);
     } else if (code >= 85 && code <= 95) {
-      this.playPercussion(ctx, out, freq, safeVel, midi, code);
-    } else {
-      voice = this.playSynthLead(ctx, out, midi, freq, safeVel);
+      this.playPercussion(ctx, out, freq, safeVel, midi, code, now);
+      return null;
     }
+    return this.playSynthLead(ctx, out, midi, freq, safeVel, now, trackVoice);
+  }
 
+  public noteOn(ctx: BaseAudioContext, midi: number, tone?: SA11Tone, velocity = 0.55): void {
+    this.noteOff(midi, true);
+    const out = this.ensureMaster(ctx);
+    const voice = this.triggerVoice(ctx, out, midi, ctx.currentTime, tone, velocity, true);
     if (voice) {
       this.voices.set(midi, voice);
+    }
+  }
+
+  /**
+   * Sample-accurate scheduled note for both live lookahead sequencers (AudioContext)
+   * and offline WAV rendering (OfflineAudioContext).
+   */
+  public scheduleNote(
+    ctx: BaseAudioContext,
+    midi: number,
+    startTime: number,
+    durationSec: number,
+    tone?: SA11Tone,
+    velocity = 0.55,
+    destination?: AudioNode
+  ): void {
+    const out = destination ?? this.ensureMaster(ctx);
+    const t0 = Math.max(0, startTime);
+    const dur = Math.max(0.04, durationSec);
+    const voice = this.triggerVoice(ctx, out, midi, t0, tone, velocity, false);
+    if (voice) {
+      voice.stop(false, t0 + dur);
     }
   }
 
@@ -193,8 +239,7 @@ export class SA11SynthEngine {
   }
 
   // --- 1. Acoustic Piano (Additive harmonics + dynamic hammer filter + natural decay) ---
-  private playPiano(ctx: AudioContext, out: AudioNode, midi: number, freq: number, vel: number, honkyTonk: boolean): ActiveVoice {
-    const now = ctx.currentTime;
+  private playPiano(ctx: BaseAudioContext, out: AudioNode, midi: number, freq: number, vel: number, honkyTonk: boolean, now = ctx.currentTime, trackVoice = true): ActiveVoice {
     const env = ctx.createGain();
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
@@ -233,12 +278,11 @@ export class SA11SynthEngine {
       nodes.push(o, g);
     }
 
-    return this.createVoiceHandle(ctx, midi, env, oscs, nodes, 0.22, 0.025, 2.48);
+    return this.createVoiceHandle(ctx, midi, env, oscs, nodes, 0.22, 0.025, 2.48, now, trackVoice);
   }
 
   // --- 2. Electric Piano (Warm sine body + FM bell tine attack) ---
-  private playElectricPiano(ctx: AudioContext, out: AudioNode, midi: number, freq: number, vel: number): ActiveVoice {
-    const now = ctx.currentTime;
+  private playElectricPiano(ctx: BaseAudioContext, out: AudioNode, midi: number, freq: number, vel: number, now = ctx.currentTime, trackVoice = true): ActiveVoice {
     const env = ctx.createGain();
     env.gain.setValueAtTime(0.0001, now);
     env.gain.linearRampToValueAtTime(vel * 0.6, now + 0.006);
@@ -265,12 +309,11 @@ export class SA11SynthEngine {
     carrier.start(now);
     mod.start(now);
 
-    return this.createVoiceHandle(ctx, midi, env, [carrier, mod], [carrier, mod, modGain, env], 0.25, 0.025, 2.68);
+    return this.createVoiceHandle(ctx, midi, env, [carrier, mod], [carrier, mod, modGain, env], 0.25, 0.025, 2.68, now, trackVoice);
   }
 
   // --- 3. Organ (Additive Sine Drawbars — warm, clean, zero harsh buzz) ---
-  private playOrgan(ctx: AudioContext, out: AudioNode, midi: number, freq: number, vel: number, pipeStyle: boolean): ActiveVoice {
-    const now = ctx.currentTime;
+  private playOrgan(ctx: BaseAudioContext, out: AudioNode, midi: number, freq: number, vel: number, pipeStyle: boolean, now = ctx.currentTime, trackVoice = true): ActiveVoice {
     const env = ctx.createGain();
     env.gain.setValueAtTime(0.0001, now);
     env.gain.linearRampToValueAtTime(vel * 0.5, now + 0.018);
@@ -295,12 +338,11 @@ export class SA11SynthEngine {
       nodes.push(o, g);
     }
 
-    return this.createVoiceHandle(ctx, midi, env, oscs, nodes, 0.14, 0.02);
+    return this.createVoiceHandle(ctx, midi, env, oscs, nodes, 0.14, 0.02, undefined, now, trackVoice);
   }
 
   // --- 4. Brass (Warm dual-sawtooth with brassy filter swell) ---
-  private playBrass(ctx: AudioContext, out: AudioNode, midi: number, freq: number, vel: number): ActiveVoice {
-    const now = ctx.currentTime;
+  private playBrass(ctx: BaseAudioContext, out: AudioNode, midi: number, freq: number, vel: number, now = ctx.currentTime, trackVoice = true): ActiveVoice {
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
     filter.frequency.setValueAtTime(450, now);
@@ -327,12 +369,11 @@ export class SA11SynthEngine {
     o1.start(now);
     o2.start(now);
 
-    return this.createVoiceHandle(ctx, midi, env, [o1, o2], [o1, o2, filter, env], 0.14, 0.02);
+    return this.createVoiceHandle(ctx, midi, env, [o1, o2], [o1, o2, filter, env], 0.14, 0.02, undefined, now, trackVoice);
   }
 
   // --- 5. Woodwind / Flute / Clarinet (Pure tone + gentle vibrato) ---
-  private playWoodwind(ctx: AudioContext, out: AudioNode, midi: number, freq: number, vel: number, isFlute: boolean): ActiveVoice {
-    const now = ctx.currentTime;
+  private playWoodwind(ctx: BaseAudioContext, out: AudioNode, midi: number, freq: number, vel: number, isFlute: boolean, now = ctx.currentTime, trackVoice = true): ActiveVoice {
     const env = ctx.createGain();
     env.gain.setValueAtTime(0.0001, now);
     env.gain.linearRampToValueAtTime(vel * 0.55, now + 0.065);
@@ -359,12 +400,11 @@ export class SA11SynthEngine {
     osc.start(now);
     lfo.start(now);
 
-    return this.createVoiceHandle(ctx, midi, env, [osc, lfo], [osc, lfo, lfoGain, filter, env], 0.16, 0.02);
+    return this.createVoiceHandle(ctx, midi, env, [osc, lfo], [osc, lfo, lfoGain, filter, env], 0.16, 0.02, undefined, now, trackVoice);
   }
 
   // --- 6. Strings Ensemble (Slow lush bow attack + detuned pair) ---
-  private playStrings(ctx: AudioContext, out: AudioNode, midi: number, freq: number, vel: number): ActiveVoice {
-    const now = ctx.currentTime;
+  private playStrings(ctx: BaseAudioContext, out: AudioNode, midi: number, freq: number, vel: number, now = ctx.currentTime, trackVoice = true): ActiveVoice {
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
     filter.frequency.value = 2600;
@@ -385,21 +425,22 @@ export class SA11SynthEngine {
       return o;
     });
 
-    return this.createVoiceHandle(ctx, midi, env, oscs, [...oscs, filter, env], 0.32, 0.03);
+    return this.createVoiceHandle(ctx, midi, env, oscs, [...oscs, filter, env], 0.32, 0.03, undefined, now, trackVoice);
   }
 
   // --- 7. Plucked Guitar / Bass / Harp / Harpsichord ---
   private playPlucked(
-    ctx: AudioContext,
+    ctx: BaseAudioContext,
     out: AudioNode,
     midi: number,
     freq: number,
     vel: number,
     cutoffStart: number,
     decaySec: number,
-    wave: OscillatorType
+    wave: OscillatorType,
+    now = ctx.currentTime,
+    trackVoice = true
   ): ActiveVoice {
-    const now = ctx.currentTime;
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
     filter.frequency.setValueAtTime(cutoffStart, now);
@@ -420,12 +461,11 @@ export class SA11SynthEngine {
     osc.connect(filter);
     osc.start(now);
 
-    return this.createVoiceHandle(ctx, midi, env, [osc], [osc, filter, env], 0.14, 0.02, decaySec * 1.45 + 0.05);
+    return this.createVoiceHandle(ctx, midi, env, [osc], [osc, filter, env], 0.14, 0.02, decaySec * 1.45 + 0.05, now, trackVoice);
   }
 
   // --- 8. Vibraphone / Marimba / Church Bells (Metallic FM partials) ---
-  private playBellMallet(ctx: AudioContext, out: AudioNode, midi: number, freq: number, vel: number, isWood: boolean): ActiveVoice {
-    const now = ctx.currentTime;
+  private playBellMallet(ctx: BaseAudioContext, out: AudioNode, midi: number, freq: number, vel: number, isWood: boolean, now = ctx.currentTime, trackVoice = true): ActiveVoice {
     const env = ctx.createGain();
     const decay = isWood ? 0.45 : 1.8;
     env.gain.setValueAtTime(0.0001, now);
@@ -451,12 +491,11 @@ export class SA11SynthEngine {
       return o;
     });
 
-    return this.createVoiceHandle(ctx, midi, env, oscs, nodes, 0.22, 0.02, decay + 0.06);
+    return this.createVoiceHandle(ctx, midi, env, oscs, nodes, 0.22, 0.02, decay + 0.06, now, trackVoice);
   }
 
   // --- 9. Synth Lead & Pads ---
-  private playSynthLead(ctx: AudioContext, out: AudioNode, midi: number, freq: number, vel: number): ActiveVoice {
-    const now = ctx.currentTime;
+  private playSynthLead(ctx: BaseAudioContext, out: AudioNode, midi: number, freq: number, vel: number, now = ctx.currentTime, trackVoice = true): ActiveVoice {
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
     filter.frequency.setValueAtTime(3400, now);
@@ -480,12 +519,11 @@ export class SA11SynthEngine {
     o1.start(now);
     o2.start(now);
 
-    return this.createVoiceHandle(ctx, midi, env, [o1, o2], [o1, o2, filter, env], 0.18, 0.02);
+    return this.createVoiceHandle(ctx, midi, env, [o1, o2], [o1, o2, filter, env], 0.18, 0.02, undefined, now, trackVoice);
   }
 
   // --- 10. Percussion & Drums (distinct by SA-11 tone code 85–95, auto-disconnected) ---
-  private playPercussion(ctx: AudioContext, out: AudioNode, freq: number, vel: number, midi: number, code: number): void {
-    const now = ctx.currentTime;
+  private playPercussion(ctx: BaseAudioContext, out: AudioNode, freq: number, vel: number, midi: number, code: number, now = ctx.currentTime): void {
     // Differentiate drum/percussion kits & single percussion voices (85–95)
     const variant = code === 85 || code === 86 ? (midi % 4) : ((code - 87) % 5);
     if (variant === 0) {
@@ -605,8 +643,7 @@ export class SA11SynthEngine {
   }
 
   // --- 11. Retro Casio SFX (differentiated across codes 70–79, auto-disconnected) ---
-  private playSfx(ctx: AudioContext, out: AudioNode, freq: number, vel: number, code: number): void {
-    const now = ctx.currentTime;
+  private playSfx(ctx: BaseAudioContext, out: AudioNode, freq: number, vel: number, code: number, now = ctx.currentTime): void {
     const dur = code === 79 ? 0.04 : code === 70 || code === 71 ? 0.28 : 0.42;
     const env = ctx.createGain();
     env.gain.setValueAtTime(vel * 0.42, now);

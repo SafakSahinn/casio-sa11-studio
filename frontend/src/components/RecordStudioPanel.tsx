@@ -10,6 +10,7 @@ import {
   requestWavProcessing,
 } from '../audio/dspClient';
 import { Activity, Download, Mic, Sliders, Sparkles, Square, Trash2, Wand2, X } from 'lucide-react';
+import { showToast } from './ToastHost';
 
 export interface RecordedTake {
   id: string;
@@ -121,7 +122,7 @@ const STUDIO_PRESETS: StudioPreset[] = [
   },
 ];
 
-export const RecordStudioPanel: React.FC<RecordStudioPanelProps> = ({
+export const RecordStudioPanel: React.FC<RecordStudioPanelProps> = React.memo(({
   isLineInConnected,
   backendOnline,
   takes,
@@ -252,7 +253,7 @@ export const RecordStudioPanel: React.FC<RecordStudioPanelProps> = ({
       const { blob, durationSec } = audioEngine.stopRecording();
       setIsRecording(false);
       if (durationSec <= 0.02) {
-        alert('Kayıt çok kısa olduğu için kaydedilmedi. En az 1 saniye çalıp tekrar deneyin.');
+        showToast('Kayıt çok kısa olduğu için kaydedilmedi. En az 1 saniye çalıp tekrar deneyin.', 'warn');
         return;
       }
       const id = `take-${Date.now()}`;
@@ -330,7 +331,7 @@ export const RecordStudioPanel: React.FC<RecordStudioPanelProps> = ({
       setSelectedTakeId(take.id);
     } catch (e) {
       if (isMountedRef.current) {
-        alert(e instanceof Error ? e.message : 'Ses temizleme işlemi başarısız oldu');
+        showToast(e instanceof Error ? e.message : 'Ses temizleme işlemi başarısız oldu', 'error');
       }
     } finally {
       if (isMountedRef.current) {
@@ -1031,6 +1032,11 @@ export const RecordStudioPanel: React.FC<RecordStudioPanelProps> = ({
                 <div style={{ fontSize: 11.8, color: 'var(--muted)', lineHeight: 1.5 }}>
                   İşleme motoru: <strong>{backendOnline ? 'Python SciPy sosfiltfilt (Sıfır-Fazlı)' : 'Tarayıcı Sıfır-Fazlı SOS Kaskadı'}</strong> ·
                   {remove50Hz ? ' 50/100/150 Hz Notch Aktif' : ' Notch Kapalı'} · {normalize ? ' Peak -1.0 dBFS' : ' Ham Kazanç'}
+                  {!backendOnline && (approx === 'ellip' || approx === 'cheby2') && (
+                    <div style={{ marginTop: 4, color: 'var(--warn)' }}>
+                      Not: Tarayıcı yedeğinde {approx === 'ellip' ? 'Eliptik' : 'Chebyshev II'} sıfırları yaklaşık olarak modellenir; tam SciPy sıfır/kutup hesabı için yerel Python motorunu başlatabilirsiniz.
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -1039,4 +1045,4 @@ export const RecordStudioPanel: React.FC<RecordStudioPanelProps> = ({
       )}
     </div>
   );
-};
+});

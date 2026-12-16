@@ -11,7 +11,7 @@ interface HardwareGuidePanelProps {
   onDisconnect: () => void;
 }
 
-export const HardwareGuidePanel: React.FC<HardwareGuidePanelProps> = ({
+export const HardwareGuidePanel: React.FC<HardwareGuidePanelProps> = React.memo(({
   devices,
   selectedDeviceId,
   isLineInConnected,
@@ -149,4 +149,4 @@ export const HardwareGuidePanel: React.FC<HardwareGuidePanelProps> = ({
       </div>
     </div>
   );
-};
+});

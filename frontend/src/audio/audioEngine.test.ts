@@ -514,6 +514,12 @@ export const AUDIO_ENGINE_TEST_CASES: UnitTestCase[] = [
       for (const song of FAMOUS_SONGS) {
         assert(song.midiSequence.length > 0, `Empty sequence in ${song.id}`);
         assert(toneCodes.has(song.recommendedToneCode), `Invalid tone code in ${song.id}`);
+        if (song.durations) {
+          assert(song.durations.length === song.midiSequence.length, `durations length mismatch in song ${song.id}`);
+        }
+        if (song.fingerings) {
+          assert(song.fingerings.length === song.midiSequence.length, `fingerings length mismatch in song ${song.id}`);
+        }
         for (const m of song.midiSequence) {
           assert(m >= 53 && m <= 84, `Out-of-range MIDI ${m} in ${song.id}`);
         }

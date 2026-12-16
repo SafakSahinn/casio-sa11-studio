@@ -47,8 +47,8 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
     lightMathNote:
       'Fiziksel olarak müzikal ses düzenli tekrar eden (periyodik) bir dalgadır; örneğin standart akort notası La (A4), saniyede tam 440 kez titreşir (440 Hz). Gürültü ise düzensiz ve rastgele titreşimlerin karışımıdır.',
     howToStudy: [
-      'Aşağıdaki 3 ses kartını (Müzikal Ses, Beyaz Gürültü, Sessizlik) sırayla dinle ve kulağındaki berraklık farkını hisset.',
-      'Casio SA-11’de Orta Do (C4) tuşuna 1 saniye bas, ardından elini kaldırıp 1 saniye tamamen sessiz kal.',
+      'Aşağıdaki 3 ses kartını (Müzikal Ses, Gürültü, Sessizlik) sırayla dinle ve kulağındaki berraklık farkını hisset.',
+      '3D klavyede maviyle işaretlenen tuşa 1 saniye bas, ardından elini kaldırıp 1 saniye tamamen sessiz kal.',
       'Aynı hareketi 3 kez tekrarla; amacın hem sesi hem sessizliği bilinçli olarak ölçebilmek.',
     ],
     commonMistake:

@@ -4,6 +4,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { SA11_KEYS, SA11_TONES, SA11Key } from '../data/sa11Data';
 import type { VolumeEstimate } from '../audio/audioEngine';
 import { Bell, ChevronDown, ChevronUp, Crosshair, Eye, Maximize2, Minimize2, Pin, PinOff, RotateCcw, SlidersHorizontal, Tag, Volume2 } from 'lucide-react';
+import { LivePitchReadout } from './LiveTelemetryWidgets';
 
 interface CasioSA11_3DProps {
   activeMidiNotes: number[];       // Notes currently pressed (real keyboard audio OR virtual click) -> RED!
@@ -11,8 +12,6 @@ interface CasioSA11_3DProps {
   targetMidiNotes?: number[];      // Multi-note chord targets -> BLUE highlight on all chord keys
   selectedToneCode: string;        // "00".."99"
   detectedNoteLabel: string | null;
-  detectedFreqHz: number | null;
-  detectedCents: number | null;
   isLineInConnected: boolean;
   octaveShift: number;
   tuningCents: number;
@@ -170,14 +169,12 @@ function createKeyLabelTexture(note: string, solfege: string): THREE.CanvasTextu
   return tex;
 }
 
-export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = ({
+export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = React.memo(({
   activeMidiNotes,
   targetMidiNote = null,
   targetMidiNotes,
   selectedToneCode,
   detectedNoteLabel,
-  detectedFreqHz,
-  detectedCents,
   isLineInConnected,
   octaveShift,
   tuningCents,
@@ -1134,16 +1131,7 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = ({
               {detectedNoteLabel ?? '—'}
             </div>
           </div>
-          <div style={{ borderLeft: '1px solid var(--border)', paddingLeft: 10 }}>
-            <div className="mono" style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--text-h)' }}>
-              {detectedFreqHz ? `${detectedFreqHz.toFixed(1)} Hz` : 'Bekleniyor...'}
-            </div>
-            <div className="mono" style={{ fontSize: 11, color: 'var(--muted)' }}>
-              {detectedCents !== null
-                ? `Sapma: ${detectedCents >= 0 ? '+' : ''}${detectedCents} cent`
-                : 'Tuşa basın veya 3D tuşa tıklayın'}
-            </div>
-          </div>
+          <LivePitchReadout />
         </div>
 
         <div
@@ -1205,4 +1193,4 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = ({
       )}
     </div>
   );
-};
+});
