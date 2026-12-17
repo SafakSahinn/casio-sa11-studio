@@ -17,7 +17,7 @@
 
 <br />
 
-**[🚀 Canlı Uygulamayı Aç (safaksahinn.github.io/casio-sa11-studio)](https://safaksahinn.github.io/casio-sa11-studio/)** · **[📘 Resmi Casio SA-11 Kullanım Kılavuzu (PDF)](docs/Casio_SA-11_Manual.pdf)** · **[🔌 Line-In Bağlantı Rehberi](docs/HARDWARE_SETUP.md)**
+**[🚀 Canlı Uygulamayı Aç (safaksahinn.github.io/casio-sa11-studio)](https://safaksahinn.github.io/casio-sa11-studio/)** · **[📘 Resmi Casio SA-11 Kullanım Kılavuzu (PDF)](frontend/public/Casio_SA-11_Manual.pdf)** · **[🔌 Line-In Bağlantı Rehberi](docs/HARDWARE_SETUP.md)**
 
 </div>
 
@@ -51,7 +51,7 @@ flowchart LR
 
 ## 🔌 Donanım Bağlantısı (Hızlı Özet)
 
-Casio SA-11 resmi kılavuzuna ([docs/Casio_SA-11_Manual.pdf](docs/Casio_SA-11_Manual.pdf), s. 4) göre `OUTPUT` çıkışı **`100 Ω` / `2.0 V RMS MAX`** hat seviyesindedir:
+Casio SA-11 resmi kılavuzuna ([frontend/public/Casio_SA-11_Manual.pdf](frontend/public/Casio_SA-11_Manual.pdf), s. 4) göre `OUTPUT` çıkışı **`100 Ω` / `2.0 V RMS MAX`** hat seviyesindedir:
 
 - **Doğru Port:** Anakart üzerindeki **MAVİ (Line-In)** jakına standart `3.5 mm TRS–TRS` AUX kablosu ile bağlayın.
 - **Windows Ayarı:** `mmsys.cpl` → *Kayıt* → `Line In` → Düzeyler `%70` civarı, *Ses Geliştirmeleri (Audio Enhancements)* kapalı.
@@ -79,13 +79,13 @@ Casio SA-11 resmi kılavuzuna ([docs/Casio_SA-11_Manual.pdf](docs/Casio_SA-11_Ma
 
 ```text
 ├── frontend/                  # TypeScript + React + Three.js Web Uygulaması
-│   ├── public/                # Casio_SA-11_Manual.pdf (canlı siteden erişilebilir)
+│   ├── public/                # Casio_SA-11_Manual.pdf & books/ (tek kaynak, canlı siteden erişilebilir)
 │   └── src/
 │       ├── audio/             # Line-In motoru, Goertzel algılayıcı, synth & DSP istemcisi
-│       ├── components/        # 3D Casio SA-11, Eğitim, Kayıt, Music Maker, Donanım Rehberi
-│       ├── data/              # 32 tuş haritası, 100 ton kataloğu, 8 ders & 10 meşhur eser
+│       ├── components/        # 3D Casio SA-11, Eğitim, Kayıt, Music Maker, Donanım Rehberi, ErrorBoundary
+│       ├── data/              # 32 tuş haritası, 100 ton kataloğu, 42 adımlı akademi, 12 ders & 20 meşhur eser
 │       └── styles/            # Aydınlık minimalist tema (FilterDesign Studio stili)
 ├── backend/                   # Python + FastAPI + SciPy Aktif Filtre & Sıfır-Fazlı WAV DSP
-├── docs/                      # Resmi Casio SA-11 Kılavuzu (PDF), Donanım Rehberi & Önizleme
-└── .github/workflows/         # Otomatik GitHub Pages Deploy (GitHub Actions)
+├── docs/                      # Donanım Bağlantı Rehberi & Uygulama Önizleme Görseli
+└── .github/workflows/         # Otomatik Test & GitHub Pages Deploy (GitHub Actions)
 ```

@@ -1,12 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CasioSA11_3D } from './components/CasioSA11_3D';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { LiveInputMeter } from './components/LiveTelemetryWidgets';
 import { showToast, ToastHost } from './components/ToastHost';
-import { EducationPanel } from './components/EducationPanel';
-import { NoteReadingLab } from './components/NoteReadingLab';
-import { RecordedTake, RecordStudioPanel } from './components/RecordStudioPanel';
-import { IncomingCapstoneComposition, MusicMakerPanel } from './components/MusicMakerPanel';
-import { HardwareGuidePanel } from './components/HardwareGuidePanel';
+import type { RecordedTake } from './components/RecordStudioPanel';
+import type { IncomingCapstoneComposition } from './components/MusicMakerPanel';
 import { FAMOUS_SONGS, SA11_KEYS, SA11_TONES, SA11Key } from './data/sa11Data';
 import { ACADEMIC_CURRICULUM } from './data/academicCurriculum';
 import { audioEngine } from './audio/audioEngine';
@@ -14,6 +12,22 @@ import { liveTelemetryStore } from './audio/liveTelemetryStore';
 import { checkBackendHealth } from './audio/dspClient';
 import { useStudioPersistence } from './hooks/useStudioPersistence';
 import { useLineInPitchEngine } from './hooks/useLineInPitchEngine';
+
+const NoteReadingLab = lazy(() =>
+  import('./components/NoteReadingLab').then((m) => ({ default: m.NoteReadingLab }))
+);
+const EducationPanel = lazy(() =>
+  import('./components/EducationPanel').then((m) => ({ default: m.EducationPanel }))
+);
+const RecordStudioPanel = lazy(() =>
+  import('./components/RecordStudioPanel').then((m) => ({ default: m.RecordStudioPanel }))
+);
+const MusicMakerPanel = lazy(() =>
+  import('./components/MusicMakerPanel').then((m) => ({ default: m.MusicMakerPanel }))
+);
+const HardwareGuidePanel = lazy(() =>
+  import('./components/HardwareGuidePanel').then((m) => ({ default: m.HardwareGuidePanel }))
+);
 import {
   BookOpen,
   Cable,
@@ -410,32 +424,35 @@ export function App() {
             style={{ padding: '4px 6px', border: 'none', background: 'transparent' }}
             onClick={() => setSidebarOpen(false)}
             title="Yan Paneli Gizle"
+            aria-label="Yan Paneli Gizle"
           >
-            <PanelLeftClose size={16} color="var(--muted)" />
+            <PanelLeftClose size={16} color="var(--muted)" aria-hidden="true" />
           </button>
         </div>
 
-        <nav className="sidebar-nav">
+        <nav className="sidebar-nav" aria-label="Ana Modüller">
           <div className="nav-section">Eğitim</div>
           <div
             role="button"
             tabIndex={0}
+            aria-current={activeTab === 'basics' ? 'page' : undefined}
             className={`nav-item ${activeTab === 'basics' ? 'active' : ''}`}
             onClick={() => setActiveTab('basics')}
             onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setActiveTab('basics'); } }}
           >
-            <GraduationCap size={16} />
+            <GraduationCap size={16} aria-hidden="true" />
             <span>Temel Eğitim</span>
             <span className="nav-badge ok">Sıfırdan</span>
           </div>
           <div
             role="button"
             tabIndex={0}
+            aria-current={activeTab === 'education' ? 'page' : undefined}
             className={`nav-item ${activeTab === 'education' ? 'active' : ''}`}
             onClick={() => setActiveTab('education')}
             onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setActiveTab('education'); } }}
           >
-            <BookOpen size={16} />
+            <BookOpen size={16} aria-hidden="true" />
             <span>Klavye Eğitimi</span>
             <span className="nav-badge">SA-11</span>
           </div>
@@ -444,22 +461,24 @@ export function App() {
           <div
             role="button"
             tabIndex={0}
+            aria-current={activeTab === 'record' ? 'page' : undefined}
             className={`nav-item ${activeTab === 'record' ? 'active' : ''}`}
             onClick={() => setActiveTab('record')}
             onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setActiveTab('record'); } }}
           >
-            <Mic size={16} />
+            <Mic size={16} aria-hidden="true" />
             <span>Kayıt Stüdyosu</span>
             {takes.length > 0 && <span className="nav-badge ok">{takes.length}</span>}
           </div>
           <div
             role="button"
             tabIndex={0}
+            aria-current={activeTab === 'maker' ? 'page' : undefined}
             className={`nav-item ${activeTab === 'maker' ? 'active' : ''}`}
             onClick={() => setActiveTab('maker')}
             onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setActiveTab('maker'); } }}
           >
-            <Disc3 size={16} />
+            <Disc3 size={16} aria-hidden="true" />
             <span>Music Maker</span>
             <span className="nav-badge">16-Step</span>
           </div>
@@ -468,11 +487,12 @@ export function App() {
           <div
             role="button"
             tabIndex={0}
+            aria-current={activeTab === 'hardware' ? 'page' : undefined}
             className={`nav-item ${activeTab === 'hardware' ? 'active' : ''}`}
             onClick={() => setActiveTab('hardware')}
             onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setActiveTab('hardware'); } }}
           >
-            <Cable size={16} />
+            <Cable size={16} aria-hidden="true" />
             <span>Line-In & Kılavuz</span>
             <span className="nav-badge">Mavi Jak</span>
           </div>
@@ -517,8 +537,9 @@ export function App() {
                   style={{ padding: '5px 8px' }}
                   onClick={() => setSidebarOpen(true)}
                   title="Yan Paneli Aç"
+                  aria-label="Yan Paneli Aç"
                 >
-                  <PanelLeftOpen size={16} />
+                  <PanelLeftOpen size={16} aria-hidden="true" />
                 </button>
                 <div className="brand" onClick={handleGoHome} title="Ana Sayfaya Dön">
                   <div className="brand-mark" aria-hidden="true">𝄞</div>
@@ -584,7 +605,11 @@ export function App() {
           {/* Persistent Interactive 3D Casio SA-11 Keyboard (docked cleanly above scrollable tab content when pinned) */}
           {!(activeTab === 'basics' && focusStudyMode) && (
             <div className="stage-slot">
-              <CasioSA11_3D
+              <ErrorBoundary
+                title="3D Casio SA-11 Görünümü Başlatılamadı"
+                description="Tarayıcı WebGL bağlamı kesintiye uğradı veya desteklenmiyor. Diğer tüm eğitim, kayıt ve sekanser modülleri çalışmaya devam eder."
+              >
+                <CasioSA11_3D
                 activeMidiNotes={combinedActiveMidis}
                 targetMidiNote={targetMidiNote}
                 targetMidiNotes={targetMidiNotes}
@@ -628,12 +653,21 @@ export function App() {
                   const clickTone = SA11_TONES[79];
                   audioEngine.playShortNote(72, clickTone, 45);
                 }}
-              />
+                />
+              </ErrorBoundary>
             </div>
           )}
 
           <main className="scroll-content" ref={scrollContentRef}>
             {/* Active Module */}
+            <ErrorBoundary resetKey={activeTab} title="Modül Yüklenirken Hata Oluştu">
+              <Suspense
+                fallback={
+                  <div className="card" style={{ padding: 24, textAlign: 'center', color: 'var(--muted)' }}>
+                    Modül yükleniyor…
+                  </div>
+                }
+              >
             {activeTab === 'basics' && (
               <NoteReadingLab
                 selectedToneCode={selectedToneCode}
@@ -763,6 +797,8 @@ export function App() {
                 onDisconnect={handleDisconnectLineIn}
               />
             )}
+              </Suspense>
+            </ErrorBoundary>
           </main>
         </div>
       </div>

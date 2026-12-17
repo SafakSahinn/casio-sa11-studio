@@ -48,7 +48,9 @@ def test_design_active_filter_all_approximations(approx: str, ftype: str) -> Non
     assert res["params"]["ftype"] == ftype
     assert len(res["bode"]["freqs"]) > 50
     assert len(res["sos"]) >= 2
-    assert len(res["poles"]) >= 2
+    assert len(res["s_plane"]["poles"]) >= 2
+    assert isinstance(res["s_plane"]["zeros"], list)
+    assert math.isfinite(res["s_plane"]["gain"])
     assert len(res["stages"]) >= 2
     assert all(math.isfinite(m) for m in res["bode"]["mag_db"])
 
@@ -136,3 +138,32 @@ def test_sa11_presets_non_empty() -> None:
     assert len(presets) >= 4
     for p in presets:
         assert "id" in p and "name" in p and "approx" in p
+
+
+def test_fastapi_endpoints_smoke() -> None:
+    from fastapi.testclient import TestClient
+    from main import app
+
+    client = TestClient(app)
+
+    r_health = client.get("/api/health")
+    assert r_health.status_code == 200
+    assert r_health.json()["status"] == "ok"
+
+    r_presets = client.get("/api/dsp/presets")
+    assert r_presets.status_code == 200
+    assert len(r_presets.json()["presets"]) >= 4
+
+    r_design = client.post(
+        "/api/dsp/design-filter",
+        json={"approx": "butterworth", "ftype": "lowpass", "order": 4, "fc": 2200.0},
+    )
+    assert r_design.status_code == 200
+    body = r_design.json()
+    assert len(body["s_plane"]["poles"]) >= 2
+
+    r_invalid = client.post(
+        "/api/dsp/design-filter",
+        json={"approx": "butterworth", "ftype": "bandpass", "order": 4, "fc": 3000.0, "fc_high": 1200.0},
+    )
+    assert r_invalid.status_code in (400, 422)

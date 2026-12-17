@@ -213,6 +213,8 @@ def design_active_filter(
         raise ValueError("All numeric filter parameters must be finite.")
     if fc_high is not None and not math.isfinite(fc_high):
         raise ValueError("fc_high must be finite.")
+    if ftype in ("bandpass", "bandstop") and fc_high is not None and fc_high <= fc:
+        raise ValueError("fc_high must be strictly greater than fc for bandpass/bandstop.")
     if fs < 8000.0 or fs > 192000.0:
         raise ValueError("Sample rate fs must be between 8000 and 192000 Hz.")
     if c_base_nf <= 0.0:
@@ -222,10 +224,13 @@ def design_active_filter(
     nyq = fs / 2.0
     fc = max(5.0, min(float(fc), nyq * 0.94))
     if ftype in ("bandpass", "bandstop"):
-        if fc_high is None or fc_high <= fc:
+        if fc_high is None:
             fc_high = min(nyq * 0.97, max(fc * 2.0, fc + 20.0))
         else:
-            fc_high = min(nyq * 0.97, float(fc_high))
+            fc_high = float(fc_high)
+            if fc_high <= fc:
+                raise ValueError("fc_high must be strictly greater than fc for bandpass/bandstop.")
+            fc_high = min(nyq * 0.97, fc_high)
 
     z, p, k = _design_analog_zpk(approx, ftype, order, fc, fc_high, rp, rs)
     sos = _design_digital_sos(approx, ftype, order, fc, fc_high, rp, rs, fs)
@@ -399,6 +404,8 @@ def process_wav_audio(
         raise ValueError("All numeric DSP parameters must be finite.")
     if fc_high is not None and not math.isfinite(fc_high):
         raise ValueError("fc_high must be finite.")
+    if ftype in ("bandpass", "bandstop") and fc_high is not None and fc_high <= fc:
+        raise ValueError("fc_high must be strictly greater than fc for bandpass/bandstop.")
 
     order = max(1, min(int(order), 8))
     rp = max(0.01, min(float(rp), 10.0))

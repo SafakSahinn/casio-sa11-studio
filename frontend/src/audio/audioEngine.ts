@@ -742,6 +742,10 @@ export class SA11AudioEngine {
   private connectSeq = 0;
   private noteOffTimers = new Map<number, number>();
   private static readonly MAX_RECORD_SECONDS = 600; // 10-minute memory safety cap
+  private analyserRawTimeBuf: Float32Array<ArrayBuffer> | null = null;
+  private analyserFilteredTimeBuf: Float32Array<ArrayBuffer> | null = null;
+  private analyserRawFreqBuf: Uint8Array<ArrayBuffer> | null = null;
+  private analyserFilteredFreqBuf: Uint8Array<ArrayBuffer> | null = null;
 
   public async connectLineIn(deviceId?: string): Promise<void> {
     this.disconnectLineIn();
@@ -1198,15 +1202,28 @@ export class SA11AudioEngine {
     filteredFreq: Uint8Array;
   } | null {
     if (!this.rawAnalyser || !this.filteredAnalyser) return null;
-    const rawTime = new Float32Array(this.rawAnalyser.fftSize);
-    const filteredTime = new Float32Array(this.filteredAnalyser.fftSize);
-    const rawFreq = new Uint8Array(this.rawAnalyser.frequencyBinCount);
-    const filteredFreq = new Uint8Array(this.filteredAnalyser.frequencyBinCount);
-    this.rawAnalyser.getFloatTimeDomainData(rawTime);
-    this.filteredAnalyser.getFloatTimeDomainData(filteredTime);
-    this.rawAnalyser.getByteFrequencyData(rawFreq);
-    this.filteredAnalyser.getByteFrequencyData(filteredFreq);
-    return { rawTime, filteredTime, rawFreq, filteredFreq };
+    if (!this.analyserRawTimeBuf || this.analyserRawTimeBuf.length !== this.rawAnalyser.fftSize) {
+      this.analyserRawTimeBuf = new Float32Array(this.rawAnalyser.fftSize);
+    }
+    if (!this.analyserFilteredTimeBuf || this.analyserFilteredTimeBuf.length !== this.filteredAnalyser.fftSize) {
+      this.analyserFilteredTimeBuf = new Float32Array(this.filteredAnalyser.fftSize);
+    }
+    if (!this.analyserRawFreqBuf || this.analyserRawFreqBuf.length !== this.rawAnalyser.frequencyBinCount) {
+      this.analyserRawFreqBuf = new Uint8Array(this.rawAnalyser.frequencyBinCount);
+    }
+    if (!this.analyserFilteredFreqBuf || this.analyserFilteredFreqBuf.length !== this.filteredAnalyser.frequencyBinCount) {
+      this.analyserFilteredFreqBuf = new Uint8Array(this.filteredAnalyser.frequencyBinCount);
+    }
+    this.rawAnalyser.getFloatTimeDomainData(this.analyserRawTimeBuf);
+    this.filteredAnalyser.getFloatTimeDomainData(this.analyserFilteredTimeBuf);
+    this.rawAnalyser.getByteFrequencyData(this.analyserRawFreqBuf);
+    this.filteredAnalyser.getByteFrequencyData(this.analyserFilteredFreqBuf);
+    return {
+      rawTime: this.analyserRawTimeBuf,
+      filteredTime: this.analyserFilteredTimeBuf,
+      rawFreq: this.analyserRawFreqBuf,
+      filteredFreq: this.analyserFilteredFreqBuf,
+    };
   }
 
   public startRecording(): void {

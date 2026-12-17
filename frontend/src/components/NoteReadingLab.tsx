@@ -8,27 +8,21 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  Download,
   Ear,
-  ExternalLink,
   Eye,
   EyeOff,
-  FileText,
   Flame,
   Gauge,
   GraduationCap,
-  Lightbulb,
   ListChecks,
   Maximize2,
   Minimize2,
   Play,
   RefreshCw,
   RotateCcw,
-  Sigma,
   Sparkles,
   Square,
   Volume2,
-  X,
 } from 'lucide-react';
 import { SA11_KEYS, SA11_TONES } from '../data/sa11Data';
 import {
@@ -40,9 +34,8 @@ import {
 import { BEGINNER_STUDY_GUIDES } from '../data/beginnerStudyGuides';
 import { audioEngine } from '../audio/audioEngine';
 import { AccidentalStyle, KeySignatureId, MusicStaffSVG, GrandStaffSVG, formatStaffNoteLabel } from './MusicStaffSVG';
-import { CuriosityVisualLab } from './CuriosityVisualLab';
 import { IncomingCapstoneComposition } from './MusicMakerPanel';
-import { CapstoneComposerWorkshop, ProgressBackupToolbar, TheoryFlashcardsModal } from './CapstoneAndTools';
+import { CapstoneComposerWorkshop, TheoryFlashcardsModal } from './CapstoneAndTools';
 import {
   EAR_CHORDS,
   EAR_INTERVALS,
@@ -51,7 +44,6 @@ import {
   formatEarDirectionHint,
   formatWrongKeyHint,
   generateMeasure,
-  getVisualTypeForLesson,
   loadWeakLessons,
   NOTE_DURATIONS,
   pickNextRandom,
@@ -65,6 +57,9 @@ import {
   WEAK_LESSONS_STORAGE_KEY,
 } from './note-reading/noteReadingConfig';
 import { ConceptCheckSection } from './note-reading/ConceptCheckSection';
+import { AcademicLibraryView } from './note-reading/AcademicLibraryView';
+import { RoadmapDrawer } from './note-reading/RoadmapDrawer';
+import { LessonTheorySection } from './note-reading/LessonTheorySection';
 
 interface NoteReadingLabProps {
   selectedToneCode: string;
@@ -1178,161 +1173,16 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
       {/* VIEW 1: ACADEMIC PDF LIBRARY + FAST IN-APP PDF READER             */}
       {/* ================================================================= */}
       {viewMode === 'library' ? (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          {/* Embedded Fast PDF Reader when a book is selected */}
-          {activePdfBook && (
-            <div className="card" style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
-                <div>
-                  <div style={{ fontWeight: 800, fontSize: 15.5, color: 'var(--text-h)' }}>
-                    📖 {activePdfBook.title}
-                  </div>
-                  <div style={{ fontSize: 12, color: 'var(--muted)' }}>
-                    {activePdfBook.author} · Şu an açık:{' '}
-                    <strong>
-                      {activePdfUseFull || !activePdfBook.fastFilename
-                        ? `Tam Kitap (${activePdfBook.fullSizeLabel})`
-                        : `Hızlı Başlangıç Sürümü (${activePdfBook.fastSizeLabel})`}
-                    </strong>
-                    {activePdfPage !== null && (
-                      <span className="chip accent mono" style={{ marginLeft: 8, fontSize: 11 }}>
-                        Hedef Sayfa: s. {activePdfPage}
-                      </span>
-                    )}
-                  </div>
-                </div>
-                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-                  {activePdfBook.fastFilename && (
-                    <button
-                      className={`btn btn-sm ${!activePdfUseFull ? 'btn-primary' : ''}`}
-                      onClick={() => {
-                        const fastCap = FAST_PDF_MAX_PAGES[activePdfBook.id];
-                        if (activePdfPage !== null && typeof fastCap === 'number' && activePdfPage > fastCap) {
-                          setActivePdfPage(null);
-                        }
-                        setActivePdfUseFull(false);
-                      }}
-                    >
-                      ⚡ Hızlı Sürüm ({activePdfBook.fastSizeLabel})
-                    </button>
-                  )}
-                  {activePdfBook.fastFilename && (
-                    <button
-                      className={`btn btn-sm ${activePdfUseFull ? 'btn-primary' : ''}`}
-                      onClick={() => setActivePdfUseFull(true)}
-                    >
-                      📚 Tam Kitap ({activePdfBook.fullSizeLabel})
-                    </button>
-                  )}
-                  <a className="btn btn-sm" href={activePdfUrl} target="_blank" rel="noopener noreferrer">
-                    <ExternalLink size={12} /> Yeni Sekme
-                  </a>
-                  <a className="btn btn-sm btn-ok" href={`./books/${activePdfBook.filename}`} download>
-                    <Download size={12} /> İndir (Yerel)
-                  </a>
-                  <button
-                    className="btn btn-sm"
-                    onClick={() => {
-                      setActivePdfBook(null);
-                      setActivePdfPage(null);
-                    }}
-                    title="Okuyucuyu Kapat"
-                  >
-                    <X size={14} /> Kapat
-                  </button>
-                </div>
-              </div>
-              <iframe
-                key={activePdfUrl}
-                src={activePdfUrl}
-                title={activePdfBook.title}
-                style={{
-                  width: '100%',
-                  height: '76vh',
-                  border: '1px solid var(--border)',
-                  borderRadius: 10,
-                  background: '#f3f2ee',
-                }}
-              />
-            </div>
-          )}
-
-          <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-            <div>
-              <h2 style={{ fontSize: 20, fontWeight: 800, color: 'var(--text-h)' }}>
-                Akademik Kaynak Kütüphanesi (Sistem İçi Yerel PDF Ders Kitapları)
-              </h2>
-              <p style={{ color: 'var(--text)', marginTop: 6, fontSize: 13.8, lineHeight: 1.65 }}>
-                Tüm PDF kitaplar dış bir siteden değil, <strong>doğrudan bu uygulamanın kendi dosyalarından</strong> (<span className="mono">docs/books/</span>) sunulur.
-                820 sayfalık <strong>Andre Mount</strong> (21.2 MB) ve 88 sayfalık <strong>Beyer Op. 101</strong> (9.8 MB) gibi büyük kitapların tarayıcıda saniyeler içinde açılması için
-                <strong> 2.9 MB’lık Hızlı Başlangıç (Part I)</strong> sürümleri eklendi. İsterseniz <em>İndir (Yerel)</em> ile bilgisayarınıza kaydedip anında da açabilirsiniz.
-              </p>
-            </div>
-
-            <div className="grid-2">
-              {ACADEMIC_BOOKS.map((book) => (
-                <div
-                  key={book.id}
-                  style={{
-                    padding: 18,
-                    borderRadius: 12,
-                    border: `1px solid ${activePdfBook?.id === book.id ? 'var(--accent)' : 'var(--border)'}`,
-                    background: 'var(--panel)',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    justifyContent: 'space-between',
-                    gap: 14,
-                  }}
-                >
-                  <div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 8, flexWrap: 'wrap' }}>
-                      <span className="chip accent">{book.badge}</span>
-                      <span className="chip ok mono" style={{ fontSize: 11 }}>
-                        {book.fastSizeLabel ? `⚡ Hızlı: ${book.fastSizeLabel}` : `⚡ ${book.fullSizeLabel}`}
-                      </span>
-                    </div>
-                    <h3 style={{ fontSize: 16.5, fontWeight: 800, color: 'var(--text-h)' }}>{book.title}</h3>
-                    <div style={{ fontSize: 12.8, fontWeight: 600, color: 'var(--accent)', marginTop: 2 }}>{book.author}</div>
-                    <div style={{ fontSize: 11.5, color: 'var(--muted)', marginTop: 2 }}>{book.license}</div>
-                    <p style={{ fontSize: 13.5, color: 'var(--text)', marginTop: 9, lineHeight: 1.6 }}>{book.description}</p>
-                    {book.fastLabel && (
-                      <div style={{ fontSize: 12, color: 'var(--ok)', marginTop: 6, fontWeight: 600 }}>
-                        ⚡ Hızlı Sürüm İçeriği: {book.fastLabel}
-                      </div>
-                    )}
-                  </div>
-
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, borderTop: '1px solid var(--border)', paddingTop: 12 }}>
-                    <button
-                      className="btn btn-sm btn-primary"
-                      onClick={() => openBookInReader(book.id, false)}
-                    >
-                      <FileText size={13} /> {book.fastFilename ? 'Hızlı Oku (Uygulama İçi)' : 'Uygulama İçi Oku'}
-                    </button>
-                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                      <a
-                        className="btn btn-sm"
-                        href={`./books/${book.fastFilename ?? book.filename}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        <ExternalLink size={12} /> Yeni Sekme
-                      </a>
-                      <a
-                        className="btn btn-sm"
-                        href={`./books/${book.filename}`}
-                        download
-                        title={`Tam kitabı indir (${book.fullSizeLabel})`}
-                      >
-                        <Download size={12} /> Tam İndir ({book.fullSizeLabel.split('·')[0].trim()})
-                      </a>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
+        <AcademicLibraryView
+          activePdfBook={activePdfBook}
+          activePdfUseFull={activePdfUseFull}
+          activePdfPage={activePdfPage}
+          activePdfUrl={activePdfUrl}
+          onSetActivePdfBook={setActivePdfBook}
+          onSetActivePdfUseFull={setActivePdfUseFull}
+          onSetActivePdfPage={setActivePdfPage}
+          onOpenBookInReader={openBookInReader}
+        />
       ) : (
         /* ================================================================= */
         /* VIEW 2: SPACIOUS FULL-WIDTH 24-STEP STUDY WORKSPACE               */
@@ -1342,135 +1192,26 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
           {showFlashcards && <TheoryFlashcardsModal onClose={() => setShowFlashcards(false)} />}
 
           {/* Optional Collapsible Grouped Roadmap Drawer (All Phases + Weak-Lesson Filter) */}
-          {showRoadmap && (() => {
-            const phaseGroups: Array<{ phase: string; steps: typeof ACADEMIC_CURRICULUM }> = [];
-            for (const step of ACADEMIC_CURRICULUM) {
-              const p = progressMap[step.id] ?? 0;
-              const isDone = step.kind === 'quiz' || step.kind === 'measure' ? p >= 1 : p >= step.midis.length;
-              const isWeak = weakLessons.includes(step.id);
-              if (roadmapFilter === 'weak' && !isWeak) continue;
-              if (roadmapFilter === 'done' && !isDone) continue;
-              const existing = phaseGroups.find((g) => g.phase === step.phase);
-              if (existing) existing.steps.push(step);
-              else phaseGroups.push({ phase: step.phase, steps: [step] });
-            }
-            const totalPhaseCount = new Set(ACADEMIC_CURRICULUM.map((s) => s.phase)).size;
-            return (
-              <div className="card" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 14 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-                  <span style={{ fontWeight: 800, fontSize: 14.5, color: 'var(--text-h)' }}>
-                    {ACADEMIC_CURRICULUM.length} Adımlı {totalPhaseCount} Aşamalı Eksiksiz Müzik Yol Haritası
-                  </span>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                    <div className="segmented-control">
-                      <button
-                        className={`seg-btn ${roadmapFilter === 'all' ? 'active' : ''}`}
-                        onClick={() => setRoadmapFilter('all')}
-                      >
-                        Tümü ({ACADEMIC_CURRICULUM.length})
-                      </button>
-                      <button
-                        className={`seg-btn ${roadmapFilter === 'weak' ? 'active' : ''}`}
-                        onClick={() => setRoadmapFilter('weak')}
-                      >
-                        Tekrar Önerilen ({weakLessons.length})
-                      </button>
-                      <button
-                        className={`seg-btn ${roadmapFilter === 'done' ? 'active' : ''}`}
-                        onClick={() => setRoadmapFilter('done')}
-                      >
-                        Tamamlanan ({completedSteps})
-                      </button>
-                    </div>
-                    <span className="chip ok mono">İlerleme: {completedSteps} / {ACADEMIC_CURRICULUM.length}</span>
-                  </div>
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, padding: '8px 10px', borderRadius: 9, background: 'var(--panel)', border: '1px solid var(--border)' }}>
-                  <span style={{ fontSize: 12.2, color: 'var(--muted)' }}>
-                    İlerlemeni JSON olarak yedekleyebilir veya başarı sertifikanı indirebilirsin:
-                  </span>
-                  <ProgressBackupToolbar
-                    completedSteps={completedSteps}
-                    totalSteps={ACADEMIC_CURRICULUM.length}
-                    progressMap={progressMap}
-                    weakLessons={weakLessons}
-                    onImportProgress={
-                      onImportProgressMap
-                        ? (impMap, impWeak) => {
-                            onImportProgressMap(impMap);
-                            setWeakLessons(impWeak);
-                          }
-                        : undefined
+          {showRoadmap && (
+            <RoadmapDrawer
+              currentLessonId={currentLesson.id}
+              progressMap={progressMap}
+              weakLessons={weakLessons}
+              completedSteps={completedSteps}
+              roadmapFilter={roadmapFilter}
+              onSetRoadmapFilter={setRoadmapFilter}
+              onSelectLesson={selectLesson}
+              onClose={() => setShowRoadmap(false)}
+              onImportProgress={
+                onImportProgressMap
+                  ? (impMap, impWeak) => {
+                      onImportProgressMap(impMap);
+                      setWeakLessons(impWeak);
                     }
-                  />
-                </div>
-                {phaseGroups.length === 0 ? (
-                  <div style={{ fontSize: 13, color: 'var(--muted)', padding: '12px 4px' }}>
-                    {roadmapFilter === 'weak'
-                      ? 'Harika! Şu an tekrar önerilen (Mini Kavram Testinde hata yapılan) bir adım yok.'
-                      : 'Henüz tamamlanan adım yok — 1. adımdan başlayabilirsin!'}
-                  </div>
-                ) : (
-                  phaseGroups.map((group) => {
-                    const doneInGroup = group.steps.filter((s) => {
-                      const p = progressMap[s.id] ?? 0;
-                      return s.kind === 'quiz' || s.kind === 'measure' ? p >= 1 : p >= s.midis.length;
-                    }).length;
-                    return (
-                      <div key={group.phase} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, paddingBottom: 4, borderBottom: '1px solid var(--border)' }}>
-                          <span style={{ fontSize: 12.2, fontWeight: 800, color: 'var(--accent)', letterSpacing: '0.2px' }}>
-                            {group.phase}
-                          </span>
-                          <span className="mono" style={{ fontSize: 11.5, color: 'var(--muted)', fontWeight: 700 }}>
-                            {doneInGroup}/{group.steps.length}
-                          </span>
-                        </div>
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(235px, 1fr))', gap: 8 }}>
-                          {group.steps.map((step) => {
-                            const isSel = step.id === currentLesson.id;
-                            const p = progressMap[step.id] ?? 0;
-                            const isDone = step.kind === 'quiz' || step.kind === 'measure' ? p >= 1 : p >= step.midis.length;
-                            const isWeak = weakLessons.includes(step.id);
-                            return (
-                              <div
-                                key={step.id}
-                                onClick={() => {
-                                  selectLesson(step.id);
-                                  setShowRoadmap(false);
-                                }}
-                                style={{
-                                  padding: '10px 12px',
-                                  borderRadius: 9,
-                                  border: `1.5px solid ${isSel ? 'var(--accent)' : isWeak ? 'rgba(217,119,6,0.55)' : 'var(--border)'}`,
-                                  background: isSel ? 'var(--active-bg)' : isWeak ? '#fffaf2' : '#fff',
-                                  cursor: 'pointer',
-                                }}
-                              >
-                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 4, marginBottom: 4, flexWrap: 'wrap' }}>
-                                  <span className="chip" style={{ fontSize: 10.5 }}>{step.badge}</span>
-                                  <div style={{ display: 'flex', gap: 4 }}>
-                                    {isWeak && (
-                                      <span className="chip" style={{ fontSize: 10, background: 'rgba(217,119,6,0.14)', color: 'var(--warn)', fontWeight: 700 }}>
-                                        ↻ Tekrar
-                                      </span>
-                                    )}
-                                    {isDone && <span className="chip ok mono">✓ Tamam</span>}
-                                  </div>
-                                </div>
-                                <div style={{ fontWeight: 700, fontSize: 12.8, color: 'var(--text-h)' }}>{step.title}</div>
-                                <div style={{ fontSize: 11.4, color: 'var(--muted)', marginTop: 2 }}>{step.subtitle}</div>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    );
-                  })
-                )}
-              </div>
-            );
-          })()}
+                  : undefined
+              }
+            />
+          )}
 
           {/* MAIN SPACIOUS LESSON CARD (Full 100% Width!) */}
           <div className="card" style={{ padding: '22px 26px', display: 'flex', flexDirection: 'column', gap: 20 }}>
@@ -1539,219 +1280,17 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
             {/* SECTION 1: BEGINNER GUIDE + DEEP ENGINEERING THEORY + FORMULAS  */}
             {/* =============================================================== */}
             {showTheorySection && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                {/* Zero-Knowledge Beginner Blueprint */}
-                {beginnerGuide && (
-                  <div
-                    style={{
-                      background: 'linear-gradient(135deg, #f5f8ff 0%, #f9fbff 100%)',
-                      border: '1px solid rgba(61, 90, 254, 0.22)',
-                      borderRadius: 12,
-                      padding: '18px 20px',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: 14,
-                    }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 800, fontSize: 15, color: 'var(--accent)' }}>
-                      <Lightbulb size={18} /> Sıfırdan Başlayanlar İçin: Sezgisel Anlatım & Nasıl Çalışmalısın?
-                    </div>
-
-                    <p style={{ fontSize: 14.8, color: 'var(--text-h)', lineHeight: 1.7 }}>
-                      <strong>Günlük Hayat Analojisi:</strong> {beginnerGuide.analogy}
-                    </p>
-
-                    <div className="grid-2" style={{ gap: 14 }}>
-                      {/* 3-Step Practice Plan */}
-                      <div style={{ background: '#ffffff', borderRadius: 10, padding: '14px 16px', border: '1px solid var(--border)' }}>
-                        <div style={{ fontWeight: 750, fontSize: 13.5, color: 'var(--text-h)', marginBottom: 8 }}>
-                          🎯 Adım Adım Çalışma Planı (3 Mikro Adım)
-                        </div>
-                        <ol style={{ paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 13.8, color: 'var(--text)', lineHeight: 1.6 }}>
-                          {beginnerGuide.howToStudy.map((stepText, idx) => (
-                            <li key={idx}>{stepText}</li>
-                          ))}
-                        </ol>
-                      </div>
-
-                      {/* Common Mistake + SA-11 Practical Tip */}
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                        <div style={{ background: '#fffaf2', borderRadius: 10, padding: '12px 14px', border: '1px solid rgba(217, 119, 6, 0.28)' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 750, fontSize: 13, color: 'var(--warn)', marginBottom: 4 }}>
-                            <AlertTriangle size={14} /> Yeni Başlayanların Sık Yaptığı Hata
-                          </div>
-                          <div style={{ fontSize: 13.4, color: 'var(--text)', lineHeight: 1.55 }}>{beginnerGuide.commonMistake}</div>
-                        </div>
-                        <div style={{ background: '#f2fbf7', borderRadius: 10, padding: '12px 14px', border: '1px solid rgba(47, 158, 110, 0.28)' }}>
-                          <div style={{ fontWeight: 750, fontSize: 13, color: 'var(--ok)', marginBottom: 4 }}>
-                            🎹 Casio SA-11 Pratik İpucu
-                          </div>
-                          <div style={{ fontSize: 13.4, color: 'var(--text)', lineHeight: 1.55 }}>{beginnerGuide.sa11Tip}</div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {/* Rich, Accessible Music Lesson Explanation + Compact Optional Physics/Math Sidebar */}
-                <div className="grid-study-split">
-                  {/* Left (Wider): Collapsible 3-Part Lesson Narrative (keeps initial screen clean & focused!) */}
-                  <div style={{ background: '#ffffff', borderRadius: 12, padding: '18px 20px', border: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: 14 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
-                      <div style={{ fontWeight: 800, fontSize: 15.5, color: 'var(--text-h)', display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <BookOpen size={17} color="var(--accent)" /> Detaylı Konu Anlatımı ({beginnerGuide ? `${beginnerGuide.lessonSections.length} Bölüm` : 'Teori'})
-                      </div>
-                      <button
-                        className="btn btn-sm"
-                        onClick={() => setShowDetailedReading((v) => !v)}
-                      >
-                        {showDetailedReading ? 'Özete Daralt ▲' : 'Tüm Bölümleri Oku ▼'}
-                      </button>
-                    </div>
-                    {beginnerGuide ? (
-                      (showDetailedReading ? beginnerGuide.lessonSections : beginnerGuide.lessonSections.slice(0, 1)).map((sec, i) => (
-                        <div key={i} style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-                          <h3 style={{ fontSize: 14.5, fontWeight: 750, color: 'var(--text-h)' }}>{sec.heading}</h3>
-                          <p style={{ fontSize: 14.4, color: 'var(--text)', lineHeight: 1.72, whiteSpace: 'pre-line' }}>
-                            {sec.body}
-                          </p>
-                        </div>
-                      ))
-                    ) : (
-                      (showDetailedReading ? currentLesson.deepTheory : currentLesson.deepTheory.slice(0, 1)).map((para, i) => (
-                        <p key={i} style={{ fontSize: 14.4, color: 'var(--text)', lineHeight: 1.72 }}>
-                          {para}
-                        </p>
-                      ))
-                    )}
-                    {!showDetailedReading && beginnerGuide && beginnerGuide.lessonSections.length > 1 && (
-                      <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>
-                        +{beginnerGuide.lessonSections.length - 1} alt başlık daha var — istersen yukarıdan genişlet ya da doğrudan aşağıdaki pratiğe geç!
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Right: Key Summary Rules + Light Optional Physics & Math Box */}
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                    <div style={{ background: 'var(--side)', borderRadius: 12, padding: '16px 18px', border: '1px solid var(--border)' }}>
-                      <div style={{ fontWeight: 800, fontSize: 14, marginBottom: 8, color: 'var(--text-h)' }}>
-                        📌 Akılda Kalacak Özet Kurallar
-                      </div>
-                      <ul style={{ paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 7, fontSize: 13.8, lineHeight: 1.65 }}>
-                        {currentLesson.rules.map((r, i) => (
-                          <li key={i}>{r}</li>
-                        ))}
-                      </ul>
-                    </div>
-
-                    {/* Light, Non-Intimidating Engineering / Math Side Note with Expand Trigger */}
-                    <div
-                      style={{
-                        background: '#f7f8ff',
-                        border: '1px solid rgba(61, 90, 254, 0.22)',
-                        borderRadius: 12,
-                        padding: '15px 17px',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: 10,
-                      }}
-                    >
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                        <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13.2, fontWeight: 800, color: 'var(--accent)' }}>
-                          <Sigma size={15} /> Meraklısına: Fizik, Dalga & Matematik
-                        </span>
-                        <button
-                          className={`btn btn-sm ${showTechFormula ? 'btn-primary' : ''}`}
-                          style={{ padding: '4px 10px', fontSize: 11.8, whiteSpace: 'normal', maxWidth: '100%' }}
-                          onClick={() => setShowTechFormula((v) => !v)}
-                        >
-                          {showTechFormula ? 'Labı Daralt ▲' : '📊 Dalga Grafiği & Derin Analiz ▼'}
-                        </button>
-                      </div>
-
-                      {beginnerGuide?.lightMathNote && (
-                        <p style={{ fontSize: 13.5, color: 'var(--text)', lineHeight: 1.65 }}>
-                          {beginnerGuide.lightMathNote}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                {/* FULL-WIDTH EXPANDABLE "MERAKLISINA" VISUAL WAVE & MATH LAB */}
-                {showTechFormula && (
-                  <div
-                    style={{
-                      background: 'linear-gradient(180deg, #f5f7ff 0%, #fafbff 100%)',
-                      border: '1.5px solid rgba(61, 90, 254, 0.28)',
-                      borderRadius: 12,
-                      padding: '18px 20px',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: 16,
-                    }}
-                  >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-                      <div style={{ fontWeight: 800, fontSize: 15, color: 'var(--accent)', display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <Sigma size={17} /> Meraklısına Laboratuvarı — İnteraktif Grafik, Akustik & Matematiksel Analiz
-                      </div>
-                      <button className="btn btn-sm" onClick={() => setShowTechFormula(false)}>
-                        <X size={13} /> Kapat
-                      </button>
-                    </div>
-
-                    {/* Interactive SVG Wave / Harmonic / Circle of Fifths / Z12 PLR / Modes / Voice Leading Graph */}
-                    <CuriosityVisualLab
-                      visualType={getVisualTypeForLesson(currentLesson.id)}
-                      onPreviewChord={(midis) => playChordWithVisual(midis, 780)}
-                      onPreviewScale={(midis) => playLessonDemo(midis, undefined, true)}
-                    />
-
-                    {/* Deep Physics / Music-Math Analysis + Formula Box */}
-                    <div className={currentLesson.formulaBox ? 'grid-2' : ''} style={{ gap: 14, alignItems: 'start' }}>
-                      <div style={{ background: '#ffffff', borderRadius: 10, padding: '14px 16px', border: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: 8 }}>
-                        <div style={{ fontWeight: 750, fontSize: 13.5, color: 'var(--text-h)' }}>
-                          🔬 Derin Akademik & Akustik Analiz
-                        </div>
-                        {currentLesson.deepTheory.map((para, i) => (
-                          <p key={i} style={{ fontSize: 13.5, color: 'var(--text)', lineHeight: 1.68, whiteSpace: 'pre-line' }}>
-                            {para}
-                          </p>
-                        ))}
-                      </div>
-
-                      {currentLesson.formulaBox && (
-                        <div style={{ background: '#ffffff', borderRadius: 10, padding: '14px 16px', border: '1px solid rgba(61, 90, 254, 0.22)', display: 'flex', flexDirection: 'column', gap: 8 }}>
-                          <div style={{ fontWeight: 750, fontSize: 13.5, color: 'var(--accent)' }}>
-                            📐 {currentLesson.formulaBox.title}
-                          </div>
-                          <div
-                            className="mono"
-                            style={{
-                              fontSize: 13.8,
-                              fontWeight: 700,
-                              color: 'var(--text-h)',
-                              background: '#f4f6ff',
-                              padding: '10px 12px',
-                              borderRadius: 8,
-                              border: '1px solid rgba(61, 90, 254, 0.16)',
-                              overflowX: 'auto',
-                            }}
-                          >
-                            {currentLesson.formulaBox.equation}
-                          </div>
-                          <div style={{ fontSize: 13.2, color: 'var(--text)', lineHeight: 1.6 }}>
-                            {currentLesson.formulaBox.explanation}
-                          </div>
-                          <div style={{ fontSize: 11.8, color: 'var(--muted)', marginTop: 4 }}>
-                            Kaynak: <strong>{currentLesson.bookRef}</strong>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )}
-              </div>
+              <LessonTheorySection
+                currentLesson={currentLesson}
+                beginnerGuide={beginnerGuide}
+                showDetailedReading={showDetailedReading}
+                onToggleDetailedReading={() => setShowDetailedReading((v) => !v)}
+                showTechFormula={showTechFormula}
+                onToggleTechFormula={() => setShowTechFormula((v) => !v)}
+                onCloseTechFormula={() => setShowTechFormula(false)}
+                onPreviewChord={(midis) => playChordWithVisual(midis, 780)}
+                onPreviewScale={(midis) => playLessonDemo(midis, undefined, true)}
+              />
             )}
 
             {/* =============================================================== */}

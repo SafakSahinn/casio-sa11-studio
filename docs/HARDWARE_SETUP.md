@@ -5,7 +5,7 @@
 Evet, tahmininiz **tamamen doğru!** Casio SA-11'in arkasındaki **OUTPUT** çıkışını bilgisayarın anakartındaki **MAVİ (Line-In)** girişine bağlamalısınız.
 
 ### Neden Mavi (Line-In), Pembe (Mic-In) Değil?
-Casio SA-11 resmi kullanım kılavuzundaki (`docs/Casio_SA-11_Manual.pdf`, Sayfa 4) elektriksel özelliklere göre:
+Casio SA-11 resmi kullanım kılavuzundaki (`frontend/public/Casio_SA-11_Manual.pdf`, Sayfa 4) elektriksel özelliklere göre:
 - **Çıkış Empedansı ($Z_{\text{out}}$):** `100 Ω`
 - **Maksimum Çıkış Gerilimi ($V_{\text{out,max}}$):** `2.0 V (RMS)`
 
