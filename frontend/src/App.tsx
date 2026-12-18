@@ -34,12 +34,14 @@ import {
   Disc3,
   GraduationCap,
   Headphones,
+  Keyboard,
   Mic,
   PanelLeftClose,
   PanelLeftOpen,
   PlugZap,
   Volume2,
   VolumeX,
+  X,
 } from 'lucide-react';
 
 type ActiveTab = 'basics' | 'education' | 'record' | 'maker' | 'hardware';
@@ -60,6 +62,8 @@ export function App() {
     setVolRefMaxDb,
     learnedBeepHz,
     setLearnedBeepHz,
+    onboardingDismissed,
+    setOnboardingDismissed,
     progressMap,
     setProgressMap,
     dailyStats,
@@ -73,7 +77,9 @@ export function App() {
   );
   const [incomingCapstone, setIncomingCapstone] = useState<IncomingCapstoneComposition | null>(null);
   const [focusStudyMode, setFocusStudyMode] = useState<boolean>(false);
-  const [isStagePinned, setIsStagePinned] = useState<boolean>(true);
+  const [isStagePinned, setIsStagePinned] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth > 768 : true
+  );
   const workspaceBodyRef = useRef<HTMLDivElement | null>(null);
   const scrollContentRef = useRef<HTMLElement | null>(null);
 
@@ -389,8 +395,8 @@ export function App() {
       sub: 'Ses, ritim, Sol & Fa anahtarları, gamlar, modlar, çevrimler, 7’li akorlar, armoni, PLR matematiği ve Beyer/Hanon tekniği',
     },
     education: {
-      title: 'Klavye Eğitimi (Casio SA-11) — Dersler, 20 Eser & 100 Ton',
-      sub: 'Casio SA-11 klavyeye özel 12 aşamalı ders, 20 meşhur şarkı, günlük çalışma ve tüm 100 ton',
+      title: 'Klavye Eğitimi (Casio SA-11) — Hızlı Başlangıç, 20 Eser & 100 Ton',
+      sub: 'SA-11 hızlı başlangıç dersleri, 20 meşhur şarkı, günlük 15 dk koç ve tüm 100 ton bankası (Kapsamlı teori için: Temel Eğitim)',
     },
     record: {
       title: 'Kayıt Stüdyosu & Otomatik Ses Temizleme',
@@ -602,6 +608,63 @@ export function App() {
           ref={workspaceBodyRef}
           className={`workspace-body ${isStagePinned && !(activeTab === 'basics' && focusStudyMode) ? 'stage-pinned' : ''}`}
         >
+          {/* First-Visit Quick Onboarding Strip (30-second hardware vs virtual choice) */}
+          {!onboardingDismissed && (
+            <div
+              role="region"
+              aria-label="Hızlı Başlangıç Rehberi"
+              style={{
+                margin: '10px 20px 0',
+                padding: '11px 14px',
+                borderRadius: 10,
+                background: 'linear-gradient(135deg, rgba(61,90,254,0.08), rgba(16,185,129,0.08))',
+                border: '1px solid rgba(61,90,254,0.28)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: 10,
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: '1 1 300px', minWidth: 0 }}>
+                <Keyboard size={18} color="var(--accent)" style={{ flexShrink: 0 }} aria-hidden="true" />
+                <div style={{ fontSize: 12.8, lineHeight: 1.45, color: 'var(--text)' }}>
+                  <strong style={{ color: 'var(--text-h)' }}>Hoş geldin!</strong> Casio SA-11 klavyen yoksa bile{' '}
+                  <strong>fare veya bilgisayar klavyesiyle</strong> (<span className="mono">A–S–D–F–G–H–J–K</span>) hemen başlayabilirsin.
+                  Teori + pratik için <strong>Temel Eğitim</strong>, meşhur şarkılar için <strong>Klavye Eğitimi</strong> sekmesini kullan.
+                </div>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap' }}>
+                <button
+                  className="btn btn-sm btn-primary"
+                  onClick={() => setOnboardingDismissed(true)}
+                >
+                  Bilgisayar / Sanal Klavye ile Başla
+                </button>
+                {!isLineInConnected && (
+                  <button
+                    className="btn btn-sm"
+                    onClick={() => {
+                      setOnboardingDismissed(true);
+                      void handleConnectLineIn();
+                    }}
+                  >
+                    <PlugZap size={13} /> Line-In Bağla
+                  </button>
+                )}
+                <button
+                  className="btn btn-sm"
+                  style={{ padding: '4px 6px' }}
+                  onClick={() => setOnboardingDismissed(true)}
+                  title="Karşılama rehberini kapat"
+                  aria-label="Karşılama rehberini kapat"
+                >
+                  <X size={14} />
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* Persistent Interactive 3D Casio SA-11 Keyboard (docked cleanly above scrollable tab content when pinned) */}
           {!(activeTab === 'basics' && focusStudyMode) && (
             <div className="stage-slot">

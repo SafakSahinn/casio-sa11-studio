@@ -58,6 +58,7 @@ export interface SavedStudioState {
   autoGainEnabled?: boolean;
   volRefMaxDb?: number;
   learnedBeepHz?: number | null;
+  onboardingDismissed?: boolean;
 }
 
 function loadSavedState(): SavedStudioState {
@@ -104,6 +105,9 @@ function loadSavedState(): SavedStudioState {
     ) {
       clean.learnedBeepHz = Math.round(obj.learnedBeepHz);
     }
+    if (typeof obj.onboardingDismissed === 'boolean') {
+      clean.onboardingDismissed = obj.onboardingDismissed;
+    }
     return clean;
   } catch {
     return {};
@@ -115,10 +119,11 @@ export function useStudioPersistence() {
   const [selectedToneCode, setSelectedToneCode] = useState<string>(initial.selectedToneCode ?? '00');
   const [octaveShift, setOctaveShift] = useState<number>(initial.octaveShift ?? 0);
   const [tuningCents, setTuningCents] = useState<number>(initial.tuningCents ?? 0);
-  const [showKeyLabels, setShowKeyLabels] = useState<boolean>(initial.showKeyLabels ?? false);
+  const [showKeyLabels, setShowKeyLabels] = useState<boolean>(initial.showKeyLabels ?? true);
   const [autoGainEnabled, setAutoGainEnabled] = useState<boolean>(initial.autoGainEnabled ?? true);
   const [volRefMaxDb, setVolRefMaxDb] = useState<number>(initial.volRefMaxDb ?? -12);
   const [learnedBeepHz, setLearnedBeepHz] = useState<number | null>(initial.learnedBeepHz ?? null);
+  const [onboardingDismissed, setOnboardingDismissed] = useState<boolean>(initial.onboardingDismissed ?? false);
   const [progressMap, setProgressMap] = useState<Record<string, number>>(initial.progressMap ?? {});
 
   const [dailyStats, setDailyStats] = useState<DailyStats>(() => loadDailyStats());
@@ -135,6 +140,7 @@ export function useStudioPersistence() {
         autoGainEnabled,
         volRefMaxDb,
         learnedBeepHz,
+        onboardingDismissed,
       };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
     } catch {
@@ -149,6 +155,7 @@ export function useStudioPersistence() {
     autoGainEnabled,
     volRefMaxDb,
     learnedBeepHz,
+    onboardingDismissed,
   ]);
 
   useEffect(() => {
@@ -192,6 +199,8 @@ export function useStudioPersistence() {
     setVolRefMaxDb,
     learnedBeepHz,
     setLearnedBeepHz,
+    onboardingDismissed,
+    setOnboardingDismissed,
     progressMap,
     setProgressMap,
     dailyStats,

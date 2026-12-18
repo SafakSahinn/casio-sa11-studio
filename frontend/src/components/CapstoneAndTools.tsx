@@ -206,92 +206,216 @@ export const CapstoneComposerWorkshop: React.FC<CapstoneComposerProps> = ({
 // 2. Quick 2-Minute Theory Flashcards Deck (Bilgi Kartları)
 // =========================================================================
 const FLASHCARDS: Array<{ cat: string; front: string; back: string }> = [
-  { cat: 'Ton Donanımı', front: '1 Diyez (1♯) hangi majör tondur ve hangi nota diyezlidir?', back: 'Sol Majör (G) — yalnızca Fa♯ (F♯) diyezlidir.' },
-  { cat: 'Ton Donanımı', front: '1 Bemol (1♭) hangi majör tondur ve hangi nota bemollüdür?', back: 'Fa Majör (F) — yalnızca Si♭ (B♭) bemollüdür.' },
-  { cat: 'Ton Donanımı', front: '2 Diyez (2♯) hangi majör tondur?', back: 'Re Majör (D) — Fa♯ ve Do♯ diyezlidir.' },
-  { cat: 'Aralıklar', front: 'Tam Beşli (P5) kaç yarım sestir ve frekans oranı nedir?', back: '7 yarım ses — 3:2 (en güçlü konsonant aralık).' },
-  { cat: 'Aralıklar', front: 'Triton (Artık 4’lü / Eksik 5’li) kaç yarım sestir?', back: '6 yarım ses (oktavın tam yarısı — ör. Fa–Si, Dominant 7’nin motoru!).' },
-  { cat: 'Akorlar', front: 'Cmaj7 ile C7 arasındaki tek nota farkı nedir?', back: 'Cmaj7 = Do–Mi–Sol–Si (Büyük 7’li) · C7 = Do–Mi–Sol–Si♭ (Küçük 7’li).' },
-  { cat: 'Akorlar', front: 'Neo-Riemannian P, R, L dönüşümleri Do Majör’ü neye çevirir?', back: 'P(C)=Cm (Mi→Mi♭) · R(C)=Am (Sol→La) · L(C)=Em (Do→Si).' },
-  { cat: 'Porte & Anahtar', front: 'Sol Anahtarı (𝄞) ve Fa Anahtarı (𝄢) hangi çizgiyi sabitler?', back: 'Sol Anahtarı 2. çizgi = Sol4 (G4) · Fa Anahtarı 4. çizgi = Fa3 (F3). Orta Do (C4) tam köprüdür!' },
-  { cat: 'İfade & Form', front: 'Tie (Uzatma Bağı) ile Slur (İfade Bağı) farkı nedir?', back: 'Tie AYNI iki notanın süresini toplar (tek vuruş); Slur FARKLI notaları kesintisiz (legato) bağlar.' },
-  { cat: 'Ritim & Usul', front: '7/8 ve 9/8 Anadolu Aksak usulleri nasıl gruplanır?', back: '7/8 = 2+2+3 (kısa–kısa–uzun) · 9/8 = 2+2+2+3 (üç kısa + bir uzun).' },
-  { cat: 'Türk Müziği', front: 'Re Hicaz dizisinin karakteristik 4’lüsü hangisidir?', back: 'Re – Mi♭ – Fa♯ – Sol ([1, 3, 1] yarım ses · Mi♭→Fa♯ artık 2’li sıçrama!).' },
-  { cat: 'Teknik', front: 'Sağ el 1-oktav Do Majör gamı parmak geçişi nedir?', back: 'Çıkış: 1–2–3 | (başparmak alttan) 1–2–3–4–5 · İniş: 5–4–3–2–1 | (3 üstten) 3–2–1.' },
+  // Aşama 1: Ses, Ritim & Klavye Temelleri
+  { cat: 'Aşama 1 · Ses', front: 'Bir müzik sesinin 4 temel özelliği nelerdir?', back: 'Perde (tiz/pes), Süre (uzun/kısa), Gürlük (dinamik p/f) ve Tını (enstrüman rengi).' },
+  { cat: 'Aşama 1 · Klavye', front: 'Klavyede Orta Do (C4) tuşunu saniyeler içinde nasıl bulursun?', back: '2’li siyah tuş grubunun hemen solundaki beyaz tuştur.' },
+  { cat: 'Aşama 1 · Ritim', front: 'Kodály ritim hecelerinde Ta, Ti-Ti ve Şş neyi ifade eder?', back: 'Ta = 1 vuruş (dörtlük), Ti-Ti = yarım+yarım (iki sekizlik), Şş = 1 vuruş sus (es).' },
+  // Aşama 2: Porte & Nota Okuma
+  { cat: 'Aşama 2 · Porte', front: 'Sol Anahtarı (𝄞) ve Fa Anahtarı (𝄢) hangi çizgiyi sabitler?', back: 'Sol Anahtarı 2. çizgi = Sol4 (G4) · Fa Anahtarı 4. çizgi = Fa3 (F3). Orta Do (C4) tam köprüdür!' },
+  { cat: 'Aşama 2 · Porte', front: 'Sol anahtarındaki 4 aralığın notaları aşağıdan yukarıya nedir?', back: 'Fa – La – Do – Mi (İngilizce akrostiş: F–A–C–E).' },
+  { cat: 'Aşama 2 · Değiştiriciler', front: 'Diyez (♯), Bemol (♭) ve Natürel (♮) bir notayı nasıl değiştirir?', back: '♯ yarım ses tizleştirir, ♭ yarım ses pesleştirir, ♮ notayı doğal haline döndürür.' },
+  // Aşama 3: Aralıklar, Süreler & Tonlar
+  { cat: 'Aşama 3 · Aralıklar', front: 'Tam Beşli (P5) kaç yarım sestir ve frekans oranı nedir?', back: '7 yarım ses — 3:2 (en güçlü konsonant aralık).' },
+  { cat: 'Aşama 3 · Aralıklar', front: 'Triton (Artık 4’lü / Eksik 5’li) kaç yarım sestir?', back: '6 yarım ses (oktavın tam yarısı — ör. Fa–Si, Dominant 7’nin motoru!).' },
+  { cat: 'Aşama 3 · Ton Donanımı', front: '1 Diyez (1♯) hangi majör tondur ve hangi nota diyezlidir?', back: 'Sol Majör (G) — yalnızca Fa♯ (F♯) diyezlidir.' },
+  { cat: 'Aşama 3 · Ton Donanımı', front: '1 Bemol (1♭) hangi majör tondur ve hangi nota bemollüdür?', back: 'Fa Majör (F) — yalnızca Si♭ (B♭) bemollüdür.' },
+  { cat: 'Aşama 3 · Ton Donanımı', front: '2 Diyez (2♯) hangi majör tondur?', back: 'Re Majör (D) — Fa♯ ve Do♯ diyezlidir.' },
+  // Aşama 4: Minör, Akorlar & İfade
+  { cat: 'Aşama 4 · Minör', front: 'Doğal, Armonik ve Melodik Minör arasındaki temel fark nedir?', back: 'Armonik minörde 7. derece tizleşir; Melodik minörde çıkarken 6. ve 7. derece tizleşir, inerken doğala döner.' },
+  { cat: 'Aşama 4 · Akorlar', front: 'Majör üçlü akor ile Minör üçlü akorun yarım ses formülü nedir?', back: 'Majör = Kök + 4 + 3 yarım ses (ör. C–E–G) · Minör = Kök + 3 + 4 yarım ses (ör. C–E♭–G).' },
+  { cat: 'Aşama 4 · İfade & Form', front: 'Tie (Uzatma Bağı) ile Slur (İfade Bağı) farkı nedir?', back: 'Tie AYNI iki notanın süresini toplar (tek vuruş); Slur FARKLI notaları kesintisiz (legato) bağlar.' },
+  // Aşama 5: Ölçüler, Aksak Usul & Çevrimler
+  { cat: 'Aşama 5 · Ritim & Usul', front: '7/8 ve 9/8 Anadolu Aksak usulleri nasıl gruplanır?', back: '7/8 = 2+2+3 (kısa–kısa–uzun) · 9/8 = 2+2+2+3 (üç kısa + bir uzun).' },
+  { cat: 'Aşama 5 · Çevrimler', front: 'C Majör akorunun 1. çevrimi (C/E) ve 2. çevrimi (C/G) hangi notayla başlar?', back: '1. çevrimde bas Mi (E–G–C), 2. çevrimde bas Sol (G–C–E) olur.' },
+  // Aşama 6: Yedili Akorlar, Modlar & Kadanslar
+  { cat: 'Aşama 6 · Akorlar', front: 'Cmaj7 ile C7 arasındaki tek nota farkı nedir?', back: 'Cmaj7 = Do–Mi–Sol–Si (Büyük 7’li) · C7 = Do–Mi–Sol–Si♭ (Küçük 7’li).' },
+  { cat: 'Aşama 6 · Modlar', front: 'Dorian modu doğal minörden hangi tek notasıyla ayrılır?', back: 'Büyük 6’lı (♮6) derecesiyle! (Ör. Re Dorian: D–E–F–G–A–B–C, Si♮).' },
+  { cat: 'Aşama 6 · Kadanslar', front: 'Otantik (V→I), Plagal (IV→I) ve Yarım (→V) kadans nasıl hissettirir?', back: 'V→I kesin bitiş, IV→I yumuşak "Amin" bitişi, →V ise cümleyi havada bırakan soru işaretidir.' },
+  // Aşama 7: İleri Armoni, Z12 & Teknik
+  { cat: 'Aşama 7 · Matematik', front: 'Neo-Riemannian P, R, L dönüşümleri Do Majör’ü neye çevirir?', back: 'P(C)=Cm (Mi→Mi♭) · R(C)=Am (Sol→La) · L(C)=Em (Do→Si).' },
+  { cat: 'Aşama 7 · Teknik', front: 'Sağ el 1-oktav Do Majör gamı parmak geçişi nedir?', back: 'Çıkış: 1–2–3 | (başparmak alttan) 1–2–3–4–5 · İniş: 5–4–3–2–1 | (3 üstten) 3–2–1.' },
+  // Aşama 8: Caz, Kontrpuan & Türk Müziği
+  { cat: 'Aşama 8 · Caz & Pop', front: 'Caz ve pop müziğinin en temel akor yürüyüşü (ii–V–I) Do Majör’de nedir?', back: 'Dm7 → G7 → Cmaj7 (Re Minör 7 → Sol Dominant 7 → Do Majör 7).' },
+  { cat: 'Aşama 8 · Türk Müziği', front: 'Re Hicaz dizisinin karakteristik 4’lüsü hangisidir?', back: 'Re – Mi♭ – Fa♯ – Sol ([1, 3, 1] yarım ses · Mi♭→Fa♯ artık 2’li sıçrama!).' },
+  { cat: 'Aşama 8 · Kontrpuan', front: '1. Tür Kontrpuanda hangi iki paralel hareket yasaktır?', back: 'Paralel 5’liler (P5→P5) ve Paralel 8’liler (P8→P8), iki sesin bağımsızlığını erittiği için yasaktır.' },
 ];
+
+const FLASHCARDS_STORAGE_KEY = 'sa11_flashcards_known_v1';
+
+function loadKnownFlashcards(): number[] {
+  try {
+    const raw = localStorage.getItem(FLASHCARDS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? parsed.filter((x): x is number => typeof x === 'number' && Number.isInteger(x) && x >= 0 && x < FLASHCARDS.length)
+      : [];
+  } catch {
+    return [];
+  }
+}
 
 export const TheoryFlashcardsModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const [idx, setIdx] = useState(0);
   const [flipped, setFlipped] = useState(false);
-  const card = FLASHCARDS[idx];
+  const [knownIndices, setKnownIndices] = useState<number[]>(() => loadKnownFlashcards());
+  const [onlyReview, setOnlyReview] = useState<boolean>(false);
+
+  const deckIndices = onlyReview
+    ? FLASHCARDS.map((_, i) => i).filter((i) => !knownIndices.includes(i))
+    : FLASHCARDS.map((_, i) => i);
+  const safePos = deckIndices.length > 0 ? idx % deckIndices.length : 0;
+  const activeCardIndex = deckIndices.length > 0 ? deckIndices[safePos] : 0;
+  const card = FLASHCARDS[activeCardIndex];
+  const isKnown = knownIndices.includes(activeCardIndex);
+
+  const saveKnown = (next: number[]) => {
+    setKnownIndices(next);
+    try {
+      localStorage.setItem(FLASHCARDS_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const markCard = (known: boolean) => {
+    const next = known
+      ? Array.from(new Set([...knownIndices, activeCardIndex]))
+      : knownIndices.filter((i) => i !== activeCardIndex);
+    saveKnown(next);
+    setFlipped(false);
+    const nextDeckLen = onlyReview ? FLASHCARDS.length - next.length : FLASHCARDS.length;
+    if (nextDeckLen > 0) {
+      setIdx((i) => (known && onlyReview ? i % nextDeckLen : (i + 1) % nextDeckLen));
+    } else {
+      setIdx(0);
+    }
+  };
 
   return (
     <div className="card" style={{ padding: 16, border: '1.5px solid var(--accent)', background: '#fbfcff', display: 'flex', flexDirection: 'column', gap: 12 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
         <span style={{ fontWeight: 800, fontSize: 14.5, color: 'var(--accent)' }}>
-          ⚡ 2 Dakikalık Hızlı Bilgi Kartları ({idx + 1} / {FLASHCARDS.length})
+          ⚡ 2 Dakikalık Hızlı Bilgi Kartları ({deckIndices.length > 0 ? `${safePos + 1} / ${deckIndices.length}` : '0 / 0'})
         </span>
-        <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-          <span className="chip">{card.cat}</span>
+        <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+          <span className="chip ok mono">Biliyorum: {knownIndices.length}/{FLASHCARDS.length}</span>
+          <button
+            className={`btn btn-sm ${onlyReview ? 'btn-primary' : ''}`}
+            onClick={() => {
+              setOnlyReview((v) => !v);
+              setIdx(0);
+              setFlipped(false);
+            }}
+            title="Sadece henüz 'Biliyorum' diye işaretlemediğin kartları tekrar et"
+          >
+            {onlyReview ? 'Sadece Tekrarlar' : 'Tekrar Filtresi'}
+          </button>
+          {deckIndices.length > 0 && <span className="chip">{card.cat}</span>}
           <button className="btn btn-sm" onClick={onClose}>Kapat</button>
         </div>
       </div>
 
-      <div
-        role="button"
-        tabIndex={0}
-        onClick={() => setFlipped((f) => !f)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            setFlipped((f) => !f);
-          }
-        }}
-        style={{
-          padding: '22px 18px',
-          borderRadius: 11,
-          border: `1.5px solid ${flipped ? 'var(--ok)' : 'rgba(61,90,254,0.35)'}`,
-          background: flipped ? 'var(--ok-soft)' : '#ffffff',
-          cursor: 'pointer',
-          textAlign: 'center',
-          minHeight: 110,
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'center',
-          gap: 8,
-        }}
-      >
-        <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: flipped ? 'var(--ok)' : 'var(--muted)' }}>
-          {flipped ? '✓ Cevap (Kartı çevirmek için tıkla)' : '❓ Soru (Cevabı görmek için tıkla)'}
+      {deckIndices.length === 0 ? (
+        <div
+          style={{
+            padding: '22px 18px',
+            borderRadius: 11,
+            border: '1.5px solid var(--ok)',
+            background: 'var(--ok-soft)',
+            textAlign: 'center',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            gap: 10,
+          }}
+        >
+          <div style={{ fontSize: 15, fontWeight: 800, color: 'var(--ok)' }}>
+            🎉 Tebrikler! Tüm {FLASHCARDS.length} bilgi kartını "Biliyorum" olarak işaretledin.
+          </div>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button className="btn btn-sm btn-primary" onClick={() => setOnlyReview(false)}>
+              Tüm Kartları Göster
+            </button>
+            <button
+              className="btn btn-sm"
+              onClick={() => {
+                saveKnown([]);
+                setOnlyReview(false);
+                setIdx(0);
+              }}
+            >
+              Tekrarı Sıfırla
+            </button>
+          </div>
         </div>
-        <div style={{ fontSize: 15.5, fontWeight: 750, color: 'var(--text-h)', lineHeight: 1.5 }}>
-          {flipped ? card.back : card.front}
-        </div>
-      </div>
+      ) : (
+        <>
+          <div
+            role="button"
+            tabIndex={0}
+            onClick={() => setFlipped((f) => !f)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                setFlipped((f) => !f);
+              }
+            }}
+            style={{
+              padding: '22px 18px',
+              borderRadius: 11,
+              border: `1.5px solid ${flipped ? 'var(--ok)' : isKnown ? 'rgba(47,158,110,0.4)' : 'rgba(61,90,254,0.35)'}`,
+              background: flipped ? 'var(--ok-soft)' : '#ffffff',
+              cursor: 'pointer',
+              textAlign: 'center',
+              minHeight: 110,
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'center',
+              gap: 8,
+            }}
+          >
+            <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: flipped ? 'var(--ok)' : 'var(--muted)' }}>
+              {flipped ? '✓ Cevap (Kartı çevirmek için tıkla)' : isKnown ? '✓ Bilinen Kart · Soru' : '❓ Soru (Cevabı görmek için tıkla)'}
+            </div>
+            <div style={{ fontSize: 15.5, fontWeight: 750, color: 'var(--text-h)', lineHeight: 1.5 }}>
+              {flipped ? card.back : card.front}
+            </div>
+          </div>
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-        <button
-          className="btn btn-sm"
-          onClick={() => {
-            setFlipped(false);
-            setIdx((i) => (i - 1 + FLASHCARDS.length) % FLASHCARDS.length);
-          }}
-        >
-          ← Önceki Kart
-        </button>
-        <button className="btn btn-sm btn-primary" onClick={() => setFlipped((f) => !f)}>
-          <RotateCcw size={12} /> {flipped ? 'Soruyu Göster' : 'Cevabı Göster'}
-        </button>
-        <button
-          className="btn btn-sm"
-          onClick={() => {
-            setFlipped(false);
-            setIdx((i) => (i + 1) % FLASHCARDS.length);
-          }}
-        >
-          Sonraki Kart →
-        </button>
-      </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+            <button
+              className="btn btn-sm"
+              onClick={() => {
+                setFlipped(false);
+                setIdx((i) => (i - 1 + deckIndices.length) % deckIndices.length);
+              }}
+            >
+              ← Önceki
+            </button>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              <button className="btn btn-sm" onClick={() => setFlipped((f) => !f)}>
+                <RotateCcw size={12} /> {flipped ? 'Soruyu Göster' : 'Cevabı Göster'}
+              </button>
+              <button className="btn btn-sm btn-ok" onClick={() => markCard(true)}>
+                ✓ Biliyorum
+              </button>
+              <button className="btn btn-sm" onClick={() => markCard(false)}>
+                ↻ Tekrar Göster
+              </button>
+            </div>
+            <button
+              className="btn btn-sm"
+              onClick={() => {
+                setFlipped(false);
+                setIdx((i) => (i + 1) % deckIndices.length);
+              }}
+            >
+              Sonraki →
+            </button>
+          </div>
+        </>
+      )}
     </div>
   );
 };
@@ -407,7 +531,7 @@ export const ProgressBackupToolbar: React.FC<{
       )}
       {completedSteps >= totalSteps && (
         <span className="chip accent" style={{ fontSize: 11 }}>
-          <Sparkles size={11} /> 42/42 Mezun!
+          <Sparkles size={11} /> {totalSteps}/{totalSteps} Mezun!
         </span>
       )}
     </div>

@@ -11,13 +11,14 @@ export function getVisualTypeForLesson(id: string): CuriosityVisualType {
   if (id === 'read-0-0b-four-properties') return 'harmonics_adsr';
   if (id === 'read-0-4-fingers' || id === 'read-28-hanon-technique') return 'hand_fingering_map';
   if (id === 'read-11-bass-clef' || id === 'read-27-beyer-two-hands') return 'grand_staff_symmetry';
-  if (id === 'read-16-expression-form') return 'expression_roadmap';
+  if (id === 'read-16-expression-form' || id === 'read-16b-repeats-form') return 'expression_roadmap';
   if (id === 'read-29-musical-forms') return 'musical_form_blocks';
   if (id === 'read-33-turkish-makam-bridge') return 'makam_koma_ruler';
   if (
     id === 'read-0-0c-pulse-kodaly' ||
     id === 'read-8-durations' ||
-    id === 'read-17-meters-syncopation'
+    id === 'read-17-meters-syncopation' ||
+    id === 'read-17b-aksak-syncopation'
   ) {
     return 'rhythm_tree';
   }
@@ -153,6 +154,8 @@ export const STEP20_MINOR_VARIANTS: Record<
 };
 
 export const WEAK_LESSONS_STORAGE_KEY = 'sa11_weak_lessons_v1';
+export const LAST_LESSON_STORAGE_KEY = 'sa11_last_lesson_v1';
+export const CONCEPT_ANSWERS_STORAGE_KEY = 'sa11_concept_answers_v1';
 
 export function loadWeakLessons(): string[] {
   try {
@@ -162,6 +165,34 @@ export function loadWeakLessons(): string[] {
     return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : [];
   } catch {
     return [];
+  }
+}
+
+export function loadLastLessonId(validIds: string[], fallbackId: string): string {
+  try {
+    const saved = localStorage.getItem(LAST_LESSON_STORAGE_KEY);
+    if (saved && validIds.includes(saved)) return saved;
+  } catch {
+    // ignore
+  }
+  return fallbackId;
+}
+
+export function loadConceptAnswers(): Record<string, number> {
+  try {
+    const raw = localStorage.getItem(CONCEPT_ANSWERS_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    const clean: Record<string, number> = {};
+    for (const [k, v] of Object.entries(parsed as Record<string, unknown>)) {
+      if (typeof v === 'number' && Number.isFinite(v)) {
+        clean[k] = Math.floor(v);
+      }
+    }
+    return clean;
+  } catch {
+    return {};
   }
 }
 

@@ -428,7 +428,7 @@ export const AUDIO_ENGINE_TEST_CASES: UnitTestCase[] = [
     },
   },
   {
-    name: 'SA-11 data, 42-step curriculum, rhythm/grand-staff data, study guides, lessons, and songs are 100% consistent and in range F3–C6',
+    name: 'SA-11 data, 44-step curriculum, rhythm/grand-staff data, study guides, lessons, and songs are 100% consistent and in range F3–C6',
     run: () => {
       assert(SA11_KEYS.length === 32 && SA11_KEYS[0].midi === 53 && SA11_KEYS[31].midi === 84, 'SA11_KEYS must span 53..84');
       assert(SA11_TONES.length === 100, 'SA11_TONES must contain 100 tones');
@@ -437,7 +437,7 @@ export const AUDIO_ENGINE_TEST_CASES: UnitTestCase[] = [
       const bookIds = new Set(ACADEMIC_BOOKS.map((b) => b.id));
       const keyByMidi = new Map(SA11_KEYS.map((k) => [k.midi, k]));
 
-      assert(ACADEMIC_CURRICULUM.length === 42, `Curriculum must have 42 steps, got ${ACADEMIC_CURRICULUM.length}`);
+      assert(ACADEMIC_CURRICULUM.length === 44, `Curriculum must have 44 steps, got ${ACADEMIC_CURRICULUM.length}`);
       const phaseSet = new Set(ACADEMIC_CURRICULUM.map((s) => s.phase));
       assert(phaseSet.size === 8, `Curriculum must have 8 phases, got ${phaseSet.size}`);
       const stepIds = new Set<string>();

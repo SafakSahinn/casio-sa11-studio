@@ -78,10 +78,42 @@ export const EducationPanel: React.FC<EducationPanelProps> = React.memo(({
   onToggleTimer,
   onStartTimer,
 }) => {
-  const [subTab, setSubTab] = useState<'theory' | 'songs' | 'coach' | 'tones'>('theory');
+  const EDU_PREFS_KEY = 'sa11_edu_panel_prefs_v1';
+  const loadEduPrefs = (): { subTab?: 'theory' | 'songs' | 'coach' | 'tones'; lessonId?: string; songId?: string } => {
+    try {
+      const raw = localStorage.getItem(EDU_PREFS_KEY);
+      if (!raw) return {};
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch {
+      return {};
+    }
+  };
+  const initialEduPrefs = useMemo(() => loadEduPrefs(), []);
+
+  const [subTab, setSubTab] = useState<'theory' | 'songs' | 'coach' | 'tones'>(
+    initialEduPrefs.subTab && ['theory', 'songs', 'coach', 'tones'].includes(initialEduPrefs.subTab)
+      ? initialEduPrefs.subTab
+      : 'theory'
+  );
   const [showStaffLabels, setShowStaffLabels] = useState<boolean>(true);
-  const [selectedLesson, setSelectedLesson] = useState<MusicLesson>(MUSIC_LESSONS[0]);
-  const [selectedSong, setSelectedSong] = useState<FamousSong>(FAMOUS_SONGS[0]);
+  const [selectedLesson, setSelectedLesson] = useState<MusicLesson>(
+    () => MUSIC_LESSONS.find((l) => l.id === initialEduPrefs.lessonId) ?? MUSIC_LESSONS[0]
+  );
+  const [selectedSong, setSelectedSong] = useState<FamousSong>(
+    () => FAMOUS_SONGS.find((s) => s.id === initialEduPrefs.songId) ?? FAMOUS_SONGS[0]
+  );
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        EDU_PREFS_KEY,
+        JSON.stringify({ subTab, lessonId: selectedLesson.id, songId: selectedSong.id })
+      );
+    } catch {
+      // ignore storage errors
+    }
+  }, [subTab, selectedLesson.id, selectedSong.id]);
   const [songGenre, setSongGenre] = useState<'Tümü' | SongGenre>('Tümü');
   const [songDiff, setSongDiff] = useState<'Tümü' | 'Kolay' | 'Orta' | 'İleri'>('Tümü');
   const [whiteKeysOnly, setWhiteKeysOnly] = useState<boolean>(false);
@@ -313,6 +345,22 @@ export const EducationPanel: React.FC<EducationPanelProps> = React.memo(({
         </div>
       </div>
 
+      {/* Role Clarity Hint */}
+      <div
+        style={{
+          padding: '8px 12px',
+          borderRadius: 9,
+          background: 'var(--panel)',
+          border: '1px solid var(--border)',
+          fontSize: 12.2,
+          color: 'var(--muted)',
+          lineHeight: 1.45,
+        }}
+      >
+        💡 <strong style={{ color: 'var(--text-h)' }}>Hangi bölümden başlamalıyım?</strong> Sıfırdan nota okuma ve kapsamlı müzik teorisi için sol menüdeki{' '}
+        <strong style={{ color: 'var(--accent)' }}>Temel Eğitim</strong> akademisini; Casio SA-11 hızlı başlangıç, 20 meşhur eser, günlük 15 dk koç ve 100 ton için bu bölümü kullanabilirsin.
+      </div>
+
       {wrongKeyHint && activePracticeKey && (
         <div
           style={{
@@ -374,10 +422,21 @@ export const EducationPanel: React.FC<EducationPanelProps> = React.memo(({
                       </div>
                     )}
                     <div
+                      role="button"
+                      tabIndex={0}
+                      aria-pressed={isSelected}
                       onClick={() => {
                         stopPreview();
                         setSelectedLesson(lesson);
                         onSelectTone(lesson.recommendedToneCode);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          stopPreview();
+                          setSelectedLesson(lesson);
+                          onSelectTone(lesson.recommendedToneCode);
+                        }
                       }}
                       style={{
                         padding: '9px 11px',
@@ -662,10 +721,21 @@ export const EducationPanel: React.FC<EducationPanelProps> = React.memo(({
                 return (
                   <div
                     key={song.id}
+                    role="button"
+                    tabIndex={0}
+                    aria-pressed={isSel}
                     onClick={() => {
                       stopPreview();
                       setSelectedSong(song);
                       onSelectTone(song.recommendedToneCode);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        stopPreview();
+                        setSelectedSong(song);
+                        onSelectTone(song.recommendedToneCode);
+                      }
                     }}
                     style={{
                       padding: '10px 12px',
@@ -846,9 +916,18 @@ export const EducationPanel: React.FC<EducationPanelProps> = React.memo(({
                   return (
                     <div
                       key={`${midi}-${idx}`}
+                      role="button"
+                      tabIndex={0}
                       onClick={() => {
                         const t = SA11_TONES.find((x) => x.code === selectedSong.recommendedToneCode) ?? selectedTone;
                         audioEngine.playShortNote(midi, t);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          const t = SA11_TONES.find((x) => x.code === selectedSong.recommendedToneCode) ?? selectedTone;
+                          audioEngine.playShortNote(midi, t);
+                        }
                       }}
                       style={{
                         minWidth: 54,

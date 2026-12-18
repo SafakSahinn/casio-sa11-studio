@@ -549,6 +549,7 @@ export const FAMOUS_SONGS: FamousSong[] = [
     tip: 'Notaları birbirine bağlayarak (legato) yumuşak ve eşit tempoyla çalın.',
     midiSequence: [76, 74, 72, 71, 69, 67, 69, 71, 72, 71, 69, 67, 65, 64, 65, 67],
     durations: [2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1],
+    fingerings: [5, 4, 3, 2, 1, 2, 3, 4, 5, 4, 3, 2, 1, 2, 1, 3],
     timeSignature: '4/4',
   },
   {
@@ -579,6 +580,9 @@ export const FAMOUS_SONGS: FamousSong[] = [
     description: '4 diyezli (Do♯ Minör) üçlü arpej yürüyüşüyle ünlü, el esnekliği ve yumuşak tuş kontrolü kazandıran başyapıt.',
     tip: 'Her üçlü grubu (G♯4–C♯5–E5) acele etmeden, eşit aralıklarla ve yumuşak çalın.',
     midiSequence: [68, 73, 76, 68, 73, 76, 68, 73, 76, 68, 73, 76, 69, 73, 76, 69, 74, 78],
+    durations: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5],
+    fingerings: [1, 3, 5, 1, 3, 5, 1, 3, 5, 1, 3, 5, 1, 3, 5, 1, 3, 5],
+    timeSignature: '4/4',
   },
   {
     id: 'mozart-turkish-march',
@@ -592,6 +596,9 @@ export const FAMOUS_SONGS: FamousSong[] = [
     description: 'Mehter ritimlerinden esinlenen, çevik parmak tekniği kazandıran efsanevi Mozart sonatı.',
     tip: 'Önce %50 veya %75 hızda B4–A4–G♯4–A4 dörtlü gruplarını netleştirip sonra hızlanın.',
     midiSequence: [71, 69, 68, 69, 72, 74, 72, 71, 72, 76, 77, 76, 75, 76, 83, 81, 80, 81, 83, 81, 80, 81, 84],
+    durations: [0.5, 0.5, 0.5, 0.5, 1, 0.5, 0.5, 0.5, 0.5, 1, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 1.5],
+    fingerings: [3, 2, 1, 2, 4, 4, 3, 2, 3, 5, 4, 3, 2, 3, 5, 4, 3, 4, 5, 4, 3, 4, 5],
+    timeSignature: '2/4',
   },
   {
     id: 'mozart-eine-kleine',
@@ -605,6 +612,8 @@ export const FAMOUS_SONGS: FamousSong[] = [
     description: 'Canlı arpej sıçramalarıyla ritim duygusunu geliştiren en bilinen Mozart serenadı.',
     tip: 'G4–D4 sıçramalarını kısa ve enerjik (staccato) çalın; Ton 30 Strings ile orkestra hissi verir.',
     midiSequence: [67, 62, 67, 62, 67, 62, 67, 71, 74, 72, 69, 72, 69, 72, 69, 66, 69, 62],
+    durations: [1, 0.5, 1, 0.5, 0.5, 0.5, 0.5, 0.5, 2, 1, 0.5, 1, 0.5, 0.5, 0.5, 0.5, 0.5, 2],
+    fingerings: [3, 1, 3, 1, 3, 1, 2, 4, 5, 4, 2, 4, 2, 4, 2, 1, 3, 1],
     keySignature: 'G',
     timeSignature: '4/4',
   },
@@ -637,6 +646,9 @@ export const FAMOUS_SONGS: FamousSong[] = [
     description: 'Neşeli ve parlak Barok keman konçertosunun en ünlü giriş teması.',
     tip: 'Ton 32 Violin veya 00 Piano ile canlı ve net vuruşlarla çalın.',
     midiSequence: [60, 64, 64, 64, 62, 60, 67, 67, 65, 64, 64, 64, 62, 60, 67, 67, 65, 64, 65, 67, 65, 64, 62],
+    durations: [0.5, 1, 1, 1, 0.5, 0.5, 1.5, 0.5, 0.5, 1, 1, 1, 0.5, 0.5, 1.5, 0.5, 0.5, 1, 0.5, 1, 1, 1, 2],
+    fingerings: [1, 3, 3, 3, 2, 1, 5, 5, 4, 3, 3, 3, 2, 1, 5, 5, 4, 3, 4, 5, 4, 3, 2],
+    timeSignature: '4/4',
   },
   {
     id: 'chopin-nocturne',
@@ -650,6 +662,9 @@ export const FAMOUS_SONGS: FamousSong[] = [
     description: 'Romantik dönemin en zarif gece müziği. İfade gücü ve yumuşak tuş kontrolü kazandırır.',
     tip: 'Acele etmeyin; uzun notalarda melodinin nefes almasına izin verin.',
     midiSequence: [67, 76, 74, 76, 74, 72, 67, 72, 69, 67, 65, 64, 62, 64, 65, 67],
+    durations: [0.5, 1.5, 0.5, 0.5, 0.5, 1.5, 0.5, 1.5, 0.5, 1, 0.5, 0.5, 1, 0.5, 0.5, 2],
+    fingerings: [1, 5, 4, 5, 4, 3, 1, 4, 3, 2, 1, 2, 1, 2, 3, 4],
+    timeSignature: '3/4',
   },
   {
     id: 'tchaikovsky-swan-lake',
@@ -663,6 +678,9 @@ export const FAMOUS_SONGS: FamousSong[] = [
     description: 'Dramatik minör tınısıyla ünlü bale teması. La Minör gamını pekiştirmek için mükemmeldir.',
     tip: 'E5 notasını güçlü başlatıp A4–B4–C5–D5 yükselişini akıcı şekilde bağlayın.',
     midiSequence: [76, 69, 71, 72, 74, 76, 72, 76, 72, 76, 69, 72, 69, 65, 72, 69],
+    durations: [2, 0.5, 0.5, 0.5, 0.5, 1.5, 0.5, 1.5, 0.5, 1.5, 0.5, 0.5, 0.5, 0.5, 0.5, 2],
+    fingerings: [5, 1, 2, 3, 4, 5, 3, 5, 3, 5, 2, 4, 2, 1, 4, 2],
+    timeSignature: '4/4',
   },
   {
     id: 'satie-gymnopedie-1',
@@ -676,6 +694,9 @@ export const FAMOUS_SONGS: FamousSong[] = [
     description: 'Minimalist, dingin ve modern piyano eğitiminin en sevilen atmosferik parçası.',
     tip: 'Ton 01 Elec Piano veya 00 Piano ile yavaş ve meditatif bir tempoda çalın.',
     midiSequence: [78, 81, 79, 78, 73, 71, 73, 74, 69, 66],
+    durations: [1, 1, 1, 1, 1, 1, 1, 1, 2, 3],
+    fingerings: [3, 5, 4, 3, 2, 1, 2, 3, 2, 1],
+    timeSignature: '3/4',
   },
   {
     id: 'traditional-greensleeves',
@@ -689,6 +710,9 @@ export const FAMOUS_SONGS: FamousSong[] = [
     description: '6/8 ölçüde, diyezli (G♯) armonik minör geçişi öğreten klasik piyano ve arp eseri.',
     tip: 'Sondaki G♯4 siyah tuşuna dikkat edin; Ton 47 Harp ile harika tınlar.',
     midiSequence: [69, 72, 74, 76, 77, 76, 74, 71, 67, 69, 71, 72, 69, 69, 68, 69, 71, 68, 64],
+    durations: [0.5, 1, 0.5, 1, 0.5, 0.5, 1, 0.5, 1, 0.5, 0.5, 1, 0.5, 1, 0.5, 0.5, 1, 0.5, 1.5],
+    fingerings: [1, 2, 3, 4, 5, 4, 3, 2, 1, 2, 3, 4, 2, 2, 1, 2, 3, 2, 1],
+    timeSignature: '6/8',
   },
   // --- Film & Dizi ---
   {
@@ -703,6 +727,10 @@ export const FAMOUS_SONGS: FamousSong[] = [
     description: 'Modern piyano öğrencilerinin en çok sevdiği, akıcı sağ el melodisine sahip ikonik film müziği.',
     tip: 'G4–B4–A4–G4 kalıbını hafif ve akıcı bir dokunuşla çalın.',
     midiSequence: [67, 71, 69, 67, 66, 67, 69, 66, 67, 71, 69, 67, 66, 67, 71, 74, 71],
+    durations: [0.5, 0.5, 0.5, 0.5, 1, 0.5, 0.5, 1, 0.5, 0.5, 0.5, 0.5, 1, 0.5, 0.5, 1, 1],
+    fingerings: [2, 4, 3, 2, 1, 2, 3, 1, 2, 4, 3, 2, 1, 2, 4, 5, 4],
+    keySignature: 'G',
+    timeSignature: '4/4',
   },
   {
     id: 'godfather-theme',
@@ -732,6 +760,9 @@ export const FAMOUS_SONGS: FamousSong[] = [
     description: 'Yüksek enerjili, 6/8 tempolu macera teması. Ritim ve hız çalışması için birebirdir.',
     tip: 'A3–C4–D4–D4 girişini net ve vurgulu çalın; önce %75 hızda çalışabilirsiniz.',
     midiSequence: [57, 60, 62, 62, 62, 64, 65, 65, 65, 67, 64, 64, 62, 60, 60, 62],
+    durations: [0.5, 0.5, 1, 1, 0.5, 0.5, 1, 1, 0.5, 0.5, 1, 1, 0.5, 0.5, 0.5, 1.5],
+    fingerings: [1, 2, 3, 3, 3, 4, 5, 5, 5, 5, 3, 3, 2, 1, 1, 2],
+    timeSignature: '6/8',
   },
   {
     id: 'harry-potter-hedwig',
@@ -745,6 +776,9 @@ export const FAMOUS_SONGS: FamousSong[] = [
     description: 'Siyah tuş geçişlerini (D♯, F♯) keyifle öğreten büyülü celesta melodisi.',
     tip: 'Orijinal filmdeki gibi Ton 51 Synth-Celesta veya Ton 80 Vibraphone ile deneyin!',
     midiSequence: [59, 64, 67, 66, 64, 71, 69, 66, 64, 67, 66, 63, 65, 59],
+    durations: [0.5, 1.5, 0.5, 1, 1.5, 0.5, 2, 2, 1.5, 0.5, 1, 1.5, 0.5, 2],
+    fingerings: [1, 2, 4, 3, 2, 5, 4, 3, 2, 4, 3, 2, 3, 1],
+    timeSignature: '3/4',
   },
   // --- Türk Müziği ---
   {
@@ -791,6 +825,9 @@ export const FAMOUS_SONGS: FamousSong[] = [
     description: 'Ege yöresinin duygusal ve etkileyici türküsü. Ton 23 Flute veya 00 Piano ile harika tınlar.',
     tip: 'Notaları koparmadan, nefesli enstrüman gibi akıcı çalmaya özen gösterin.',
     midiSequence: [69, 72, 71, 69, 67, 69, 67, 65, 64, 65, 67, 69, 67, 65, 64, 62, 64],
+    durations: [0.5, 1, 0.5, 0.5, 0.5, 1, 0.5, 0.5, 1, 0.5, 0.5, 1, 0.5, 0.5, 0.5, 0.5, 2],
+    fingerings: [3, 5, 4, 3, 2, 3, 2, 1, 2, 3, 4, 5, 4, 3, 2, 1, 2],
+    timeSignature: '4/4',
   },
   {
     id: 'sari-gelin',
@@ -804,5 +841,8 @@ export const FAMOUS_SONGS: FamousSong[] = [
     description: 'Yumuşak, lirik ve duygulu melodisiyle piyano ifadesini geliştiren klasik ezgi.',
     tip: 'Yavaş tempoda her notanın tınlamasına izin verin.',
     midiSequence: [69, 71, 72, 71, 69, 67, 69, 67, 65, 67, 65, 64, 62, 64, 65, 64],
+    durations: [0.5, 0.5, 1, 0.5, 0.5, 0.5, 1, 0.5, 0.5, 1, 0.5, 0.5, 1, 0.5, 0.5, 2],
+    fingerings: [3, 4, 5, 4, 3, 2, 3, 2, 1, 3, 2, 1, 2, 3, 4, 3],
+    timeSignature: '6/8',
   },
 ];

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { SA11_KEYS, SA11_TONES, SA11Key } from '../data/sa11Data';
 import type { VolumeEstimate } from '../audio/audioEngine';
-import { Bell, ChevronDown, ChevronUp, Crosshair, Eye, Maximize2, Minimize2, Pin, PinOff, RotateCcw, SlidersHorizontal, Tag, Volume2 } from 'lucide-react';
+import { Bell, ChevronDown, ChevronUp, Crosshair, Eye, Keyboard, Maximize2, Minimize2, Pin, PinOff, RotateCcw, SlidersHorizontal, Tag, Volume2 } from 'lucide-react';
 import { LivePitchReadout } from './LiveTelemetryWidgets';
 
 interface CasioSA11_3DProps {
@@ -238,6 +238,7 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = React.memo(({
   };
   const [isHidden, setIsHidden] = useState<boolean>(false);
   const [showStageSettings, setShowStageSettings] = useState<boolean>(false);
+  const [showShortcuts, setShowShortcuts] = useState<boolean>(false);
   const [stageHeight, setStageHeight] = useState<number>(215);
   const [isResizing, setIsResizing] = useState<boolean>(false);
   const resizeCleanupRef = useRef<(() => void) | null>(null);
@@ -957,6 +958,13 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = React.memo(({
             <Tag size={13} /> Nota Adları
           </button>
           <button
+            className={`btn btn-sm ${showShortcuts ? 'btn-primary' : ''}`}
+            onClick={() => setShowShortcuts((v) => !v)}
+            title="Bilgisayar klavyesi tuş haritasını göster/gizle"
+          >
+            <Keyboard size={13} /> PC Tuşları
+          </button>
+          <button
             className={`btn btn-sm ${isPinned ? 'btn-primary' : ''}`}
             onClick={handleTogglePin}
             title={isPinned ? 'Klavyeyi üstten çöz' : 'Klavyeyi üstte sabit tut'}
@@ -980,6 +988,64 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = React.memo(({
           </button>
         </div>
       </div>
+
+      {/* PC Keyboard Shortcut Map Popover Bar */}
+      {showShortcuts && (
+        <div
+          style={{
+            padding: '10px 16px',
+            borderBottom: '1px solid var(--border)',
+            background: '#f8faff',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 8,
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
+            <span style={{ fontSize: 12.2, fontWeight: 700, color: 'var(--text-h)' }}>
+              ⌨️ Bilgisayar Klavyesi Tuş Haritası (Tıklayarak veya klavyenden basarak çalabilirsin)
+            </span>
+            <span style={{ fontSize: 11.5, color: 'var(--muted)' }}>
+              Beyaz tuşlar alt sırada · Siyah tuşlar üst sırada (W, E, T, Y, U, O)
+            </span>
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
+            {SA11_KEYS.filter((k) => Boolean(k.pcKey)).map((k) => (
+              <button
+                key={k.midi}
+                type="button"
+                className="btn btn-sm"
+                onMouseDown={() => onVirtualKeyPress(k)}
+                onMouseUp={() => onVirtualKeyRelease(k)}
+                onMouseLeave={() => onVirtualKeyRelease(k)}
+                style={{
+                  padding: '3px 7px',
+                  fontSize: 11,
+                  gap: 4,
+                  background: k.isBlack ? '#1f2937' : '#ffffff',
+                  color: k.isBlack ? '#f8fafc' : 'var(--text-h)',
+                  borderColor: k.midi === 60 ? 'var(--accent)' : 'var(--border)',
+                }}
+                title={`${k.solfege} (${k.note}) — PC Tuşu: ${k.pcKey?.toUpperCase()}`}
+              >
+                <span
+                  className="mono"
+                  style={{
+                    fontWeight: 800,
+                    padding: '0 4px',
+                    borderRadius: 4,
+                    background: k.isBlack ? 'rgba(255,255,255,0.16)' : 'var(--accent-soft)',
+                    color: k.isBlack ? '#fff' : 'var(--accent)',
+                  }}
+                >
+                  {k.pcKey?.toUpperCase()}
+                </span>
+                <span>{k.solfege}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Clean Collapsible Secondary Hardware & Camera Bar */}
       {showStageSettings && (

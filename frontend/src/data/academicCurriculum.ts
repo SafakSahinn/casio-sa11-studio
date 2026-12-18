@@ -1,4 +1,4 @@
-// Graduate-Engineer-Grade 42-Step Academic Music Theory, Acoustics, Harmony & Technique Curriculum
+// Graduate-Engineer-Grade 44-Step Academic Music Theory, Acoustics, Harmony & Technique Curriculum
 // Grounded in: Andre Mount (Fundamentals, Function, and Form — SUNY Open Textbooks),
 // Thomas M. Fiore (Music and Mathematics — Univ. of Michigan), Ferdinand Beyer (Op. 101),
 // Charles-Louis Hanon (Virtuoso Pianist, Part I), Kodály Method & Conservatory Theory.
@@ -172,7 +172,7 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
     title: '1. Müzikal Ses, Gürültü & Sessizlik',
     subtitle: 'Müziğin üç temel yapı taşı: berrak ses, düzensiz gürültü ve bilinçli sessizlik',
     badge: 'İlk Adım',
-    bookRef: 'Dave Benson — Ch. 1 (Waves & Harmonics) · Schmidt-Jones — Ch. 1.1',
+    bookRef: 'Andre Mount — Ch. 1 (Pitch & Acoustics) · Thomas M. Fiore — Harmonics Intro',
     intro:
       'Müzik üç basit yapı taşından oluşur: kulağa net ve berrak gelen müzikal ses, düzensiz gürültü ve melodiyi nefes aldıran bilinçli sessizlik (es). İlk adımda bu üçünü kulağımızla ayırt edip klavyeden ilk berrak sesimizi çıkarıyoruz.',
     deepTheory: [
@@ -207,7 +207,7 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
     title: '2. Klavyede Yön: Kalın (Sol) & İnce (Sağ) Sesler',
     subtitle: 'Soldan sağa gittikçe sesler incelir, sağdan sola kalınlaşır',
     badge: 'Klavye Yönü',
-    bookRef: 'Dave Benson — Ch. 5 (Scales & Temperaments: Equal Temperament)',
+    bookRef: 'Andre Mount — Ch. 1 (12-TET Keyboard) · Thomas M. Fiore — Mod 12 Pitch Space',
     intro:
       'Piyano ve Casio SA-11 klavyesi soldan sağa doğru bir merdiven gibidir: sol taraftaki tuşlar kalın (bas), sağ taraftaki tuşlar ise ince (tiz) ses verir. Bir notadan 12 tuş sağa gittiğinizde aynı notanın daha ince kardeşine (1 oktav üste) ulaşırsınız.',
     deepTheory: [
@@ -242,7 +242,7 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
     title: '3. Siyah Tuş Gruplarıyla DO ve FA Bulma',
     subtitle: '2’li ve 3’lü siyah tuş gruplarıyla klavyede kaybolmadan yerini bul',
     badge: 'DO & FA Çapası',
-    bookRef: 'Ferdinand Beyer — Op. 101 Giriş · Schmidt-Jones — Ch. 1.1',
+    bookRef: 'Ferdinand Beyer — Op. 101 Giriş · Andre Mount — Ch. 1 (Keyboard Layout)',
     intro:
       'Klavyedeki siyah tuşlar rastgele dizilmemiştir: hep "2 siyah – boşluk – 3 siyah" şeklinde gruplanırlar. Bu düzen sayesinde gözünüzü kapatıp dokunarak bile her DO ve FA tuşunu saniyeler içinde bulabilirsiniz.',
     deepTheory: [
@@ -268,7 +268,7 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
     title: '4. 7 Nota Adı: Do–Re–Mi–Fa–Sol–La–Si (C–B)',
     subtitle: 'Beyaz tuşların adları ve uluslararası harf karşılıkları',
     badge: '7 Nota',
-    bookRef: 'Schmidt-Jones — Ch. 1.1 (Pitch & Octaves)',
+    bookRef: 'Andre Mount — Ch. 1 (Pitch & Octaves)',
     intro:
       'Müzikte yalnızca 7 temel nota adı vardır: Do, Re, Mi, Fa, Sol, La, Si — ve sonra tekrar Do’ya döner! Uluslararası kaynaklarda ve klavye ekranlarında bu notalar C–D–E–F–G–A–B harfleriyle gösterilir.',
     deepTheory: [
@@ -332,7 +332,7 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
     title: '6. Sesin 4 Özelliği: İncelik, Süre, Gürlük & Tını',
     subtitle: 'Her müzikal sesi birbirinden ayıran dört temel nitelik',
     badge: '4 Özellik',
-    bookRef: 'Dave Benson — Ch. 1–2 · Konservatuvar Temel Müzik Teorisi 1. Ders',
+    bookRef: 'Andre Mount — Ch. 1–2 (Elements of Music) · Ferdinand Beyer — Op. 101',
     intro:
       'Duyduğumuz her müzikal ses 4 basit özellikle tanımlanır: incelik-kalınlık (yükseklik), kısalık-uzunluk (süre), hafiflik-kuvvet (gürlük) ve enstrümanın kendine özgü ses rengi (tını).',
     deepTheory: [
@@ -368,7 +368,7 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
     title: '7. Ritim, Nabız & Tempo (Ta / Ti-Ti)',
     subtitle: 'Müziğin kalp atışı: eşit vuruşlarla ritim hissi kazanma',
     badge: 'Ritim & Bona',
-    bookRef: 'Schmidt-Jones — Ch. 1.2 (Time Signatures & Rhythm) · Kodály Metodu',
+    bookRef: 'Andre Mount — Ch. 2 (Rhythm & Pulse) · Kodály Metodu',
     intro:
       'Müzikte zaman, yürürken attığımız eşit adımlar gibi düzenli bir nabızla akar. Bu eşit vuruşlara Nabız (Pulse), şarkının hızına Tempo (BPM), vuruşların 4’erli gruplanmasına ise Ölçü denir.',
     deepTheory: [
@@ -412,7 +412,7 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
     title: '8. İlk Melodin: Sol–Mi Aralığı & İlk Şarkıya Geçiş',
     subtitle: 'İnsan kulağının en doğal 2 notasıyla melodi çalma ve Neşeye Övgü’ye hazırlık',
     badge: 'İlk Melodi',
-    bookRef: 'Kodály Relative Solfège · Dave Benson — Ch. 4 (Consonance)',
+    bookRef: 'Kodály Relative Solfège · Andre Mount — Ch. 8 (Intervals & Consonance)',
     intro:
       'Artık notaların yerini ve 5 parmağını biliyorsun! Şimdi insan kulağının doğuştan en kolay tanıdığı iki ses olan "Sol – Mi" (5. ve 3. parmak) ile ilk küçük melodini çalacak, ardından dilersen tek tıkla ilk gerçek şarkına (Neşeye Övgü) geçebileceksin.',
     deepTheory: [
@@ -446,7 +446,7 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
     title: '9. Porte (Dizek) & Sol Anahtarı: Notaların Haritası',
     subtitle: '5 çizgi, 4 boşluk ve alttan 2. çizgideki Sol (G4) referansı',
     badge: 'Porte & Sol Anahtarı',
-    bookRef: 'Schmidt-Jones — Ch. 1.1 (The Staff & Clefs)',
+    bookRef: 'Andre Mount — Ch. 1 (The Staff & Treble Clef)',
     intro:
       'Porte (dizek), müziği kağıda döktüğümüz 5 çizgili haritadır: soldan sağa doğru okudukça zaman ilerler, notalar yukarı çıktıkça ses incelir ve aşağı indikçe kalınlaşır.',
     deepTheory: [
@@ -468,7 +468,7 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
     title: '10. Portedeki 5 Çizgi Notası (Mi – Sol – Si – Re – Fa)',
     subtitle: 'Alttan üste 5 çizginin notalarını görsel hafızaya alma',
     badge: '5 Çizgi',
-    bookRef: 'Schmidt-Jones — Ch. 1.1 · Beyer Op. 101',
+    bookRef: 'Andre Mount — Ch. 1 · Ferdinand Beyer — Op. 101',
     intro:
       'Portedeki 5 çizgi, alttan üste doğru birer nota atlayarak yükselir: 1. çizgi Mi, 2. çizgi Sol, 3. çizgi Si, 4. çizgi Re, 5. çizgi Fa. Bu 5 notayı ezberlediğinde notaların yarısını şimdiden okuyabilirsin!',
     deepTheory: [
@@ -490,7 +490,7 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
     title: '11. Portedeki 4 Boşluk Notası (Fa – La – Do – Mi / F–A–C–E)',
     subtitle: 'Çizgilerin arasındaki 4 boşluk ve akılda kalıcı F-A-C-E kısayolu',
     badge: '4 Boşluk',
-    bookRef: 'Schmidt-Jones — Ch. 1.1',
+    bookRef: 'Andre Mount — Ch. 1 (Treble Staff Spaces)',
     intro:
       '5 çizginin arasındaki 4 boşluk alttan üste Fa – La – Do – Mi notalarını taşır. Harf karşılıkları olan F–A–C–E ("yüz") kelimesi bu 4 boşluğu ömür boyu unutmamanı sağlar!',
     deepTheory: [
@@ -511,7 +511,7 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
     title: '12. Do Majör Diyatonik Merdiveni (T–T–Y–T–T–T–Y)',
     subtitle: 'Majör gamın matematiksel yapısı ve 1 oktav akıcı okuma',
     badge: 'Majör Gam',
-    bookRef: 'Dave Benson — Ch. 5 · Schmidt-Jones — Ch. 2.1 (Major Scales)',
+    bookRef: 'Andre Mount — Ch. 6 (Major Scales) · Thomas M. Fiore — Z₁₂ Scale Steps',
     intro:
       'Herhangi bir kök notadan başlayarak yarım ses cinsinden [2, 2, 1, 2, 2, 2, 1] (Tam–Tam–Yarım–Tam–Tam–Tam–Yarım) adımlarını izlediğinizde Majör Gam (İyonya Modu) elde edilir. Do (C) kökünden başlandığında tüm adımlar tam olarak beyaz tuşlara denk gelir.',
     deepTheory: [
@@ -547,7 +547,7 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
     title: '13. Ek Çizgiler (Ledger Lines) & Geniş Aralık Okuma',
     subtitle: 'Dizek sınırları dışındaki kalın (F3–C4) ve ince (G5–C6) bölge',
     badge: 'Ek Çizgiler',
-    bookRef: 'Schmidt-Jones — Ch. 1.1 (Ledger Lines)',
+    bookRef: 'Andre Mount — Ch. 1 (Ledger Lines)',
     intro:
       '5 çizgilik porte yalnızca E4–F5 (1.1 oktav) bandını kapsar. Casio SA-11’in tam 2.5 oktavlık (F3–C6) aralığını göstermek için dizeğin altına ve üstüne gerektiği kadar kısa ek çizgi eklenir.',
     deepTheory: [
@@ -569,7 +569,7 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
     title: '14. Değiştirici İşaretler (♯, ♭, ♮) & Anarmonik Eşdeğerlik',
     subtitle: 'Kromatik değişim, ölçü içi geçerlilik kuralı ve siyah tuşlar',
     badge: 'Kromatik Sistem',
-    bookRef: 'Schmidt-Jones — Ch. 1.1.3 (Accidentals) · Dave Benson — Ch. 5',
+    bookRef: 'Andre Mount — Ch. 1 (Accidentals) · Thomas M. Fiore — Semitone Arithmetic',
     intro:
       'Porte yalnızca 7 diyatonik dereceyi temsil eder; aradaki 5 kromatik yarım sesi (siyah tuşları) göstermek için notanın soluna değiştirici işaretler (accidentals) yazılır.',
     deepTheory: [
@@ -591,7 +591,7 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
     title: '15. Aralıklar (Intervals) & Akustik Konsonans Matematiği',
     subtitle: '2’li, 3’lü, 4’lü, 5’li ve Oktav: Oranlar ve Hızlı Göreceli Okuma',
     badge: 'Aralık & Armoni',
-    bookRef: 'Dave Benson — Ch. 4 (Consonance & Dissonance) · Schmidt-Jones — Ch. 4.5',
+    bookRef: 'Andre Mount — Ch. 8 (Intervals) · Thomas M. Fiore — Interval Ratios',
     intro:
       'İki nota arasındaki mesafeye Aralık (Interval) denir. Hem akustik uyum (konsonans) hem de hızlı deşifre (göreceli okuma) tamamen aralık bilgisine dayanır.',
     deepTheory: [
@@ -617,7 +617,7 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
     title: '16. Nota Süreleri, Noktalı Notalar & Metronom Disiplini',
     subtitle: 'İkili süre ağacı, nokta (+%50 süre) ve gerçek nota başları',
     badge: 'Ritim Teorisi',
-    bookRef: 'Schmidt-Jones — Ch. 1.2 (Duration & Dots)',
+    bookRef: 'Andre Mount — Ch. 2 (Rhythmic Duration & Dots)',
     intro:
       'Portede notanın şekli ikili (2^k) süre oranlarını kodlar. Bir notanın sağına konulan nokta (örn. Noktalı İkilik 𝅗𝅥.) ise o notanın süresini kendi değerinin yarısı kadar (%50) uzatır: T_noktalı = 1.5 × T.',
     deepTheory: [
@@ -929,36 +929,70 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
     id: 'read-16-expression-form',
     phase: 'Aşama 5 · Eksiksiz Teori: Bas Anahtarı, Minör, Akorlar & Armoni',
     stepNo: 24,
-    title: '24. Müzikal İfade, Nota Yol İşaretleri (Tie/Slur/Tekrar) & Şarkı Formu',
-    subtitle: 'Dinamikler, artikülasyon, bağlar, tekrar/dolap/Coda işaretleri ve şarkı mimarisi',
-    badge: 'İfade & İşaretler',
-    bookRef: 'Andre Mount — Ch. 22 & Part IV (Articulation, Repeats, D.C./Coda & Song Form)',
+    title: '24. Müzikal İfade: Dinamikler (p–f), Artikülasyon & Bağ Farkı (Tie vs. Slur)',
+    subtitle: 'Legato, staccato, fermata, dinamik geçişler ve uzatma bağı ile ifade bağı farkı',
+    badge: 'İfade & Bağlar',
+    bookRef: 'Andre Mount — Ch. 2 & Ch. 22 (Dynamics, Articulation, Tie vs. Slur)',
     intro:
-      'Artık notaları, ritimleri, gamları ve akorları biliyorsun! Bu adımda bunları robot gibi değil nefes alan bir müzisyen gibi çalmayı (İfade), gerçek piyano notalarındaki tekrar/bağ işaretlerini (Tie, Slur, ||:, D.C./Coda, Fermata) okumayı ve şarkı formunu öğreniyoruz.',
+      'Artık notaları, ritimleri, gamları ve akorları biliyorsun! Bu adımda bunları robot gibi değil nefes alan bir müzisyen gibi çalmayı — dinamikleri (p, f, crescendo), artikülasyonu (legato, staccato, fermata) ve Tie ile Slur arasındaki kritik farkı öğreniyoruz.',
     deepTheory: [
       'Artikülasyon & Bağ Farkı (Tie vs. Slur):\n• Legato / İfade Bağı (Slur): Farklı notaların üstündeki kavisli çizgidir — notaları kesintisiz, şarkı söyler gibi birbirine bağla demektir.\n• Uzatma Bağı (Tie): AYNI notanın iki kez yan yana yazılıp kavisle birleştirilmesidir — 2. notaya tekrar basma, ilk notanın süresini ikincisi kadar uzat!\n• Staccato (Kesik / Noktalı): Nota başının üstünde/altında nokta vardır; kısa ve zıplayarak çal.\n• Fermata (𝄐): Notayı veya es’i müziksel hissinle normal süresinden biraz daha uzun tut.',
-      'Dinamikler & Nota Yol İşaretleri (Repeat / D.C. / D.S. / Coda):\n• Dinamikler: pp < p < mp < mf < f < ff · Crescendo (<) güçlen, Decrescendo (>) yumuşa.\n• Tekrar İşareti (||: … :||) ve 1./2. Dolap: İki noktalı kalın çizgi arasındaki bölümü başa dönüp bir kez daha çal; 2. turda 1. dolabı atlayıp 2. dolaptan devam et!\n• D.C. al Fine (Da Capo): En başa dön ve "Fine" (Son) yazan yerde bitir. D.S. al Coda (Dal Segno): "𝄋" (Segno) işaretine dön, "To Coda"ya gelince "⊕" (Coda) bitiş bölümüne atla!',
-      'Müzikal Form (Şarkıların Mimari Planı): İkili Form (A–B), Üçlü Form (A–B–A), Rondo (A–B–A–C–A) ve Pop Formu (Intro – Kıta/Verse – Nakarat/Chorus – Köprü/Bridge – Outro).',
+      'Dinamikler (Ses Yüksekliği & Nefes): pp (çok hafif) < p (hafif) < mp < mf (orta güçlü) < f (güçlü) < ff (çok güçlü). Crescendo (<) giderek güçlen, Decrescendo (>) giderek yumuşa demektir.',
     ],
     formulaBox: {
-      title: 'Klasik Formlar & Nota Yol Haritası Sembolleri',
-      equation: 'Tie (Aynı nota: süre ekle) ≠ Slur (Farklı nota: bağlı çal)   |   ||: A :||  ·  D.C. al Fine  ·  D.S. al Coda (⊕)  ·  𝄐',
+      title: 'İfade & Artikülasyon Özeti',
+      equation: 'Tie (Aynı nota: süre ekle) ≠ Slur (Farklı nota: legato)   |   pp < p < mp < mf < f < ff   |   𝄐 Fermata',
       explanation:
-        'Gerçek piyano notalarını (ör. Beyer Op. 101) açtığında bu işaretler sayesinde sayfalarca tekrarı tek bakışta takip edebilirsin.',
+        'Aynı nota dizisi yalnızca legato/staccato ve p→f dinamikleriyle bambaşka bir duyguya dönüşür.',
     },
     rules: [
       'Uzatma Bağı (Tie) = Aynı iki notayı tek uzun ses olarak tut · İfade Bağı (Slur) = Farklı notaları kesintisiz (legato) bağla.',
-      '||: … :|| = Bölümü tekrarla · D.C. al Fine = En başa dön, Fine’da bitir · 𝄐 (Fermata) = Zevkle biraz uzat.',
+      'Staccato (nokta) = Kısa ve zıplayarak çal · Fermata (𝄐) = Müziksel hisle biraz uzat.',
       'Crescendo (<) = Yavaşça sesini yükselt · Decrescendo (>) = Yavaşça yumuşat.',
     ],
-    drillTitle: 'Üçlü Form (A–B–A) mini melodisini önce legato (bağlı), sonra staccato (kesik) çalın:',
-    midis: [60, 64, 67, 65, 69, 67, 65, 60, 64, 67, 72],
+    drillTitle: 'Bu kısa ifadeli cümleyi önce legato (bağlı ve yumuşak), sonra staccato (kesik ve canlı) çalın:',
+    midis: [60, 62, 64, 65, 67, 65, 64, 62, 60],
     kind: 'guided',
     visualCards: [
       { big: 'Tie ≠ Slur', title: 'Uzatma vs İfade Bağı', sub: 'Aynı nota = tut · Farklı = legato', midi: 60 },
-      { big: '||: :||', title: 'Tekrar & D.C./Coda', sub: '1./2. Dolap, Fine & Segno (𝄋)', midi: 64 },
+      { big: 'Legato', title: 'Bağlı (Slur)', sub: 'Notaları su gibi birbirine bağla', midi: 64 },
       { big: '𝄐', title: 'Fermata & Staccato', sub: 'Uzatarak dur · Noktalı kesik çal', demoAction: 'dur_sl' },
-      { big: 'p → f', title: 'Crescendo (<) & A–B–A', sub: 'Dinamik yükseliş & Üçlü Form', demoAction: 'dyn_pf' },
+      { big: 'p → f', title: 'Crescendo (<) & Decrescendo (>)', sub: 'Fısıltıdan coşkuya dinamik akış', demoAction: 'dyn_pf' },
+    ],
+  },
+  {
+    id: 'read-16b-repeats-form',
+    phase: 'Aşama 5 · Eksiksiz Teori: Bas Anahtarı, Minör, Akorlar & Armoni',
+    stepNo: 25,
+    title: '25. Nota Yol İşaretleri (Tekrar, Dolap, D.C./Coda) & Şarkı Formu',
+    subtitle: 'Gerçek piyano notalarındaki tekrar haritasını okumak ve A–B–A şarkı mimarisi',
+    badge: 'Yol Haritası & Form',
+    bookRef: 'Andre Mount — Part IV (Repeats, D.C./D.S./Coda & Song Form) · Beyer Op. 101',
+    intro:
+      'Gerçek bir piyano notası (ör. Beyer Op. 101) açtığında sayfalarca tekrar yazmak yerine kısa yol işaretleri görürsün: ||: :||, 1./2. Dolap, D.C. al Fine ve D.S. al Coda. Bu derste nota üzerindeki trafik işaretlerini ve şarkıların A–B–A mimarisini çözüyoruz.',
+    deepTheory: [
+      'Nota Yol İşaretleri (Repeat / Dolap / D.C. / D.S. / Coda):\n• Tekrar İşareti (||: … :||) ve 1./2. Dolap: İki noktalı kalın çizgi arasındaki bölümü başa dönüp bir kez daha çal; 2. turda 1. dolabı atlayıp 2. dolaptan devam et!\n• D.C. al Fine (Da Capo): En başa dön ve "Fine" (Son) yazan yerde bitir.\n• D.S. al Coda (Dal Segno): "𝄋" (Segno) işaretine dön, "To Coda"ya gelince "⊕" (Coda) bitiş bölümüne atla!',
+      'Müzikal Form (Şarkıların Mimari Planı): İkili Form (A–B), Üçlü Form (A–B–A), Rondo (A–B–A–C–A) ve Pop Formu (Intro – Kıta/Verse – Nakarat/Chorus – Köprü/Bridge – Outro).',
+    ],
+    formulaBox: {
+      title: 'Nota Yol Haritası & Şarkı Mimarisi',
+      equation: '||: A :|| (1./2. Dolap)   |   D.C. al Fine   |   D.S. (𝄋) al Coda (⊕)   |   A – B – A',
+      explanation:
+        'Yazılı notasyondaki tekrar işaretleri, yazılımdaki döngü (loop) ve atlama (goto) komutları gibi sayfayı sade ve okunabilir tutar.',
+    },
+    rules: [
+      '||: … :|| = Bölümü tekrarla; 1. ve 2. dolap varsa ikinci turda 1. dolabı atla.',
+      'D.C. al Fine = En başa dön, "Fine" yazan yerde bitir.',
+      'A–B–A (Üçlü Form) = Ana tema (A) → Kontrast orta bölüm (B) → Eve dönüş (A).',
+    ],
+    drillTitle: 'Üçlü Form (A–B–A) mini melodisini çalın: A (Do–Mi–Sol), B (Fa–La–Sol–Fa), A (Do–Mi–Sol–Do5):',
+    midis: [60, 64, 67, 65, 69, 67, 65, 60, 64, 67, 72],
+    kind: 'guided',
+    visualCards: [
+      { big: '||: :||', title: 'Tekrar İşareti', sub: 'İki noktalı çizgi arasını 2 kez çal', midi: 60 },
+      { big: '1. / 2.', title: '1. ve 2. Dolap', sub: '2. turda 1. dolabı atla, 2’den çık', midi: 64 },
+      { big: 'D.C. / ⊕', title: 'D.C. al Fine & Coda', sub: 'Başa/Segno’ya dön ve bitişe atla', midi: 67 },
+      { big: 'A–B–A', title: 'Üçlü Şarkı Formu', sub: 'Tema → Kontrast → Eve Dönüş', midi: 72 },
     ],
   },
 
@@ -966,33 +1000,98 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
   {
     id: 'read-17-meters-syncopation',
     phase: 'Aşama 6 · İleri Ritim, Akor Çevrimleri, Modlar & Yedili Armoni',
-    stepNo: 25,
-    title: '25. Ölçü Birimleri (2/4, 3/4, 4/4, 6/8), Aksak Usuller (7/8, 9/8), Üçleme & Senkop',
-    subtitle: 'Marş, vals, 6/8 salınım, Anadolu aksak ritimleri ve modern groove nabzı',
-    badge: 'İleri Ritim',
-    bookRef: 'Andre Mount — Ch. 3–4 (Simple & Compound Meter, Triplets, Syncopation) · Türk Müziği Aksak Usuller',
+    stepNo: 26,
+    title: '26. Basit & Bileşik Ölçü Birimleri (2/4, 3/4, 4/4 ve 6/8)',
+    subtitle: 'Marş, vals, standart pop nabzı ve 6/8 bileşik salınım hissi',
+    badge: 'Ölçü Birimleri',
+    bookRef: 'Andre Mount — Ch. 3–4 (Simple & Compound Meter: 2/4, 3/4, 4/4, 6/8)',
     intro:
-      'Şimdiye kadar hep 4’lük (1–2–3–4) saydık. Oysa müziğin yürüyüş karakterini belirleyen şey ölçü birimidir: 2/4 marş gibi yürür, 3/4 vals gibi döner, 6/8 ninni gibi sallanır, 7/8 ve 9/8 ise Anadolu/Balkan aksak ritimlerinin topallayan büyüsünü yaratır!',
+      'Şimdiye kadar hep 4’lük (1–2–3–4) saydık. Oysa müziğin yürüyüş karakterini belirleyen şey ölçü birimidir: 2/4 marş gibi yürür, 3/4 vals gibi döner, 6/8 ise ninni ve balad gibi iki büyük dalga halinde sallanır!',
     deepTheory: [
-      'Basit (2/4, 3/4, 4/4) & Bileşik (6/8) Ölçüler: Basit ölçülerde her ana vuruş 2 eşit parçaya bölünür. 6/8 bileşik ölçüde ise 6 sekizlik, "1–2–3 · 4–5–6" şeklinde 2 büyük üçlü salınım halinde hissedilir.',
-      'Aksak (Asimetrik) Ölçüler — 5/8, 7/8 ve 9/8 (Anadolu & Balkan Ritimleri): İkili (2) ve üçlü (3) grupların birleşiminden doğar! Karadeniz horonu ve pek çok türkü 7/8 (2+2+3: "bir-iki · bir-iki · bir-iki-üç"), Ege zeybeği ve Roman havası ise 9/8 (2+2+2+3: "bir-iki · bir-iki · bir-iki · bir-iki-üç") aksak kalıbıyla akar!',
+      'Basit Ölçüler (2/4, 3/4, 4/4): Her ana vuruş 2 eşit parçaya bölünür ("bir-ve, iki-ve"). 2/4 canlı marş/polka, 3/4 dönen vals ("BİR–iki–üç"), 4/4 ise klasik/pop/rock müziğin ana ölçüsüdür.',
+      'Bileşik Ölçü (6/8): Üstte 6 görünse de 6 tane tekil vuruş yerine "1–2–3 · 4–5–6" şeklinde 2 büyük üçlü salınım (2×3) olarak hissedilir. 3/4 (3×2) ile 6/8 (2×3) aynı sayıda sekizlik içerir ama vurguları tamamen farklıdır!',
+    ],
+    formulaBox: {
+      title: 'Basit ve Bileşik Ölçü Farkı',
+      equation: '2/4: [2+2]  |  3/4 (Vals): [2+2+2]  |  4/4: [2+2+2+2]  |  6/8 (Salınım): [3+3]',
+      explanation:
+        '3/4 üçlü yürür (BİR–iki–üç), 6/8 ise iki büyük üçlü dalga gibi sallanır (BİR-2-3 · DÖRT-5-6).',
+    },
+    rules: [
+      '2/4 (Marş) = BİR–iki · 3/4 (Vals) = BİR–iki–üç · 4/4 = BİR–iki–üç–dört.',
+      '6/8 (Bileşik) = BİR-2-3 · DÖRT-5-6 (iki büyük üçlü salınım).',
+      '3/4 ve 6/8 aynı toplam süreye (6 sekizlik) sahiptir ama vurgu yerleri farklıdır.',
+    ],
+    drillTitle: '3/4 Vals ölçüsünde akıcı üçlü melodiyi porte üzerinden çalın:',
+    midis: [60, 64, 67, 62, 65, 69, 64, 67, 72],
+    durations: [1, 1, 1, 1, 1, 1, 1, 1, 1],
+    timeSignature: '3/4',
+    rhythmPattern: {
+      name: '3/4 Vals Nabzı (BUM – çak – çak)',
+      timeSig: '3/4 Vals',
+      bpm: 96,
+      beatOffsets: [0, 1, 2],
+      accentHalfBeats: [0],
+      totalBeats: 3,
+      labels: ['1 (BUM!)', '2 (çak)', '3 (çak)'],
+    },
+    rhythmPatterns: [
+      {
+        name: '3/4 Vals Nabzı (BUM – çak – çak)',
+        timeSig: '3/4 Vals',
+        bpm: 96,
+        beatOffsets: [0, 1, 2],
+        accentHalfBeats: [0],
+        totalBeats: 3,
+        labels: ['1 (BUM!)', '2 (çak)', '3 (çak)'],
+      },
+      {
+        name: '6/8 Bileşik Salınım [3 + 3]',
+        timeSig: '6/8',
+        bpm: 76,
+        beatOffsets: [0, 0.5, 1, 1.5, 2, 2.5],
+        accentHalfBeats: [0, 3],
+        totalBeats: 3,
+        labels: ['1 (GÜÇ)', '2', '3', '4 (Orta)', '5', '6'],
+      },
+    ],
+    kind: 'durations',
+    visualCards: [
+      { big: '2/4', title: 'Marş Ölçüsü', sub: 'BİR–iki · canlı yürüyüş', midi: 60 },
+      { big: '3/4', title: 'Vals Ölçüsü', sub: 'BİR–iki–üç (dönen dans)', midi: 64 },
+      { big: '4/4', title: 'Standart Ölçü', sub: 'Pop, rock ve klasik nabız', midi: 67 },
+      { big: '6/8', title: 'Bileşik Salınım', sub: 'BİR-2-3 · DÖRT-5-6 (balad)', midi: 72 },
+    ],
+  },
+  {
+    id: 'read-17b-aksak-syncopation',
+    phase: 'Aşama 6 · İleri Ritim, Akor Çevrimleri, Modlar & Yedili Armoni',
+    stepNo: 27,
+    title: '27. Anadolu Aksak Usulleri (7/8, 9/8), Üçleme & Senkop',
+    subtitle: 'Horon ve zeybek ritimleri, üçleme (triplet) ve modern groove senkobu',
+    badge: 'Aksak & Senkop',
+    bookRef: 'Andre Mount — Ch. 4 (Triplets & Syncopation) · Türk Müziği Aksak Usuller',
+    intro:
+      'Simetrik ölçülerin dışına çıkıyoruz! Karadeniz horonu (7/8) ve Ege zeybeği/Roman havasının (9/8) topallayan enerjisini oluşturan Anadolu aksak usullerini, üçlemeyi ve modern pop/caz groove’unun kalbi olan senkobu birlikte uyguluyoruz.',
+    deepTheory: [
+      'Aksak (Asimetrik) Ölçüler — 7/8 ve 9/8 (Anadolu & Balkan Ritimleri): İkili (2) ve üçlü (3) grupların birleşiminden doğar! Karadeniz horonu ve pek çok türkü 7/8 (2+2+3: "bir-iki · bir-iki · bir-iki-üç"), Ege zeybeği ve Roman havası ise 9/8 (2+2+2+3: "bir-iki · bir-iki · bir-iki · bir-iki-üç") aksak kalıbıyla akar!',
       'Üçleme (Triplet) & Senkop (Syncopation): 2’lik zamanın içine 3 eşit nota sığdırmaya üçleme denir. Güçlü vuruş yerine aradaki "ve" (zayıf) ana vurgu koymak ise caz, pop ve funk müziğe enerjisini veren senkoptur.',
     ],
     formulaBox: {
-      title: 'Basit, Bileşik & Aksak Ölçü Gruplamaları',
-      equation: '3/4: [2+2+2]  |  6/8: [3+3]  |  7/8 Aksak: [2+2+3]  |  9/8 Aksak: [2+2+2+3]',
+      title: 'Aksak Ölçüler & Senkop Formülü',
+      equation: '7/8 Aksak: [2+2+3]  |  9/8 Aksak: [2+2+2+3]  |  Senkop: 1 – (2-ve!) – (3-ve!) – 4',
       explanation:
         'Aksak usullerdeki son "3"lü uzama, kulağa karakteristik enerjik bir salınım verir; 7/8 = iki kısa + bir uzun adım, 9/8 = üç kısa + bir uzun adım!',
     },
     rules: [
-      '3/4 (Vals) = BİR–iki–üç · 6/8 (Salınım) = BİR-2-3 · DÖRT-5-6.',
       '7/8 Aksak = [2+2+3] (kısa–kısa–uzun) · 9/8 Aksak = [2+2+2+3] (kısa–kısa–kısa–uzun).',
-      'Senkop, vurguyu zayıf vuruşa taşıyarak ritme enerjik sürpriz kazandırır.',
+      'Üçleme (Triplet), 1 vuruşun içine 2 yerine 3 eşit nota sığdırmaktır.',
+      'Senkop, vurguyu zayıf vuruşa ("ve" anına) taşıyarak ritme enerjik sürpriz kazandırır.',
     ],
-    drillTitle: '3/4 Vals ölçüsünde noktalı nota ve senkoplu ritmik figürü porte üzerinden çalın:',
+    drillTitle: 'Noktalı ve senkoplu ritmik figürü porte üzerinden çalın:',
     midis: [60, 64, 67, 62, 65, 69, 64, 67, 72],
     durations: [1.5, 0.5, 1, 1, 1, 1, 0.5, 1, 1.5],
-    timeSignature: '3/4',
+    timeSignature: '4/4',
     rhythmPattern: {
       name: '4/4 Senkop & Salınım (1 – 2-ve – 3-ve – 4)',
       timeSig: '4/4 Senkop',
@@ -1011,24 +1110,6 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
         accentHalfBeats: [0, 4],
         totalBeats: 4,
         labels: ['1 (Kuvvetli)', '2-ve (Senkop!)', '3-ve (Senkop!)', '4 (Kapanış)'],
-      },
-      {
-        name: '3/4 Vals Nabzı (BUM – çak – çak)',
-        timeSig: '3/4 Vals',
-        bpm: 96,
-        beatOffsets: [0, 1, 2],
-        accentHalfBeats: [0],
-        totalBeats: 3,
-        labels: ['1 (BUM!)', '2 (çak)', '3 (çak)'],
-      },
-      {
-        name: '6/8 Bileşik Salınım [3 + 3]',
-        timeSig: '6/8',
-        bpm: 76,
-        beatOffsets: [0, 0.5, 1, 1.5, 2, 2.5],
-        accentHalfBeats: [0, 3],
-        totalBeats: 3,
-        labels: ['1 (GÜÇ)', '2', '3', '4 (Orta)', '5', '6'],
       },
       {
         name: '7/8 Anadolu Aksak [2 + 2 + 3] (Horon / Türkü)',
@@ -1051,17 +1132,17 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
     ],
     kind: 'durations',
     visualCards: [
-      { big: '3/4', title: 'Vals Ölçüsü', sub: 'BİR–iki–üç (dönen dans)', midi: 60 },
-      { big: '6/8', title: 'Bileşik Salınım', sub: 'BİR-2-3 · DÖRT-5-6 (balad)', midi: 64 },
-      { big: '7/8 · 9/8', title: 'Aksak Usuller', sub: '2+2+3 & 2+2+2+3 (Anadolu)', midi: 67 },
-      { big: 'Sync', title: 'Senkop & Üçleme', sub: 'Zayıf vuruşa sürpriz vurgu', demoAction: 'dur_sl' },
+      { big: '7/8', title: 'Anadolu 7/8 Aksak', sub: '2+2+3 (kısa–kısa–uzun)', midi: 60 },
+      { big: '9/8', title: 'Anadolu 9/8 Aksak', sub: '2+2+2+3 (Zeybek / Roman)', midi: 64 },
+      { big: '3’leme', title: 'Üçleme (Triplet)', sub: '1 vuruşa 3 eşit nota', midi: 67 },
+      { big: 'Sync', title: 'Senkop (Groove)', sub: 'Zayıf vuruşa sürpriz vurgu', demoAction: 'dur_sl' },
     ],
   },
   {
     id: 'read-18-chord-inversions',
     phase: 'Aşama 6 · İleri Ritim, Akor Çevrimleri, Modlar & Yedili Armoni',
-    stepNo: 26,
-    title: '26. Akor Çevrimleri & Ses Yönlendirmesi (Voice Leading)',
+    stepNo: 28,
+    title: '28. Akor Çevrimleri & Ses Yönlendirmesi (Voice Leading)',
     subtitle: 'Elinizi klavyede zıplatmadan pürüzsüz ve profesyonel akor geçişleri',
     badge: 'Çevrim & Geçiş',
     bookRef: 'Andre Mount — Ch. 13 & Ch. 20 (Inversions, Figured Bass 6 / 6-4 & Voice Leading)',
@@ -1101,8 +1182,8 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
   {
     id: 'read-19-diatonic-chords',
     phase: 'Aşama 6 · İleri Ritim, Akor Çevrimleri, Modlar & Yedili Armoni',
-    stepNo: 27,
-    title: '27. Gam İçi Diyatonik Akorlar (I–ii–iii–IV–V–vi–vii°) & Pop Kalıpları',
+    stepNo: 29,
+    title: '29. Gam İçi Diyatonik Akorlar (I–ii–iii–IV–V–vi–vii°) & Pop Kalıpları',
     subtitle: 'Her majör gamdan doğan 7 kardeş akor ve yüzlerce hit şarkının formülü',
     badge: 'Diyatonik Armoni',
     bookRef: 'Andre Mount — Ch. 15 & Ch. 19 (Diatonic Triads, Roman Numerals & Progressions)',
@@ -1143,8 +1224,8 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
   {
     id: 'read-20-seventh-chord-types',
     phase: 'Aşama 6 · İleri Ritim, Akor Çevrimleri, Modlar & Yedili Armoni',
-    stepNo: 28,
-    title: '28. 5 Temel Yedili Akor Rengi (Maj7, Dom7, Min7, Ø7, °7)',
+    stepNo: 30,
+    title: '30. 5 Temel Yedili Akor Rengi (Maj7, Dom7, Min7, Ø7, °7)',
     subtitle: 'Casio SA-11’in 4-ses polifonisiyle caz, lo-fi ve sinematik zenginlik',
     badge: 'Yedili Akorlar',
     bookRef: 'Andre Mount — Ch. 18 (Seventh Chords: Quality, Inversion & Resolution)',
@@ -1186,8 +1267,8 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
   {
     id: 'read-21-pentatonic-blues',
     phase: 'Aşama 6 · İleri Ritim, Akor Çevrimleri, Modlar & Yedili Armoni',
-    stepNo: 29,
-    title: '29. Pentatonik & Blues Gamları (Doğaçlama & Solo Atma)',
+    stepNo: 31,
+    title: '31. Pentatonik & Blues Gamları (Doğaçlama & Solo Atma)',
     subtitle: '"Yanlış nota" olmadan özgürce melodi uydurmanın sırrı',
     badge: 'Doğaçlama',
     bookRef: 'Andre Mount — Ch. 16 (Pentatonic, Blues & Non-Diatonic Scales)',
@@ -1222,8 +1303,8 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
   {
     id: 'read-22-church-modes',
     phase: 'Aşama 6 · İleri Ritim, Akor Çevrimleri, Modlar & Yedili Armoni',
-    stepNo: 30,
-    title: '30. 7 Kilise Modu (Dorian, Phrygian, Lydian, Mixolydian...)',
+    stepNo: 32,
+    title: '32. 7 Kilise Modu (Dorian, Phrygian, Lydian, Mixolydian...)',
     subtitle: 'Aynı beyaz tuşlarla film müziği, caz, İspanyol ve Akdeniz/Türk renkleri',
     badge: 'Modlar',
     bookRef: 'Andre Mount — Ch. 16 (Diatonic Modes: Ionian through Locrian)',
@@ -1259,8 +1340,8 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
   {
     id: 'read-23-cadences-phrases',
     phase: 'Aşama 7 · İleri Armoni, Modülasyon, Matematik & Klavye Tekniği',
-    stepNo: 31,
-    title: '31. Kadans Türleri (Tam, Yarım, Plagal, Aldatıcı) & Cümle Yapısı',
+    stepNo: 33,
+    title: '33. Kadans Türleri (Tam, Yarım, Plagal, Aldatıcı) & Cümle Yapısı',
     subtitle: 'Müziğin noktalama işaretleri: virgül, nokta, "Amin" ve ters köşe!',
     badge: 'Kadans & Cümle',
     bookRef: 'Andre Mount — Ch. 22 & Ch. 24 (Cadences, Periods & Musical Sentences)',
@@ -1301,8 +1382,8 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
   {
     id: 'read-24-secondary-dominants',
     phase: 'Aşama 7 · İleri Armoni, Modülasyon, Matematik & Klavye Tekniği',
-    stepNo: 32,
-    title: '32. İkincil Dominantlar (V/V), Ödünç Akorlar & Modülasyon',
+    stepNo: 34,
+    title: '34. İkincil Dominantlar (V/V), Ödünç Akorlar & Modülasyon',
     subtitle: 'Gam dışından tek bir siyah tuşla filme yakışan epik renk ve ton değişimi',
     badge: 'Kromatik Armoni',
     bookRef: 'Andre Mount — Ch. 26–28 (Secondary Dominants, Mode Mixture & Modulation)',
@@ -1344,8 +1425,8 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
   {
     id: 'read-25-counterpoint-melody',
     phase: 'Aşama 7 · İleri Armoni, Modülasyon, Matematik & Klavye Tekniği',
-    stepNo: 33,
-    title: '33. Melodi Yazımı, Akor Dışı Sesler & Kontrpuan Temelleri',
+    stepNo: 35,
+    title: '35. Melodi Yazımı, Akor Dışı Sesler & Kontrpuan Temelleri',
     subtitle: 'Güzel melodi nasıl yazılır? Geçit sesleri, sus4 süspansiyonları ve iki sesli uyum',
     badge: 'Melodi & Kontrpuan',
     bookRef: 'Andre Mount — Ch. 21 & Ch. 23 (Non-Chord Tones, Suspensions & Counterpoint)',
@@ -1384,8 +1465,8 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
   {
     id: 'read-26-math-z12-plr',
     phase: 'Aşama 7 · İleri Armoni, Modülasyon, Matematik & Klavye Tekniği',
-    stepNo: 34,
-    title: '34. Müzik Matematiği: Z₁₂, Transpozisyon & Neo-Riemannian PLR',
+    stepNo: 36,
+    title: '36. Müzik Matematiği: Z₁₂, Transpozisyon & Neo-Riemannian PLR',
     subtitle: 'Tek parmak hareketiyle film müziği akor dönüşümleri (Thomas Fiore kitabı)',
     badge: 'Matematik & PLR',
     bookRef: 'Thomas M. Fiore — Music and Mathematics (Ch. 1–4: Z₁₂, Tₙ/Iₙ & PLR Group)',
@@ -1430,8 +1511,8 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
   {
     id: 'read-27-beyer-two-hands',
     phase: 'Aşama 7 · İleri Armoni, Modülasyon, Matematik & Klavye Tekniği',
-    stepNo: 35,
-    title: '35. İki El Koordinasyonu & Alberti Bası (Beyer Op. 101)',
+    stepNo: 37,
+    title: '37. İki El Koordinasyonu & Alberti Bası (Beyer Op. 101)',
     subtitle: 'Sol elde akıcı eşlik kalıbı + sağ elde melodi (Mozart & Beyer metodu)',
     badge: 'Beyer & İki El',
     bookRef: 'Ferdinand Beyer — Op. 101 (Part II: Two-Hand Independence & Accompaniment)',
@@ -1477,8 +1558,8 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
   {
     id: 'read-28-hanon-technique',
     phase: 'Aşama 7 · İleri Armoni, Modülasyon, Matematik & Klavye Tekniği',
-    stepNo: 36,
-    title: '36. Parmak Çevikliği, Başparmak Geçişi & Hanon Virtüözlük Planı',
+    stepNo: 38,
+    title: '38. Parmak Çevikliği, Başparmak Geçişi & Hanon Virtüözlük Planı',
     subtitle: '1–2–3–[1] gam geçiş tekniği, Hanon No. 1 ve ömür boyu günlük çalışma sistemi',
     badge: 'Hanon & Teknik',
     bookRef: 'Charles-Louis Hanon — The Virtuoso Pianist Part I (Etüt 1–20) · Beyer Op. 101',
@@ -1517,8 +1598,8 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
   {
     id: 'read-29-musical-forms',
     phase: 'Aşama 8 · Müzik Formları, Caz/Pop Armoni, Kontrpuan & Makam Köprüsü',
-    stepNo: 37,
-    title: '37. Büyük Müzik Formları: Binary (AB), Ternary (ABA), Rondo & Sonat',
+    stepNo: 39,
+    title: '39. Büyük Müzik Formları: Binary (AB), Ternary (ABA), Rondo & Sonat',
     subtitle: 'Tekrar, kontrast ve gelişim: büyük bestelerin mimari planı',
     badge: 'Büyük Formlar',
     bookRef: 'Andre Mount — Part VI (Binary, Ternary, Rondo & Sonata-Allegro Form)',
@@ -1555,8 +1636,8 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
   {
     id: 'read-30-jazz-pop-ii-v-i',
     phase: 'Aşama 8 · Müzik Formları, Caz/Pop Armoni, Kontrpuan & Makam Köprüsü',
-    stepNo: 38,
-    title: '38. Caz & Pop Armonisi: ii–V–I, add9/6 Uzantıları & Triton İkamesi',
+    stepNo: 40,
+    title: '40. Caz & Pop Armonisi: ii–V–I, add9/6 Uzantıları & Triton İkamesi',
     subtitle: 'Modern lo-fi, caz piyano ve zengin pop akor renkleri (4-ses polifoni)',
     badge: 'Caz & Pop',
     bookRef: 'Andre Mount — Extended Harmonies & Jazz Voicings · Modern Functional Harmony',
@@ -1600,8 +1681,8 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
   {
     id: 'read-31-counterpoint-species',
     phase: 'Aşama 8 · Müzik Formları, Caz/Pop Armoni, Kontrpuan & Makam Köprüsü',
-    stepNo: 39,
-    title: '39. İki Sesli Kontrpuan (1. Tür): Ters Hareket & Paralel 5’li/8’li Kuralı',
+    stepNo: 41,
+    title: '41. İki Sesli Kontrpuan (1. Tür): Ters Hareket & Paralel 5’li/8’li Kuralı',
     subtitle: 'Bach füglerinin temeli: birbirinden bağımsız iki melodinin uyumu',
     badge: 'Kontrpuan',
     bookRef: 'Andre Mount — Species Counterpoint & Voice Independence · Fux Gradus ad Parnassum',
@@ -1644,8 +1725,8 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
   {
     id: 'read-32-chromatic-harmony',
     phase: 'Aşama 8 · Müzik Formları, Caz/Pop Armoni, Kontrpuan & Makam Köprüsü',
-    stepNo: 40,
-    title: '40. Kromatik Armoni: Eksik Yedili Geçişler & Neapolitan (♭II6) Rengi',
+    stepNo: 42,
+    title: '42. Kromatik Armoni: Eksik Yedili Geçişler & Neapolitan (♭II6) Rengi',
     subtitle: 'Romantik dönem ve film müziklerinin sinematik dramatik akorları',
     badge: 'Kromatik Armoni',
     bookRef: 'Andre Mount — Part V (Chromatic Harmony: Diminished 7th, Neapolitan 6th & Augmented 6th)',
@@ -1689,8 +1770,8 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
   {
     id: 'read-33-turkish-makam-bridge',
     phase: 'Aşama 8 · Müzik Formları, Caz/Pop Armoni, Kontrpuan & Makam Köprüsü',
-    stepNo: 41,
-    title: '41. Türk Müziği Makam Köprüsü: Koma vs. 12-TET & Hicaz / Kürdi / Nihavend',
+    stepNo: 43,
+    title: '43. Türk Müziği Makam Köprüsü: Koma vs. 12-TET & Hicaz / Kürdi / Nihavend',
     subtitle: 'Batı klavyesi (Casio SA-11) ile Türk müziği dizileri arasındaki bilimsel köprü',
     badge: 'Makam Köprüsü',
     bookRef: 'Karşılaştırmalı Müzik Kuramı · 12-TET vs. 53-TET (Holdrian Koma) & Makam Dizileri',
@@ -1726,13 +1807,13 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
   {
     id: 'read-34-capstone-composition',
     phase: 'Aşama 8 · Müzik Formları, Caz/Pop Armoni, Kontrpuan & Makam Köprüsü',
-    stepNo: 42,
-    title: '42. Bitirme Atölyesi: Kendi 8 Ölçülük Parçanı Bestele, Armonize Et & Kaydet',
-    subtitle: '42 adımın tamamını tek bir gerçek eserde birleştiren final projesi',
+    stepNo: 44,
+    title: '44. Bitirme Atölyesi: Kendi 8 Ölçülük Parçanı Bestele, Armonize Et & Kaydet',
+    subtitle: '44 adımın tamamını tek bir gerçek eserde birleştiren final projesi',
     badge: 'Bitirme Projesi',
     bookRef: 'Tüm 4 Kaynak Birleşimi: Mount + Fiore + Beyer + Hanon · SA-11 Studio Finali',
     intro:
-      'Tebrikler — 42 adımlı tam kapsamlı müzik yolculuğunun finalindesin! Bu adımda artık sadece başkasının notalarını çalmıyorsun: öğrendiğin tüm form, melodi, akor yürüyüşü ve kayıt becerilerini birleştirip kendi ilk 8 ölçülük parçanı üretiyorsun!',
+      'Tebrikler — 44 adımlı tam kapsamlı müzik yolculuğunun finalindesin! Bu adımda artık sadece başkasının notalarını çalmıyorsun: öğrendiğin tüm form, melodi, akor yürüyüşü ve kayıt becerilerini birleştirip kendi ilk 8 ölçülük parçanı üretiyorsun!',
     deepTheory: [
       '4 Adımda Profesyonel Mini Beste Tarifi (8 Ölçü = Soru + Cevap Cümlesi):\n1) Akor İskeletini Seç: C (2 ölçü) → Am (2 ölçü) → Dm7 (2 ölçü) → G7 → Cmaj7 (2 ölçü).\n2) Soru Melodisi Yaz (Ölçü 1–4): C ve Am akorlarının notalarını temel alıp komşu geçit notalarıyla yükselen, yarım kadans hissi veren bir melodi kur.\n3) Cevap Melodisi Yaz (Ölçü 5–8): Dm7 → G7 gerilimi üstünde doruğa çıkıp Cmaj7’de huzurla eve dön!\n4) Kaydet & Temizle: Parçanı "Music Maker" sekmesinde 16-adımlı ritimle birleştir veya Casio SA-11 Line-In ile "Kayıt Stüdyosu"nda kaydedip stüdyo filtresiyle WAV olarak dışa aktar!',
       'Buradan Sonrası: Sol menüdeki "Klavye Eğitimi → 20 Eser" repertuvarı, "Kütüphane"deki 4 eksiksiz PDF kitap ve "Kayıt Stüdyosu" ömür boyu senin müzik laboratuvarın olarak yanında.',
@@ -1769,7 +1850,7 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
     visualCards: [
       { big: '1–4', title: 'Soru Cümlesi', sub: 'C → Am (merak uyandır)', midi: 60 },
       { big: '5–8', title: 'Cevap & Kadans', sub: 'Dm7 → G7 → Cmaj7', midi: 67 },
-      { big: '42/42', title: 'Mezuniyet!', sub: 'Kendi parçanı kaydet (WAV)', midi: 72 },
+      { big: '44/44', title: 'Mezuniyet!', sub: 'Kendi parçanı kaydet (WAV)', midi: 72 },
     ],
   },
 ];

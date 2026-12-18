@@ -37,6 +37,7 @@ import { AccidentalStyle, KeySignatureId, MusicStaffSVG, GrandStaffSVG, formatSt
 import { IncomingCapstoneComposition } from './MusicMakerPanel';
 import { CapstoneComposerWorkshop, TheoryFlashcardsModal } from './CapstoneAndTools';
 import {
+  CONCEPT_ANSWERS_STORAGE_KEY,
   EAR_CHORDS,
   EAR_INTERVALS,
   extractStartPage,
@@ -44,6 +45,9 @@ import {
   formatEarDirectionHint,
   formatWrongKeyHint,
   generateMeasure,
+  LAST_LESSON_STORAGE_KEY,
+  loadConceptAnswers,
+  loadLastLessonId,
   loadWeakLessons,
   NOTE_DURATIONS,
   pickNextRandom,
@@ -101,8 +105,13 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
   const [viewMode, setViewMode] = useState<'course' | 'library'>('course');
   const [showRoadmap, setShowRoadmap] = useState<boolean>(false);
   const [showFlashcards, setShowFlashcards] = useState<boolean>(false);
-  const [studyTab, setStudyTab] = useState<StudySubTab>('all');
-  const [selectedStepId, setSelectedStepId] = useState<string>(ACADEMIC_CURRICULUM[0].id);
+  const [studyTab, setStudyTab] = useState<StudySubTab>('theory');
+  const [selectedStepId, setSelectedStepId] = useState<string>(() =>
+    loadLastLessonId(
+      ACADEMIC_CURRICULUM.map((s) => s.id),
+      ACADEMIC_CURRICULUM[0].id
+    )
+  );
   const [showNames, setShowNames] = useState<boolean>(true);
   const [showFingerings, setShowFingerings] = useState<boolean>(true);
   const [show3DHint, setShow3DHint] = useState<boolean>(true);
@@ -119,6 +128,11 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
     setWrongKeyHint(null);
     setEarDirHint(null);
     setShowDetailedReading(false);
+    try {
+      localStorage.setItem(LAST_LESSON_STORAGE_KEY, selectedStepId);
+    } catch {
+      // ignore storage errors
+    }
     return () => {
       if (wrongHintTimerRef.current !== null) {
         window.clearTimeout(wrongHintTimerRef.current);
@@ -140,8 +154,16 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
   const [activePdfPage, setActivePdfPage] = useState<number | null>(null);
 
   // Mini Concept Check answers & weak-lesson spaced repetition tracker
-  const [conceptAnswers, setConceptAnswers] = useState<Record<string, number>>({});
+  const [conceptAnswers, setConceptAnswers] = useState<Record<string, number>>(() => loadConceptAnswers());
   const [weakLessons, setWeakLessons] = useState<string[]>(() => loadWeakLessons());
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(CONCEPT_ANSWERS_STORAGE_KEY, JSON.stringify(conceptAnswers));
+    } catch {
+      // ignore storage errors
+    }
+  }, [conceptAnswers]);
   const [roadmapFilter, setRoadmapFilter] = useState<'all' | 'weak' | 'done'>('all');
   const [showTechFormula, setShowTechFormula] = useState<boolean>(false);
   const [showDetailedReading, setShowDetailedReading] = useState<boolean>(false);
@@ -1253,10 +1275,10 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
               {/* Clean Study Section Tabs */}
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 14 }}>
                 {([
-                  { id: 'all', label: 'Geniş Görünüm (Tümü)' },
                   { id: 'theory', label: '1. Sıfırdan Rehber & Teori' },
                   { id: 'practice', label: '2. Klavye Uygulaması & Porte' },
                   { id: 'check', label: '3. Mini Kavram Testi' },
+                  { id: 'all', label: 'Tümü (Tek Sayfa)' },
                 ] as Array<{ id: StudySubTab; label: string }>).map((tab) => (
                   <button
                     key={tab.id}
@@ -1280,17 +1302,41 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
             {/* SECTION 1: BEGINNER GUIDE + DEEP ENGINEERING THEORY + FORMULAS  */}
             {/* =============================================================== */}
             {showTheorySection && (
-              <LessonTheorySection
-                currentLesson={currentLesson}
-                beginnerGuide={beginnerGuide}
-                showDetailedReading={showDetailedReading}
-                onToggleDetailedReading={() => setShowDetailedReading((v) => !v)}
-                showTechFormula={showTechFormula}
-                onToggleTechFormula={() => setShowTechFormula((v) => !v)}
-                onCloseTechFormula={() => setShowTechFormula(false)}
-                onPreviewChord={(midis) => playChordWithVisual(midis, 780)}
-                onPreviewScale={(midis) => playLessonDemo(midis, undefined, true)}
-              />
+              <>
+                <LessonTheorySection
+                  currentLesson={currentLesson}
+                  beginnerGuide={beginnerGuide}
+                  showDetailedReading={showDetailedReading}
+                  onToggleDetailedReading={() => setShowDetailedReading((v) => !v)}
+                  showTechFormula={showTechFormula}
+                  onToggleTechFormula={() => setShowTechFormula((v) => !v)}
+                  onCloseTechFormula={() => setShowTechFormula(false)}
+                  onPreviewChord={(midis) => playChordWithVisual(midis, 780)}
+                  onPreviewScale={(midis) => playLessonDemo(midis, undefined, true)}
+                />
+                {studyTab === 'theory' && (
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      flexWrap: 'wrap',
+                      gap: 10,
+                      padding: '12px 16px',
+                      borderRadius: 10,
+                      background: 'var(--panel)',
+                      border: '1px solid var(--border)',
+                    }}
+                  >
+                    <span style={{ fontSize: 13, color: 'var(--muted)' }}>
+                      Teoriyi kavradıysan şimdi 3D klavye ve porte üzerinde canlı uygulamaya geç!
+                    </span>
+                    <button className="btn btn-sm btn-primary" onClick={() => setStudyTab('practice')}>
+                      2. Klavye Uygulaması & Porte’ye Geç →
+                    </button>
+                  </div>
+                )}
+              </>
             )}
 
             {/* =============================================================== */}
@@ -1491,7 +1537,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
                       </div>
                     </div>
 
-                    <div style={{ display: 'grid', gridTemplateColumns: `repeat(${activeRhythm.labels.length}, minmax(0, 1fr))`, gap: 8 }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(95px, 1fr))', gap: 8 }}>
                       {activeRhythm.labels.map((lbl, idx) => {
                         const isRestTile = lbl.toLowerCase().includes('es');
                         const allSlots = [
@@ -1712,7 +1758,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
                             )}
                           </>
                         )}
-                        {isStepDrillKind && !isChordPractice && (currentLesson.stepNo === 35 || currentLesson.stepNo === 36) && (
+                        {isStepDrillKind && !isChordPractice && (currentLesson.id === 'read-27-beyer-two-hands' || currentLesson.id === 'read-28-hanon-technique') && (
                           <div style={{ display: 'flex', gap: 4, alignItems: 'center' }} title="Etüt hızını seçip metronomu otomatik başlat">
                             {[60, 80, 100].map((bpm) => (
                               <button
@@ -1803,7 +1849,15 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
                             return (
                               <div
                                 key={`${ch.symbol}-${idx}`}
+                                role="button"
+                                tabIndex={0}
                                 onClick={() => playChordWithVisual(ch.midis, 820)}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter' || e.key === ' ') {
+                                    e.preventDefault();
+                                    playChordWithVisual(ch.midis, 820);
+                                  }
+                                }}
                                 style={{
                                   padding: '14px 14px',
                                   borderRadius: 11,
@@ -1902,7 +1956,15 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
                           return (
                             <div
                               key={`${midi}-${idx}`}
+                              role="button"
+                              tabIndex={0}
                               onClick={() => playNoteWithVisual(midi)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter' || e.key === ' ') {
+                                  e.preventDefault();
+                                  playNoteWithVisual(midi);
+                                }
+                              }}
                               style={{
                                 minWidth: 84,
                                 padding: '12px 14px',
@@ -1997,11 +2059,18 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
                           {beginnerGuide &&
                             beginnerGuide.conceptCheck.some((_, idx) => conceptAnswers[`${currentLesson.id}-q${idx}`] === undefined) && (
                               <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text)' }}>
-                                Son adım: Aşağıdaki 2 soruluk Mini Kavram Kontrolü’nü çözerek öğrendiklerini pekiştir ↓
+                                {studyTab === 'all'
+                                  ? 'Son adım: Aşağıdaki 2 soruluk Mini Kavram Kontrolü’nü çözerek öğrendiklerini pekiştir ↓'
+                                  : 'Son adım: 2 soruluk Mini Kavram Testini çözerek öğrendiklerini pekiştir!'}
                               </span>
                             )}
                         </div>
                         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                          {studyTab === 'practice' && beginnerGuide && (
+                            <button className="btn btn-sm btn-primary" onClick={() => setStudyTab('check')}>
+                              3. Mini Kavram Testini Çöz →
+                            </button>
+                          )}
                           {onStartFirstSong &&
                             (currentLesson.id === 'read-0-4-fingers' || currentLesson.id === 'read-0-0d-sol-mi') && (
                               <button className="btn btn-sm btn-ok" onClick={onStartFirstSong}>

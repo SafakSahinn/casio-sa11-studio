@@ -40,6 +40,20 @@ export const RoadmapDrawer: React.FC<RoadmapDrawerProps> = ({
   }
   const totalPhaseCount = new Set(ACADEMIC_CURRICULUM.map((s) => s.phase)).size;
 
+  // Milestone Certificate Breakdown: Aşama 1–5 (Temel Müzik Sertifikası) vs Aşama 6–8 (İleri Armoni & Teknik)
+  const isAdvancedPhase = (phase: string) =>
+    phase.includes('Aşama 6') || phase.includes('Aşama 7') || phase.includes('Aşama 8');
+  const coreSteps = ACADEMIC_CURRICULUM.filter((s) => !isAdvancedPhase(s.phase));
+  const advSteps = ACADEMIC_CURRICULUM.filter((s) => isAdvancedPhase(s.phase));
+  const coreDone = coreSteps.filter((s) => {
+    const p = progressMap[s.id] ?? 0;
+    return s.kind === 'quiz' || s.kind === 'measure' ? p >= 1 : p >= s.midis.length;
+  }).length;
+  const advDone = advSteps.filter((s) => {
+    const p = progressMap[s.id] ?? 0;
+    return s.kind === 'quiz' || s.kind === 'measure' ? p >= 1 : p >= s.midis.length;
+  }).length;
+
   return (
     <div className="card" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 14 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
@@ -68,6 +82,57 @@ export const RoadmapDrawer: React.FC<RoadmapDrawerProps> = ({
             </button>
           </div>
           <span className="chip ok mono">İlerleme: {completedSteps} / {ACADEMIC_CURRICULUM.length}</span>
+        </div>
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: 10 }}>
+        <div
+          style={{
+            padding: '10px 12px',
+            borderRadius: 9,
+            background: coreDone === coreSteps.length ? 'var(--ok-soft)' : 'var(--panel)',
+            border: `1px solid ${coreDone === coreSteps.length ? 'var(--ok)' : 'var(--border)'}`,
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: 8,
+          }}
+        >
+          <div>
+            <div style={{ fontSize: 12.2, fontWeight: 800, color: 'var(--text-h)' }}>
+              🎓 Temel Müzik Sertifikası (Aşama 1–5)
+            </div>
+            <div style={{ fontSize: 11.3, color: 'var(--muted)' }}>
+              Nota okuma, ritim, temel akorlar ve çift el okuma
+            </div>
+          </div>
+          <span className={`chip mono ${coreDone === coreSteps.length ? 'ok' : 'accent'}`}>
+            {coreDone}/{coreSteps.length}
+          </span>
+        </div>
+        <div
+          style={{
+            padding: '10px 12px',
+            borderRadius: 9,
+            background: advDone === advSteps.length ? 'var(--ok-soft)' : 'var(--panel)',
+            border: `1px solid ${advDone === advSteps.length ? 'var(--ok)' : 'var(--border)'}`,
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: 8,
+          }}
+        >
+          <div>
+            <div style={{ fontSize: 12.2, fontWeight: 800, color: 'var(--text-h)' }}>
+              🏆 İleri Armoni & Teknik (Aşama 6–8)
+            </div>
+            <div style={{ fontSize: 11.3, color: 'var(--muted)' }}>
+              Modlar, caz/pop armonisi, kontrpuan, makam ve beste
+            </div>
+          </div>
+          <span className={`chip mono ${advDone === advSteps.length ? 'ok' : ''}`}>
+            {advDone}/{advSteps.length}
+          </span>
         </div>
       </div>
 
@@ -115,9 +180,19 @@ export const RoadmapDrawer: React.FC<RoadmapDrawerProps> = ({
                   return (
                     <div
                       key={step.id}
+                      role="button"
+                      tabIndex={0}
+                      aria-current={isSel ? 'step' : undefined}
                       onClick={() => {
                         onSelectLesson(step.id);
                         onClose();
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          onSelectLesson(step.id);
+                          onClose();
+                        }
                       }}
                       style={{
                         padding: '10px 12px',

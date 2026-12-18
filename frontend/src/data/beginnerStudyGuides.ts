@@ -1127,34 +1127,34 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
 
   'read-16-expression-form': {
     analogy:
-      'Doğru notalara basmak bir şiiri dümdüz, tek sesle okumak gibidir. İfade (dinamikler ve artikülasyon) ise o şiiri vurgulayarak, yer yer fısıldayıp yer yer coşarak ruhla okumaktır! Form ise şiirin kıta ve nakarat düzenidir.',
+      'Doğru notalara basmak bir şiiri dümdüz, tek sesle okumak gibidir. Dinamikler (fısıltıdan coşkuya) ve artikülasyon (bağlı veya kesik) ise o şiiri ruhla okumaktır!',
     lessonSections: [
       {
         heading: '1. Legato, Staccato ve Bağ Farkı (Tie vs. Slur)',
         body: 'Notaların üstünde kavisli bir çizgi gördüğünde iki farklı anlama gelir:\n• Uzatma Bağı (Tie): AYNI iki notayı birleştirir — 2. notaya tekrar basma, ilk notayı ikisinin toplam süresi kadar kesintisiz tut!\n• İfade Bağı (Slur / Legato): FARKLI notaları birleştirir — notaları birbirine su gibi bağlı çal.\n• Staccato (Noktalı): Nota başının üstünde/altında küçük nokta vardır; kısa ve zıplayarak çal. Fermata (𝄐) ise notayı müziksel zevkinle biraz uzat demektir.',
       },
       {
-        heading: '2. Dinamikler (p → f) ve Nota Yol İşaretleri (||: · D.C. · Coda)',
-        body: 'Ses yüksekliği nefes alır: p (hafif), mf (orta), f (güçlü), "<" (Crescendo: güçlen), ">" (Decrescendo: yumuşa). Gerçek bir piyano notasını açtığında yön işaretleriyle karşılaşırsın:\n• Tekrar (||: … :||) ve 1./2. Dolap: Bölümü bir kez daha çal, 2. turda 1. dolabı atlayıp 2. dolaba geç!\n• D.C. al Fine = En başa dön, "Fine"da bitir · D.S. al Coda = Segno (𝄋) işaretine dön, "To Coda"da "⊕" bitiş bölümüne atla!',
+        heading: '2. Dinamikler (pp → ff) ve Nefes Alan Cümleler',
+        body: 'Ses yüksekliği nefes alır: p (hafif), mf (orta), f (güçlü), "<" (Crescendo: giderek güçlen), ">" (Decrescendo: giderek yumuşa). Bir melodiyi çalarken cümlenin ortasına doğru hafifçe güçlenip sonuna doğru yumuşamak müziğe hemen canlılık katar.',
       },
       {
-        heading: '3. Müzikal Form: Şarkılar Nasıl İnşa Edilir?',
-        body: 'İyi bir şarkı ne tamamen tekrardan (sıkıcı) ne de tamamen yenilikten (dağınık) oluşur. En klasik mimari A – B – A (Üçlü Form) yapısıdır: önce ana tema (A) duyulur, sonra kontrast bir orta bölüm (B) gelir, ardından eve dönüş hissiyle tekrar (A) çalınır. Pop şarkılarda ise bunu Kıta (Verse) – Nakarat (Chorus) – Köprü (Bridge) olarak duyarız.',
+        heading: '3. Aynı Melodide Duygu Değişimi',
+        body: 'Aynı 5 notayı yavaş + p + legato çaldığında hüzünlü bir ninniye, hızlı + f + staccato çaldığında ise neşeli bir dansa dönüşür. Gerçek müzikal ifade, nota doğruluğunun üstüne bu rengi ekleyebilmektir.',
       },
     ],
     lightMathNote:
-      'Müzikal form simetri ve kontrast dengesidir: A–B–A palindromik simetriye, tekrar işaretleri (||: :||, D.C., D.S.) ise yazılı notasyonda sıkıştırma (loop/goto) mantığına karşılık gelir.',
+      'Dinamikler ses dalgasının genliğine (desibel), artikülasyon ise notanın zarf süresine (staccato ≈ %40–50 görev döngüsü, legato ≈ %100) karşılık gelir.',
     howToStudy: [
-      'Aşağıdaki A–B–A melodisini önce baştan sona "Legato" (birbirine bağlı ve yumuşak) çal.',
-      'Aynı melodiyi bir kez de "Staccato" (kısa, kesik ve neşeli) çalıp karakterinin nasıl tamamen değiştiğini duy!',
-      'Kütüphanedeki Beyer Op. 101’den bir etüt aç ve sayfadaki tekrar işaretlerini (||: :||), bağları (Tie/Slur) ve dinamikleri (p/f) gözünle işaretle.',
+      'Aşağıdaki 9 notalık cümleyi önce baştan sona "Legato" (birbirine bağlı ve yumuşak) çal.',
+      'Aynı cümleyi bir kez de "Staccato" (kısa, kesik ve neşeli) çalıp karakterinin nasıl tamamen değiştiğini duy!',
+      'Son tekrarda çıkışta Crescendo (<) yaparak güçlen, inişte Decrescendo (>) yaparak yumuşa.',
     ],
     commonMistake:
       'Uzatma Bağı (Tie) ile İfade Bağını (Slur) karıştırmak! Kavis AYNI iki notayı bağlıyorsa 2. notaya tekrar basılmaz (süre eklenir); FARKLI notaları bağlıyorsa sadece akıcı (legato) çalınır.',
     sa11Tip:
-      'Aşama 1–5 (ilk 24 adım) tamamlandı! Şimdi Aşama 6–8 (Adım 25–42) ile ileri ritim, aksak usuller, akor çevrimleri, 7’li akorlar, modlar, caz/kontrpuan, Türk müziği makamları ve kendi bitirme bestene geçebilirsin.',
+      'SA-11 tuşları hız duyarlı olmasa bile legato (bir tuşu bırakırken diğerine basma) ile staccato (tuşa dokunup hemen çekme) farkını anında duyabilirsin!',
     recommendedBookId: 'mount-fundamentals',
-    bookChapterHint: 'Chapter 22 & Part IV · Phrases, Cadences & Musical Form (s. 270)',
+    bookChapterHint: 'Chapter 2 & 22 · Dynamics, Articulation & Ties (s. 18)',
     conceptCheck: [
       {
         q: 'Aynı perdedeki iki yan yana notayı (ör. Do4 – Do4) kavisli çizgiyle birleştiren "Uzatma Bağı (Tie)" ne anlama gelir?',
@@ -1167,6 +1167,50 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
         explanation: 'Tie (Uzatma Bağı) aynı iki notanın süresini toplar; Slur (İfade Bağı) ise farklı notaları legato bağlar.',
       },
       {
+        q: 'Nota başının hemen üstünde veya altında küçük bir nokta (Staccato) varsa nasıl çalınır?',
+        options: [
+          'Normalden iki kat uzun tutularak',
+          'Kısa, kesik ve zıplayarak',
+          'Bir yarım ses tizleştirilerek',
+        ],
+        correctIdx: 1,
+        explanation: 'Staccato notanın süresini kısaltarak canlı ve zıplayan bir artikülasyon verir.',
+      },
+    ],
+  },
+
+  'read-16b-repeats-form': {
+    analogy:
+      'Nota yol işaretleri (||: :||, D.C., Coda) bir otoyolun kavşak tabelaları gibidir; şarkı formu (A–B–A) ise bir binanın oda planıdır!',
+    lessonSections: [
+      {
+        heading: '1. Tekrar İşareti (||: … :||), 1./2. Dolap, D.C. ve Coda',
+        body: 'Gerçek bir piyano notasını açtığında sayfalarca tekrar yazmak yerine kısa yön işaretleri görürsün:\n• Tekrar (||: … :||) ve 1./2. Dolap: Bölümü bir kez daha çal, 2. turda 1. dolabı atlayıp 2. dolaba geç!\n• D.C. al Fine = En başa dön, "Fine"da bitir.\n• D.S. al Coda = Segno (𝄋) işaretine dön, "To Coda"ya gelince "⊕" bitiş bölümüne atla!',
+      },
+      {
+        heading: '2. Müzikal Form: Şarkılar Nasıl İnşa Edilir?',
+        body: 'İyi bir şarkı ne tamamen tekrardan (sıkıcı) ne de tamamen yenilikten (dağınık) oluşur. En klasik mimari A – B – A (Üçlü Form) yapısıdır: önce ana tema (A) duyulur, sonra kontrast bir orta bölüm (B) gelir, ardından eve dönüş hissiyle tekrar (A) çalınır. Pop şarkılarda ise bunu Kıta (Verse) – Nakarat (Chorus) – Köprü (Bridge) olarak duyarız.',
+      },
+      {
+        heading: '3. Gerçek Notada Hızlı Okuma Alışkanlığı',
+        body: 'Yeni bir parçaya başlamadan önce 10 saniye boyunca gözünle sayfadaki tekrar çizgilerini (||: :||), 1./2. dolapları ve "Fine" veya "Coda" işaretlerini taramak çalarken hiç kaybolmamanı sağlar.',
+      },
+    ],
+    lightMathNote:
+      'Müzikal form simetri ve kontrast dengesidir: A–B–A palindromik simetriye, tekrar işaretleri (||: :||, D.C., D.S.) ise yazılı notasyonda döngü (loop/goto) mantığına karşılık gelir.',
+    howToStudy: [
+      'Aşağıdaki A–B–A melodisini çalarken ilk 3 notanın (A), ortadaki 4 notanın (B) ve son 4 notanın (A’) farkını kulağınla ayır.',
+      'Kütüphanedeki Beyer Op. 101’den bir etüt aç ve sayfadaki tekrar işaretlerini (||: :||) ve dolapları gözünle işaretle.',
+      'Sevdiğin bir pop şarkısını dinlerken "Kıta – Nakarat – Köprü" geçişlerini say.',
+    ],
+    commonMistake:
+      '1. ve 2. dolap işaretinde ikinci turda da 1. dolabı çalmak! İkinci turda 1. dolap tamamen atlanır ve doğrudan 2. dolaba geçilir.',
+    sa11Tip:
+      'Tebrikler! Aşama 1–5 (Temel Müzik Sertifikası bölümü) tamamlandı! Şimdi Aşama 6–8 ile ileri ritim, aksak usuller, çevrimler, modlar, caz/kontrpuan ve kendi bitirme bestene geçebilirsin.',
+    recommendedBookId: 'mount-fundamentals',
+    bookChapterHint: 'Part IV · Repeats, Cadences & Musical Form (s. 270)',
+    conceptCheck: [
+      {
         q: 'Bir notanın sonunda "D.C. al Fine" (Da Capo al Fine) yazıyorsa müzisyen ne yapar?',
         options: [
           'Parçayı hemen orada yarıda keser',
@@ -1176,46 +1220,106 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
         correctIdx: 1,
         explanation: 'Da Capo = "Baştan"; D.C. al Fine en başa dönüp Fine (Son) işaretine kadar çal demektir.',
       },
+      {
+        q: 'Üçlü Form (A–B–A) yapısında "B" bölümünün temel görevi nedir?',
+        options: [
+          'A bölümünü birebir kopyalamak',
+          'Ana temaya (A) kontrast oluşturup eve dönüş (tekrar A) hissini güçlendirmek',
+          'Şarkıyı tamamen sessiz geçmek',
+        ],
+        correctIdx: 1,
+        explanation: 'B bölümü kontrast yaratarak A’nın dönüşünü taze ve doyurucu hale getirir.',
+      },
     ],
   },
 
   // === AŞAMA 6: İLERİ RİTİM, AKOR ÇEVRİMLERİ, MODLAR & YEDİLİ ARMONİ ===
   'read-17-meters-syncopation': {
     analogy:
-      'Ölçü birimi, müziğin yürüyüş adımıdır: 2/4 asker yürüyüşüdür (SOL–sağ), 3/4 dönen bir valstir (BİR–iki–üç), 6/8 beşik/salıncak sallanmasıdır (BİR-2-3 · DÖRT-5-6); senkop ise yürürken dans figürü gibi beklenmedik anda hafifçe zıplamaktır.',
+      'Ölçü birimi, müziğin yürüyüş adımıdır: 2/4 asker yürüyüşüdür (SOL–sağ), 3/4 dönen bir valstir (BİR–iki–üç), 6/8 ise beşik/salıncak sallanmasıdır (BİR-2-3 · DÖRT-5-6).',
     lessonSections: [
       {
         heading: '1. Basit Ölçüler: 2/4, 3/4 ve 4/4',
         body: 'Portenin en başındaki kesir gibi görünen iki sayıya "Ölçü Birimi" denir. Üstteki sayı her kutuda kaç vuruş olduğunu söyler: 2/4 marş gibi canlı yürür, 3/4 vals gibi üçlü döner ("BİR–iki–üç"), 4/4 ise pop ve rock müziğin standart nabzıdır. Her bir vuruş doğal olarak ikiye bölünür ("bir-ve, iki-ve").',
       },
       {
-        heading: '2. Bileşik (6/8) ve Anadolu Aksak Usulleri (7/8, 9/8)',
-        body: '6/8’i iki büyük üçlü dalga gibi hissederiz: "BİR-iki-üç · DÖRT-beş-altı". Türk halk ve sanat müziğinin kalbindeki Aksak (asimetrik) ritimler ise 2’li ve 3’lü adımları birleştirir:\n• 7/8 (Horon / Türküler): "bir-iki · bir-iki · bir-iki-üç" (2+2+3 = kısa–kısa–uzun).\n• 9/8 (Zeybek / Roman): "bir-iki · bir-iki · bir-iki · bir-iki-üç" (2+2+2+3 = üç kısa + bir uzun)!',
+        heading: '2. Bileşik Ölçü: 6/8 Salınımı',
+        body: '6/8’i 6 ayrı küçük vuruş yerine iki büyük üçlü dalga gibi hissederiz: "BİR-iki-üç · DÖRT-beş-altı". Romantik baladlarda, ninnilerde ve birçok film müziğinde (ör. Karayip Korsanları) bu akıcı 6/8 salınım vardır.',
       },
       {
-        heading: '3. Üçleme (Triplet) ve Senkop (Groove Sırrı)',
-        body: 'Normalde 1 vuruşa 2 sekizlik sığarken içine 3 eşit nota sıkıştırırsan "Üçleme" olur. Vurguyu her zamanki güçlü "1" veya "3" yerine aradaki zayıf "ve" anına kaydırdığında ise "Senkop" doğar. Modern pop, funk ve caz parçalarını yerimizde duramadan dinlememizin sırrı senkoptur.',
+        heading: '3. 3/4 ile 6/8 Farkını Kulağınla Ayırt Et',
+        body: 'İkisinde de ölçü başına 6 sekizlik vardır ama vurgular tamamen farklıdır: 3/4’te "BİR-ve, İKİ-ve, ÜÇ-ve" (3 küçük adım), 6/8’de ise "BİR-2-3, DÖRT-5-6" (2 geniş salınım) duyulur.',
       },
     ],
     lightMathNote:
-      '3/4 = 3×2 ve 6/8 = 2×3 simetrik bölünmelerken, 7/8 (2+2+3) ve 9/8 (2+2+2+3) asimetrik tamsayı bölünmeleridir — son gruptaki +1 sekizlik uzama aksak salınımın matematiksel kaynağıdır.',
+      '3/4 = 3×2 (üç ikili) ve 6/8 = 2×3 (iki üçlü) aynı toplam 6 sekizliği içerir ama gruplama simetrileri zıttır.',
     howToStudy: [
-      'Ayağınla "BİR–iki–üç" (3/4 vals) ve hemen ardından "BİR-2-3 · DÖRT-5-6" (6/8 salınım) sayarak iki hissi kıyasla.',
-      'Şimdi ellerinle "1-2 · 1-2 · 1-2-3" (7/8) ve "1-2 · 1-2 · 1-2 · 1-2-3" (9/8) vurup Anadolu aksak ritmini bedeninde hisset!',
-      'Aşağıdaki Ders-İçi Ritim Pratiği ile senkop zamanlamanı test et ve 3/4 portedeki noktalı notaları çal.',
+      'Ayağınla önce "BİR–iki–üç" (3/4 vals), hemen ardından "BİR-2-3 · DÖRT-5-6" (6/8 salınım) sayarak iki hissi kıyasla.',
+      'Aşağıdaki Ders-İçi Ritim Pratiği’nde 3/4 Vals ve 6/8 Salınım kalıplarını sırayla vur.',
+      '3/4 portedeki vals melodisini ilk vuruşları hafifçe vurgulayarak çal.',
     ],
     commonMistake:
       '3/4 ve 6/8’i aynı sanmak. 3/4’te 3 ana vuruş vardır ("BİR-iki-üç"), 6/8’te ise 2 büyük üçlü salınım ("BİR-2-3 · DÖRT-5-6") hissedilir.',
     sa11Tip:
       'SA-11 klavyesindeki WALTZ (3/4) ritmiyle MARCH (2/4) veya ROCK (4/4) ritmini art arda açıp farkı kulağınla hemen kıyaslayabilirsin!',
     recommendedBookId: 'mount-fundamentals',
-    bookChapterHint: 'Chapter 3–4 · Simple & Compound Meter, Syncopation (s. 24–52)',
+    bookChapterHint: 'Chapter 3 · Simple & Compound Meter (s. 24–40)',
     conceptCheck: [
       {
         q: 'Vals müziğinin dönen "BİR–iki–üç, BİR–iki–üç" hissi hangi ölçü birimiyle yazılır?',
         options: ['2/4', '3/4', '4/4'],
         correctIdx: 1,
         explanation: '3/4 ölçüsünde her ölçüde 3 dörtlük vuruş vardır ve ilk vuruş vurgulu, diğer ikisi hafiftir (Vals).',
+      },
+      {
+        q: '6/8 bileşik ölçüsü kulağa nasıl gruplanarak duyulur?',
+        options: [
+          'İki büyük üçlü salınım halinde (1-2-3 · 4-5-6)',
+          'Dört eşit dörtlük halinde',
+          'Yalnızca tek uzun vuruş halinde',
+        ],
+        correctIdx: 0,
+        explanation: '6/8 ölçüsünde vurgu 1. ve 4. sekizliktedir; bu da iki büyük üçlü dalga (2×3) hissi yaratır.',
+      },
+    ],
+  },
+
+  'read-17b-aksak-syncopation': {
+    analogy:
+      'Simetrik ölçüler düz yürüyüşse, 7/8 ve 9/8 Anadolu aksak usulleri son adımda neşeyle uzayan bir halk oyunu adımıdır; senkop ise yürürken dans figürü gibi beklenmedik anda hafifçe zıplamaktır.',
+    lessonSections: [
+      {
+        heading: '1. Anadolu Aksak Usulleri: 7/8 ve 9/8',
+        body: 'Türk halk ve sanat müziğinin kalbindeki Aksak (asimetrik) ritimler 2’li ve 3’lü adımları birleştirir:\n• 7/8 (Horon / Türküler): "bir-iki · bir-iki · bir-iki-üç" (2+2+3 = kısa–kısa–uzun).\n• 9/8 (Zeybek / Roman): "bir-iki · bir-iki · bir-iki · bir-iki-üç" (2+2+2+3 = üç kısa + bir uzun)!',
+      },
+      {
+        heading: '2. Üçleme (Triplet) ve Senkop (Groove Sırrı)',
+        body: 'Normalde 1 vuruşa 2 sekizlik sığarken içine 3 eşit nota sıkıştırırsan "Üçleme" olur. Vurguyu her zamanki güçlü "1" veya "3" yerine aradaki zayıf "ve" anına kaydırdığında ise "Senkop" doğar. Modern pop, funk ve caz parçalarını yerimizde duramadan dinlememizin sırrı senkoptur.',
+      },
+      {
+        heading: '3. Aksak ve Senkop Çalışma Tekniği',
+        body: 'Önce klavyeye dokunmadan yüksek sesle "kısa–kısa–uzun" (7/8) veya "1 · 2-VE · 3-VE · 4" (senkop) diye sayıp elinle dizine vur. Ritim bedene oturduğunda tuşlara aktarmak çok kolaylaşır.',
+      },
+    ],
+    lightMathNote:
+      '7/8 (2+2+3) ve 9/8 (2+2+2+3) asimetrik tamsayı bölünmeleridir — son gruptaki +1 sekizlik uzama aksak salınımın matematiksel kaynağıdır.',
+    howToStudy: [
+      'Ellerinle "1-2 · 1-2 · 1-2-3" (7/8) ve "1-2 · 1-2 · 1-2 · 1-2-3" (9/8) vurup Anadolu aksak ritmini bedeninde hisset!',
+      'Aşağıdaki Ders-İçi Ritim Pratiği’nde önce 4/4 Senkop, sonra 7/8 ve 9/8 Aksak kalıplarını seçip Boşluk tuşuyla zamanlamanı ölç.',
+      'Portedeki noktalı ve senkoplu melodiyi metronom eşliğinde çal.',
+    ],
+    commonMistake:
+      'Aksak usuldeki son "3"lü grubu acele edip 2 gibi kısaltmak! Son adımın 3 sekizlik (uzun) olduğunu sayarak belirginleştir.',
+    sa11Tip:
+      '7/8 ve 9/8 kalıplarını düşük tempoda (72–80 BPM) "kısa–kısa–uzun" diye sesli söyleyerek çalışmak ritmi dakikalar içinde oturtur.',
+    recommendedBookId: 'mount-fundamentals',
+    bookChapterHint: 'Chapter 4 · Triplets, Syncopation & Asymmetric Meter (s. 42–55)',
+    conceptCheck: [
+      {
+        q: '7/8 Anadolu aksak usulünün en yaygın gruplaması hangisidir?',
+        options: ['2 + 2 + 3 (kısa–kısa–uzun)', '4 + 4', '3 + 3'],
+        correctIdx: 0,
+        explanation: '7/8 aksak usulü iki kısa (2+2) ve bir uzun (3) adımdan oluşur.',
       },
       {
         q: 'Müzikte "Senkop" ne demektir?',
@@ -2006,7 +2110,7 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
 
   'read-34-capstone-composition': {
     analogy:
-      '42 adım boyunca alfabeyi, kelimeleri, dil bilgisini ve şiir sanatını öğrendin — şimdi kalemi eline alıp kendi ilk kısa hikâyeni yazma zamanı! 8 ölçülük kendi parçan, artık sadece dinleyici değil üretici bir müzisyen olduğunun belgesidir.',
+      '44 adım boyunca alfabeyi, kelimeleri, dil bilgisini ve şiir sanatını öğrendin — şimdi kalemi eline alıp kendi ilk kısa hikâyeni yazma zamanı! 8 ölçülük kendi parçan, artık sadece dinleyici değil üretici bir müzisyen olduğunun belgesidir.',
     lessonSections: [
       {
         heading: '1. 8 Ölçülük Parçanın İskeleti (Soru + Cevap)',
@@ -2022,7 +2126,7 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
       },
     ],
     lightMathNote:
-      '42 adımın tamamında kat ettiğin sistem: Fiziksel akustik (Fourier & harmonikler) → 12-TET & ℤ₁₂ cebiri → Porte & ritim zamanlaması → Fonksiyonel & kromatik armoni → Çift el motor tekniği → Özgün sinyal/beste üretimi!',
+      '44 adımın tamamında kat ettiğin sistem: Fiziksel akustik (Fourier & harmonikler) → 12-TET & ℤ₁₂ cebiri → Porte & ritim zamanlaması → Fonksiyonel & kromatik armoni → Çift el motor tekniği → Özgün sinyal/beste üretimi!',
     howToStudy: [
       'Önce aşağıdaki Akor Modu’nda final yürüyüşünü (C → Am → Dm7 → G7 → Cmaj7) akıcı ve duygulu biçimde tamamla.',
       'Sonra Arpej moduna geçip final melodisini çal; ardından aynı akorlar üzerinde kendi 8 ölçülük özgün melodini doğaçla.',
@@ -2031,7 +2135,7 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
     commonMistake:
       'İlk bestenin hemen Mozart senfonisi kadar karmaşık olmasını beklemek. Tarihin en unutulmaz melodilerinin çoğu sadece 4–5 nota ve sade bir 4 akorluk yürüyüş üzerine kuruludur!',
     sa11Tip:
-      '42/42 Tamamlandı! Artık "Klavye Eğitimi"ndeki 20 eser, "Kütüphane"deki 4 eksiksiz kitap, "Music Maker" ve "Kayıt Stüdyosu" ile müzik yolculuğun tamamen senin elinde!',
+      '44/44 Tamamlandı! Artık "Klavye Eğitimi"ndeki 20 eser, "Kütüphane"deki 4 eksiksiz kitap, "Music Maker" ve "Kayıt Stüdyosu" ile müzik yolculuğun tamamen senin elinde!',
     recommendedBookId: 'mount-fundamentals',
     bookChapterHint: 'Tüm 4 Kitap Özeti · Kendi Besteni Kur (s. 1–820)',
     conceptCheck: [
