@@ -2,7 +2,7 @@ import React from 'react';
 import { ACADEMIC_CURRICULUM } from '../../data/academicCurriculum';
 import { ProgressBackupToolbar } from '../CapstoneAndTools';
 
-export type RoadmapFilter = 'all' | 'weak' | 'done';
+export type RoadmapFilter = 'core' | 'all' | 'weak' | 'done';
 
 interface RoadmapDrawerProps {
   currentLessonId: string;
@@ -27,11 +27,16 @@ export const RoadmapDrawer: React.FC<RoadmapDrawerProps> = ({
   onClose,
   onImportProgress,
 }) => {
+  // Milestone Certificate Breakdown: Aşama 1–5 (Temel Müzik Sertifikası) vs Aşama 6–8 (İleri Armoni & Teknik)
+  const isAdvancedPhase = (phase: string) =>
+    phase.includes('Aşama 6') || phase.includes('Aşama 7') || phase.includes('Aşama 8');
+
   const phaseGroups: Array<{ phase: string; steps: typeof ACADEMIC_CURRICULUM }> = [];
   for (const step of ACADEMIC_CURRICULUM) {
     const p = progressMap[step.id] ?? 0;
     const isDone = step.kind === 'quiz' || step.kind === 'measure' ? p >= 1 : p >= step.midis.length;
     const isWeak = weakLessons.includes(step.id);
+    if (roadmapFilter === 'core' && isAdvancedPhase(step.phase)) continue;
     if (roadmapFilter === 'weak' && !isWeak) continue;
     if (roadmapFilter === 'done' && !isDone) continue;
     const existing = phaseGroups.find((g) => g.phase === step.phase);
@@ -40,9 +45,6 @@ export const RoadmapDrawer: React.FC<RoadmapDrawerProps> = ({
   }
   const totalPhaseCount = new Set(ACADEMIC_CURRICULUM.map((s) => s.phase)).size;
 
-  // Milestone Certificate Breakdown: Aşama 1–5 (Temel Müzik Sertifikası) vs Aşama 6–8 (İleri Armoni & Teknik)
-  const isAdvancedPhase = (phase: string) =>
-    phase.includes('Aşama 6') || phase.includes('Aşama 7') || phase.includes('Aşama 8');
   const coreSteps = ACADEMIC_CURRICULUM.filter((s) => !isAdvancedPhase(s.phase));
   const advSteps = ACADEMIC_CURRICULUM.filter((s) => isAdvancedPhase(s.phase));
   const coreDone = coreSteps.filter((s) => {
@@ -63,18 +65,28 @@ export const RoadmapDrawer: React.FC<RoadmapDrawerProps> = ({
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
           <div className="segmented-control">
             <button
+              type="button"
+              className={`seg-btn ${roadmapFilter === 'core' ? 'active' : ''}`}
+              onClick={() => onSetRoadmapFilter('core')}
+            >
+              Giriş Parkuru ({coreSteps.length})
+            </button>
+            <button
+              type="button"
               className={`seg-btn ${roadmapFilter === 'all' ? 'active' : ''}`}
               onClick={() => onSetRoadmapFilter('all')}
             >
               Tümü ({ACADEMIC_CURRICULUM.length})
             </button>
             <button
+              type="button"
               className={`seg-btn ${roadmapFilter === 'weak' ? 'active' : ''}`}
               onClick={() => onSetRoadmapFilter('weak')}
             >
               Tekrar Önerilen ({weakLessons.length})
             </button>
             <button
+              type="button"
               className={`seg-btn ${roadmapFilter === 'done' ? 'active' : ''}`}
               onClick={() => onSetRoadmapFilter('done')}
             >

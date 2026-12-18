@@ -29,7 +29,7 @@
 | :--- | :--- |
 | **🎹 İnteraktif 3D Casio SA-11** | Gerçek ölçülerine (`470 × 165 × 50 mm`) uygun 32 mini tuşlu (`F3–C6`) Three.js modeli. Gerçek klavyeden bastığınız tuş anında **kırmızı** yanar; üst paneldeki `TONE 0–9` tuşları tıklanabilir ve `Do–Re–Mi` etiketleri açılıp kapatılabilir. |
 | **🔌 Gerçek Zamanlı Line-In Okuma** | PC anakartı **Mavi Line-In** girişinden ham ses yakalama, 32-tuş **Sağ-Ağırlıklı Goertzel Spektral Tarama** ile hızlı çalımda bile kararlı nota tespiti, tek tıkla **Otomatik Kalibrasyon** ve canlı **Monitör** ses sürgüsü. |
-| **🎓 Eğitim Merkezi & 100 Ton** | Sıfırdan **42 adımlı temel müzik teorisi akademisi**, Casio SA-11'e özel **12 aşamalı klavye dersi**, **20 meşhur piyano eseri** (*Für Elise, Türk Marşı, Neşeye Övgü, Bach Minuet, Chopin Nocturne, Canon in D, Kuğu Gölü, Gymnopédie No. 1, Greensleeves, Eine Kleine Nachtmusik* ve daha fazlası) ile Casio SA-11'in **tüm 100 tonu (`00–99`)** için etkileşimli pratikler + `localStorage` kalıcı ilerleme. |
+| **🎓 Eğitim Merkezi & 100 Ton** | Sıfırdan **44 adımlı temel müzik teorisi akademisi** (Aşama 1–5 Giriş Parkuru + Aşama 6–8 İleri Teori), Casio SA-11'e özel **12 aşamalı hızlı alıştırma**, **20 meşhur piyano eseri** (*Für Elise, Türk Marşı, Neşeye Övgü, Bach Minuet, Chopin Nocturne, Canon in D, Kuğu Gölü, Gymnopédie No. 1, Greensleeves, Eine Kleine Nachtmusik* ve daha fazlası) ile Casio SA-11'in **tüm 100 tonu (`00–99`)** için etkileşimli pratikler + `localStorage` kalıcı ilerleme. |
 | **🎙️ Kayıt Stüdyosu & Aktif Filtre DSP** | Line-In WAV kaydı, arka planda **50/100/150 Hz şebeke uğultusu notch**, DC ofset kesici, doğrusal fazlı **Bessel LPF** (8-bit PCM tıslama giderme), sıfır-fazlı (`sosfiltfilt`) temizleme, Önce/Sonra FFT spektrum grafiği ve `.wav` dışa aktarma. |
 | **🎛️ Music Maker (16-Step Stüdyo)** | 16 adımlı davul/ritim sekanseri (SA-11 Rock / Disco / Bossa Nova), gerçek Casio SA-11'den canlı melodi yazımı, temizlenmiş kayıt klipleri ve tek tıkla **`.wav` beste indirme**. |
 
@@ -83,7 +83,7 @@ Casio SA-11 resmi kılavuzuna ([frontend/public/Casio_SA-11_Manual.pdf](frontend
 │   └── src/
 │       ├── audio/             # Line-In motoru, Goertzel algılayıcı, synth & DSP istemcisi
 │       ├── components/        # 3D Casio SA-11, Eğitim, Kayıt, Music Maker, Donanım Rehberi, ErrorBoundary
-│       ├── data/              # 32 tuş haritası, 100 ton kataloğu, 42 adımlı akademi, 12 ders & 20 meşhur eser
+│       ├── data/              # 32 tuş haritası, 100 ton kataloğu, 44 adımlı akademi, 12 alıştırma & 20 meşhur eser
 │       └── styles/            # Aydınlık minimalist tema (FilterDesign Studio stili)
 ├── backend/                   # Python + FastAPI + SciPy Aktif Filtre & Sıfır-Fazlı WAV DSP
 ├── docs/                      # Donanım Bağlantı Rehberi & Uygulama Önizleme Görseli

@@ -2,7 +2,7 @@
 
 > **Son Güncelleme:** 2026-12-09  
 > **Proje Kökü (Güncel):** `C:\Projeler\Music Maker` *(taşındı; eski kullanıcı dizini yolu artık geçersizdir)*  
-> **GitHub Deposu:** `https://github.com/SafakSahinn/casio-sa11-studio` (Dal: `main` — 42 Adımlı 8 Aşamalı Müfredat, Çift Porte, İnteraktif Kulak/Ritim/PLR/Mod Laboratuvarları, Polifonik Akor Algılama & Birim Test paketi dahil)  
+> **GitHub Deposu:** `https://github.com/SafakSahinn/casio-sa11-studio` (Dal: `main` — 44 Adımlı 8 Aşamalı Müfredat, Çift Porte, İnteraktif Kulak/Melodik Dikte/Ritim/PLR/Mod Laboratuvarları, Polifonik Akor Algılama & Birim Test paketi dahil)  
 > **Canlı Site (GitHub Pages):** `https://safaksahinn.github.io/casio-sa11-studio/`
 
 ---
@@ -64,11 +64,11 @@ Music Maker/
         │   └── localDspFallback.ts        # Tarayıcı içi sıfır-fazlı SOS aktif filtre yedeği
         ├── data/
         │   ├── sa11Data.ts                # 32 tuş (F3–C6), 100 ton (00–99), 12 klavye dersi, 20 meşhur şarkı
-        │   ├── academicCurriculum.ts      # 42 adımlı eksiksiz müfredat (8 aşama: temel teoriden yedili akorlar, modlar, Z₁₂/PLR, Beyer & Hanon, büyük formlar, caz ii-V-I, kontrpuan, kromatik armoni, Türk müziği makam köprüsü ve bitirme bestesine) + 4 PDF kitap kataloğu
-        │   └── beginnerStudyGuides.ts     # 42 adımın tamamı için 3 bölümlü sade konu anlatımı, analoji, 3 adımlı plan, 2 soruluk Mini Kavram Testi
+        │   ├── academicCurriculum.ts      # 44 adımlı eksiksiz müfredat (8 aşama: Aşama 1–5 Giriş Parkuru + Aşama 6–8 ileri armoni, modlar, Z₁₂/PLR, Beyer & Hanon, büyük formlar, caz ii-V-I, kontrpuan, kromatik armoni, Türk müziği makam köprüsü ve bitirme bestesi) + 4 PDF kitap kataloğu
+        │   └── beginnerStudyGuides.ts     # 44 adımın tamamı için 3 bölümlü sade konu anlatımı, analoji, 3 adımlı plan, 2 soruluk Mini Kavram Testi
         └── components/
             ├── CasioSA11_3D.tsx           # Etkileşimli 3D Casio SA-11 (sabit/gizle, sürükle-büyüt, tıklanabilir TONE 0-9, çoklu mavi akor hedefi, açılır Ayarlar + Akor Modu)
-            ├── NoteReadingLab.tsx         # "Temel Eğitim" sekmesi (42 adım, 8 aşamalı + tekrar-önerili harita, Sol/Fa/Aralık/Akor Kulak sınavı, ders-içi Ritim Vurma, Akor/Arpej modu, Tam Ekran, #page=N PDF okuyucu, Meraklısına)
+            ├── NoteReadingLab.tsx         # "Temel Eğitim" sekmesi (44 adım, 8 aşamalı + Giriş Parkuru/tekrar-önerili harita, Sol/Fa/Kademeli Aralık/Akor/Melodik Dikte sınavı, ders-içi Ritim Vurma & Süre Kontrolü, Akor/Arpej modu, Tam Ekran, #page=N PDF okuyucu, Meraklısına)
             ├── CuriosityVisualLab.tsx     # Saf SVG 10 interaktif grafik: Dalga vs Gürültü, Harmonik+ADSR, Dalga Girişimi, 12-TET, Beşliler Çemberi, Ritim Ağacı, Porte Spektrogram, Z₁₂/PLR Saati, 7 Kilise Modu Merdiveni, Ses Yönlendirmesi Çizgesi
             ├── MusicStaffSVG.tsx          # Canlı Sol (𝄞), vektörel Fa/Bas (𝄢) Anahtarı ve Gerçek Çift Porte (GrandStaffSVG) çizimi
             ├── EducationPanel.tsx         # "Klavye Eğitimi" sekmesi (12 ders, 20 eser, Günlük Çalışma, 100 ton)
@@ -128,7 +128,7 @@ npm.cmd test
 1. **5 Ana Sekme Mimarisi (`App.tsx`):**
    - `Temel Eğitim` (`basics`), `Klavye Eğitimi` (`education`), `Kayıt Stüdyosu` (`record`), `Music Maker` (`maker`), `Line-In & Kılavuz` (`hardware`).
    - **Kritik Karar:** Eskiden ayrı bir `Aktif Filtre Lab` menü sekmesi vardı ve **kullanıcı isteğiyle kaldırıldı — tekrar ayrı sekme olarak ekleme!** Mühendislik DSP ayarları artık sadece `Kayıt Stüdyosu` içindeki isteğe bağlı açılır tam genişlikli panelde yer alır.
-2. **42 Adımlı Eksiksiz Müzik Müfredatı (`academicCurriculum.ts` + `beginnerStudyGuides.ts`):**
+2. **44 Adımlı Eksiksiz Müzik Müfredatı (`academicCurriculum.ts` + `beginnerStudyGuides.ts`):**
    - 4 yerel akademik/metot kitabını (*Andre Mount*, *Thomas M. Fiore*, *Ferdinand Beyer Op. 101*, *Hanon Part I*) ve Türk müziği köprüsünü kapsayacak şekilde sıfırdan başlayıp 8 aşamada tamamlanır: (1) Ses & Ritim, (2) Klavye & Parmaklar, (3) Porte, Sol Anahtarı, Gam, Aralıklar & Süreler, (4) Ölçü Deşifresi & Kulak Sınavı (`Seviye 5` Fa Anahtarı + Aralık & Akor Rengi kulak modları dahil), (5) Bas/Fa Anahtarı, Minör Gamlar, Beşliler Çemberi, Üçlü/Yedili Akorlar, Fonksiyonel Armoni ve İfade/Form, (6) İleri Ritim (`6/8`, Üçleme, Senkop), Akor Çevrimleri, Diyatonik Akorlar, 5 Yedili Akor, Pentatonik/Blues ve 7 Kilise Modu, (7) Kadanslar, İkincil Dominant/Modülasyon, Melodi/Süspansiyon, `Z₁₂`/PLR Matematiği, İki El/Alberti Bası (*Beyer*) ve *Hanon* Tekniği, (8) Büyük Müzik Formları (`AB/ABA/Rondo/Sonat`), Caz/Pop `ii–V–I` + `add9/6` + Triton İkamesi, 1. Tür Kontrpuan (Çift Porte), Kromatik Armoni (`C♯°7`, Neapolitan `N6`), Türk Müziği Makam Köprüsü (53-TET Koma vs. 12-TET · Hicaz/Kürdi/Nihavend) ve 8 Ölçülük Bitirme Bestesi Atölyesi.
    - Her adımda: Günlük hayat analojisi, 3 bölümlü sade konu anlatımı, 3 adımlı çalışma planı, sık yapılan hata, SA-11 ipucu, 2 soruluk Mini Kavram Testi (yanlış cevaplanan adımları `Harita`'da `↻ Tekrar` rozetiyle takip eder), `#page=N` sayfa atlamalı kitap bağlantısı ve isteğe bağlı açılan 10 grafikli `Meraklısına` görsel laboratuvarı (`CuriosityVisualLab.tsx`).
 3. **Yerel PDF Kütüphanesi ve Hızlı Başlangıç Sürümleri (`docs/books/` & `frontend/public/books/`):**

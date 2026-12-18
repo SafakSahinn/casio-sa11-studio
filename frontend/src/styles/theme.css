@@ -140,6 +140,11 @@ html, body, #root {
 }
 
 .nav-item {
+  width: 100%;
+  border: none;
+  background: transparent;
+  text-align: left;
+  font-family: var(--font-sans);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -695,6 +700,10 @@ html, body, #root {
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
 }
 
+.sidebar-backdrop {
+  display: none;
+}
+
 /* Mobile & narrow-tablet responsive sidebar drawer */
 @media (max-width: 768px) {
   .sidebar {
@@ -707,5 +716,13 @@ html, body, #root {
   }
   .sidebar.collapsed {
     box-shadow: none;
+  }
+  .sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: rgba(15, 23, 42, 0.38);
+    backdrop-filter: blur(1.5px);
   }
 }

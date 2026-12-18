@@ -141,27 +141,43 @@ function createTopPanelTexture(selectedToneCode: string): THREE.CanvasTexture {
   return tex;
 }
 
-function createKeyLabelTexture(note: string, solfege: string): THREE.CanvasTexture {
+function createKeyLabelTexture(note: string, solfege: string, isBlack = false): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 128;
   canvas.height = 160;
   const ctx = canvas.getContext('2d')!;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-  // Subtle pill backdrop
-  ctx.fillStyle = 'rgba(255,255,255,0.85)';
-  ctx.fillRect(8, 16, 112, 128);
+  if (isBlack) {
+    // High-contrast dark pill for sharp/flat black keys
+    ctx.fillStyle = 'rgba(15,23,42,0.88)';
+    ctx.fillRect(6, 16, 116, 128);
 
-  // Solfege (Do, Re, Mi...)
-  ctx.fillStyle = '#191919';
-  ctx.font = '800 44px Inter, Arial, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText(solfege.replace(/\d/, ''), 64, 72);
+    const shortSolfege = solfege.split('/')[0].replace(/\d/g, '');
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = '800 34px Inter, Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(shortSolfege, 64, 72);
 
-  // Note name (C4, D4...)
-  ctx.fillStyle = '#3d5afe';
-  ctx.font = '700 32px JetBrains Mono, monospace';
-  ctx.fillText(note, 64, 120);
+    ctx.fillStyle = '#93c5fd';
+    ctx.font = '700 28px JetBrains Mono, monospace';
+    ctx.fillText(note.replace('#', '♯'), 64, 120);
+  } else {
+    // Subtle pill backdrop
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.fillRect(8, 16, 112, 128);
+
+    // Solfege (Do, Re, Mi...)
+    ctx.fillStyle = '#191919';
+    ctx.font = '800 44px Inter, Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(solfege.replace(/\d/, ''), 64, 72);
+
+    // Note name (C4, D4...)
+    ctx.fillStyle = '#3d5afe';
+    ctx.font = '700 32px JetBrains Mono, monospace';
+    ctx.fillText(note, 64, 120);
+  }
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.anisotropy = 4;
@@ -211,7 +227,7 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = React.memo(({
     material: THREE.MeshStandardMaterial;
     isBlack: boolean;
   }>>(new Map());
-  const labelMeshesRef = useRef<THREE.Mesh[]>([]);
+  const labelMeshesRef = useRef<Array<{ mesh: THREE.Mesh; key: SA11Key }>>([]);
   const panelMatRef = useRef<THREE.MeshStandardMaterial | null>(null);
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const controlsRef = useRef<OrbitControls | null>(null);
@@ -226,7 +242,7 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = React.memo(({
   } | null>(null);
   const pressedMouseMidiRef = useRef<number | null>(null);
   const callbacksRef = useRef({ onVirtualKeyPress, onVirtualKeyRelease, onToneDigitClick });
-  const [camPreset, setCamPreset] = useState<CameraPreset>('iso');
+  const [camPreset, setCamPreset] = useState<CameraPreset>('top');
   const [internalPinned, setInternalPinned] = useState<boolean>(true);
   const isPinned = controlledPinned ?? internalPinned;
   const handleTogglePin = () => {
@@ -301,24 +317,21 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = React.memo(({
     volFlashRef.current = volFlashDir;
   }, [volFlashDir]);
 
-  // Toggle 3D key note labels visibility instantly
+  // Toggle 3D key note labels visibility instantly (white + black keys)
   useEffect(() => {
-    for (const lbl of labelMeshesRef.current) {
-      lbl.visible = showKeyLabels;
+    for (const item of labelMeshesRef.current) {
+      item.mesh.visible = showKeyLabels;
     }
   }, [showKeyLabels]);
 
-  // Keep 3D white-key note decals synced with octaveShift (-1 / 0 / +1)
+  // Keep 3D white & black key note decals synced with octaveShift (-1 / 0 / +1)
   useEffect(() => {
-    const whiteKeys = SA11_KEYS.filter((k) => !k.isBlack);
-    labelMeshesRef.current.forEach((lbl, idx) => {
-      const k = whiteKeys[idx];
-      if (!k) return;
+    labelMeshesRef.current.forEach(({ mesh: lbl, key: k }) => {
       const shiftedOct = Math.floor((k.midi + octaveShift * 12) / 12) - 1;
       const noteBase = k.note.replace(/\d+$/, '');
       const mat = lbl.material as THREE.MeshBasicMaterial;
       const oldTex = mat.map;
-      mat.map = createKeyLabelTexture(`${noteBase}${shiftedOct}`, k.solfege);
+      mat.map = createKeyLabelTexture(`${noteBase}${shiftedOct}`, k.solfege, k.isBlack);
       mat.needsUpdate = true;
       oldTex?.dispose();
     });
@@ -357,8 +370,8 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = React.memo(({
       cam.position.set(0.0, 1.55, 3.6);
       ctrl.target.set(0, 0.05, 0.2);
     } else if (preset === 'top') {
-      cam.position.set(0.0, 4.15, 0.45);
-      ctrl.target.set(0, 0, 0.05);
+      cam.position.set(0.0, 3.85, 1.15);
+      ctrl.target.set(0, 0, 0.12);
     } else if (preset === 'back') {
       cam.position.set(-0.6, 1.35, -3.1);
       ctrl.target.set(0, 0.1, -0.4);
@@ -377,7 +390,7 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = React.memo(({
     scene.background = new THREE.Color('#f5f7fb');
 
     const camera = new THREE.PerspectiveCamera(36, width / height, 0.1, 50);
-    camera.position.set(0.0, 2.75, 3.05);
+    camera.position.set(0.0, 3.85, 1.15);
     cameraRef.current = camera;
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -393,7 +406,7 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = React.memo(({
     controls.minDistance = 1.8;
     controls.maxDistance = 7.5;
     controls.maxPolarAngle = Math.PI * 0.49;
-    controls.target.set(0, 0.05, 0.15);
+    controls.target.set(0, 0, 0.12);
     controls.update();
     controlsRef.current = controls;
 
@@ -590,7 +603,7 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = React.memo(({
     }>();
 
     const clickableMeshes: THREE.Mesh[] = [];
-    const createdLabels: THREE.Mesh[] = [];
+    const createdLabels: Array<{ mesh: THREE.Mesh; key: SA11Key }> = [];
 
     for (const k of SA11_KEYS) {
       const pivot = new THREE.Group();
@@ -612,14 +625,14 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = React.memo(({
         pivot.add(mesh);
 
         // Optional Note & Solfege label decal on front top of white key
-        const lblTex = createKeyLabelTexture(k.note, k.solfege);
+        const lblTex = createKeyLabelTexture(k.note, k.solfege, false);
         const lblMat = new THREE.MeshBasicMaterial({ map: lblTex, transparent: true });
         const lblMesh = new THREE.Mesh(new THREE.PlaneGeometry(whiteW * 0.84, 0.19), lblMat);
         lblMesh.rotation.x = -Math.PI / 2;
         lblMesh.position.set(0, whiteH / 2 + 0.002, whiteD - 0.125);
         lblMesh.visible = showKeyLabels;
         pivot.add(lblMesh);
-        createdLabels.push(lblMesh);
+        createdLabels.push({ mesh: lblMesh, key: k });
 
         keyboardGroup.add(pivot);
         keyMap.set(k.midi, { pivot, mesh, material: mat, isBlack: false });
@@ -641,6 +654,17 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = React.memo(({
         mesh.receiveShadow = true;
         mesh.userData = { midi: k.midi };
         pivot.add(mesh);
+
+        // Optional Sharp/Flat label decal on front top of black key
+        const bLblTex = createKeyLabelTexture(k.note, k.solfege, true);
+        const bLblMat = new THREE.MeshBasicMaterial({ map: bLblTex, transparent: true });
+        const bLblMesh = new THREE.Mesh(new THREE.PlaneGeometry(blackW * 0.92, 0.145), bLblMat);
+        bLblMesh.rotation.x = -Math.PI / 2;
+        bLblMesh.position.set(0, blackH / 2 + 0.003, blackD - 0.095);
+        bLblMesh.visible = showKeyLabels;
+        pivot.add(bLblMesh);
+        createdLabels.push({ mesh: bLblMesh, key: k });
+
         keyboardGroup.add(pivot);
         keyMap.set(k.midi, { pivot, mesh, material: mat, isBlack: true });
         clickableMeshes.push(mesh);
@@ -1015,13 +1039,18 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = React.memo(({
                 key={k.midi}
                 type="button"
                 className="btn btn-sm"
-                onMouseDown={() => onVirtualKeyPress(k)}
-                onMouseUp={() => onVirtualKeyRelease(k)}
-                onMouseLeave={() => onVirtualKeyRelease(k)}
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  onVirtualKeyPress(k);
+                }}
+                onPointerUp={() => onVirtualKeyRelease(k)}
+                onPointerCancel={() => onVirtualKeyRelease(k)}
+                onPointerLeave={() => onVirtualKeyRelease(k)}
                 style={{
                   padding: '3px 7px',
                   fontSize: 11,
                   gap: 4,
+                  touchAction: 'none',
                   background: k.isBlack ? '#1f2937' : '#ffffff',
                   color: k.isBlack ? '#f8fafc' : 'var(--text-h)',
                   borderColor: k.midi === 60 ? 'var(--accent)' : 'var(--border)',
@@ -1073,6 +1102,7 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = React.memo(({
             </button>
             <select
               className="select mono"
+              aria-label="Klavye oktav kaydırma"
               style={{ width: 'auto', padding: '4px 8px', fontSize: 11.5 }}
               value={octaveShift}
               onChange={(e) => onOctaveShiftChange(Number(e.target.value))}
@@ -1081,16 +1111,9 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = React.memo(({
               <option value={0}>Oktav: Normal (F3–C6)</option>
               <option value={1}>Oktav: +1 (F4–C7)</option>
             </select>
-            <button
-              className={`btn btn-sm ${isCalibrating ? 'btn-danger' : ''}`}
-              disabled={!isLineInConnected}
-              onClick={onStartCalibration}
-              title={isLineInConnected ? 'En sol beyaz tuşa (Fa) 1 sn basılı tutup kalibre edin' : 'Önce Line-In bağlayın'}
-            >
-              <Crosshair size={13} /> {isCalibrating ? `Kalibre (${calibrationProgress}/10)` : 'Otomatik Kalibre'}
-            </button>
             {onTogglePolyphonicMode && (
               <button
+                type="button"
                 className={`btn btn-sm ${polyphonicMode ? 'btn-primary' : ''}`}
                 onClick={onTogglePolyphonicMode}
                 title="Aynı anda 3–4 tuş (akor) algılama modunu aç/kapa"
@@ -1098,8 +1121,19 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = React.memo(({
                 {polyphonicMode ? '🎹 Akor Modu: Açık' : '🎹 Akor Modu'}
               </button>
             )}
-            {onToggleAutoGain && (
+            {isLineInConnected && (
               <button
+                type="button"
+                className={`btn btn-sm ${isCalibrating ? 'btn-danger' : ''}`}
+                onClick={onStartCalibration}
+                title="En sol beyaz tuşa (Fa) 1 sn basılı tutup kalibre edin"
+              >
+                <Crosshair size={13} /> {isCalibrating ? `Kalibre (${calibrationProgress}/10)` : 'Otomatik Kalibre'}
+              </button>
+            )}
+            {isLineInConnected && onToggleAutoGain && (
+              <button
+                type="button"
                 className={`btn btn-sm ${autoGainEnabled ? 'btn-ok' : ''}`}
                 onClick={onToggleAutoGain}
                 title="Klavyeden sesi kıstığında bile nota algılamasını ve monitör sesini koruyan Akıllı Kazanç (AGC)"
@@ -1107,10 +1141,10 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = React.memo(({
                 ⚡ Akıllı Kazanç: {autoGainEnabled ? 'Açık' : 'Kapalı'}
               </button>
             )}
-            {onStartLearnBeep && (
+            {isLineInConnected && onStartLearnBeep && (
               <button
+                type="button"
                 className={`btn btn-sm ${isLearningBeep ? 'btn-danger' : learnedBeepHz ? 'btn-primary' : ''}`}
-                disabled={!isLineInConnected}
                 onClick={() => {
                   if (learnedBeepHz && !isLearningBeep && onClearLearnedBeep) {
                     onClearLearnedBeep();
@@ -1119,9 +1153,7 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = React.memo(({
                   }
                 }}
                 title={
-                  !isLineInConnected
-                    ? 'Önce Line-In bağlayın'
-                    : learnedBeepHz
+                  learnedBeepHz
                     ? `Kayıtlı ses tuşu bipi: ${learnedBeepHz} Hz (sıfırlamak için tıklayın)`
                     : 'Casio SA-11’de VOL −/+ tuşuna basınca çıkan bip sesini cihaza tanıtın'
                 }
@@ -1134,16 +1166,12 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = React.memo(({
                   : 'Bip Tanıt'}
               </button>
             )}
-            {onStartCalibrateVolMax && (
+            {isLineInConnected && onStartCalibrateVolMax && (
               <button
+                type="button"
                 className={`btn btn-sm ${isCalibratingVolMax ? 'btn-danger' : ''}`}
-                disabled={!isLineInConnected}
                 onClick={onStartCalibrateVolMax}
-                title={
-                  isLineInConnected
-                    ? 'Casio SA-11 sesi en yüksekteyken (5/5) tek tuşa basıp referansı kilitleyin'
-                    : 'Önce Line-In bağlayın'
-                }
+                title="Casio SA-11 sesi en yüksekteyken (5/5) tek tuşa basıp referansı kilitleyin"
               >
                 <Volume2 size={12} /> {isCalibratingVolMax ? 'Max Tuş Bekleniyor...' : 'Max Ses (5/5)'}
               </button>

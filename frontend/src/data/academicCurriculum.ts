@@ -312,6 +312,7 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
     rules: [
       'C Pozisyonu: Sağ el 1=Do, 2=Re, 3=Mi, 4=Fa, 5=Sol.',
       'Her tuşa aynı netlik ve eşit zaman aralığıyla, bileği kasmadan basın.',
+      'Sol El Ön Hazırlık: Sağ el rahatlayınca sol elini kalın bölgeye (5=Fa3, 4=Sol3, 3=La3, 2=Si3, 1=Do4) yerleştirip sağ–sol nöbetleşe (alternating) dene; Adım 19 Fa Anahtarına erken alışmış olursun.',
     ],
     drillTitle: '5 parmakla Do–Re–Mi–Fa–Sol çıkıp inin (1–2–3–4–5–4–3–2–1):',
     midis: [60, 62, 64, 65, 67, 65, 64, 62, 60],
@@ -524,7 +525,8 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
       explanation: 'İki vektörün de toplamı 12 yarım sestir (1 tam oktav).',
     },
     rules: [
-      'Çıkarken 1–2–3 → (başparmak alttan) 1–2–3–4–5 parmak geçişini kullanın.',
+      'İki Aşamalı Başparmak Geçişi: Önce sadece ilk 4 notayı (Do[1]–Re[2]–Mi[3] → başparmak alttan Fa[1]) 3 kez yavaşça tekrar et, bileğin zıplamasın.',
+      'Geçiş rahatlayınca tam oktavı çıkarken 1–2–3–1–2–3–4–5, inerken 5–4–3–2–1–3–2–1 parmaklarıyla çal.',
     ],
     drillTitle: 'Do4 → Do5 → Do4 tam oktav merdivenini porteden okuyup çalın:',
     midis: [60, 62, 64, 65, 67, 69, 71, 72, 71, 69, 67, 65, 64, 62, 60],
@@ -605,9 +607,11 @@ export const ACADEMIC_CURRICULUM: ReadingLesson[] = [
     },
     rules: [
       'Notayı tek tek hecelemek yerine bir önceki notaya göre "adım mı, 3’lü mü, 5’li mi?" diye okuyun.',
+      'Büyük vs Küçük Farkı: Do→Mi (4 yarım ses, Büyük 3’lü) parlak/neşeli; Do→Mi♭ (3 yarım ses, Küçük 3’lü) hüzünlü tınlar.',
     ],
-    drillTitle: 'Do4 referansından 2’li, 3’lü, 4’lü, 5’li ve Oktav aralıklarını porteden okuyun:',
-    midis: [60, 62, 60, 64, 60, 65, 60, 67, 60, 72],
+    drillTitle: 'Do4 kökünden Büyük/Küçük 2’li, Büyük/Küçük 3’lü, 4’lü, 5’li ve Oktav aralıklarını karşılaştırın:',
+    midis: [60, 62, 60, 61, 60, 64, 60, 63, 60, 65, 60, 67, 60, 72],
+    accidentalStyle: 'flat',
     kind: 'guided',
   },
   {

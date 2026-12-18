@@ -38,14 +38,22 @@ import { IncomingCapstoneComposition } from './MusicMakerPanel';
 import { CapstoneComposerWorkshop, TheoryFlashcardsModal } from './CapstoneAndTools';
 import {
   CONCEPT_ANSWERS_STORAGE_KEY,
+  DICTATION_POOLS,
+  DictationLevel,
+  EAR_CHORD_TIERS,
   EAR_CHORDS,
+  EAR_INTERVAL_TIERS,
   EAR_INTERVALS,
+  EarChordTier,
+  EarIntervalTier,
   extractStartPage,
   FAST_PDF_MAX_PAGES,
   formatEarDirectionHint,
   formatWrongKeyHint,
   generateMeasure,
+  generateMelodicDictation,
   LAST_LESSON_STORAGE_KEY,
+  LESSON_RECOMMENDED_SONGS,
   loadConceptAnswers,
   loadLastLessonId,
   loadWeakLessons,
@@ -62,7 +70,7 @@ import {
 } from './note-reading/noteReadingConfig';
 import { ConceptCheckSection } from './note-reading/ConceptCheckSection';
 import { AcademicLibraryView } from './note-reading/AcademicLibraryView';
-import { RoadmapDrawer } from './note-reading/RoadmapDrawer';
+import { RoadmapDrawer, RoadmapFilter } from './note-reading/RoadmapDrawer';
 import { LessonTheorySection } from './note-reading/LessonTheorySection';
 
 interface NoteReadingLabProps {
@@ -81,6 +89,7 @@ interface NoteReadingLabProps {
   onImportProgressMap?: (imported: Record<string, number>) => void;
   onSendToMusicMaker?: (comp: IncomingCapstoneComposition) => void;
   onStartFirstSong?: () => void;
+  onOpenSong?: (songId: string) => void;
 }
 
 
@@ -101,6 +110,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
   onImportProgressMap,
   onSendToMusicMaker,
   onStartFirstSong,
+  onOpenSong,
 }) => {
   const [viewMode, setViewMode] = useState<'course' | 'library'>('course');
   const [showRoadmap, setShowRoadmap] = useState<boolean>(false);
@@ -164,9 +174,13 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
       // ignore storage errors
     }
   }, [conceptAnswers]);
-  const [roadmapFilter, setRoadmapFilter] = useState<'all' | 'weak' | 'done'>('all');
+  const [roadmapFilter, setRoadmapFilter] = useState<RoadmapFilter>('core');
   const [showTechFormula, setShowTechFormula] = useState<boolean>(false);
   const [showDetailedReading, setShowDetailedReading] = useState<boolean>(false);
+  const [durationCheckMode, setDurationCheckMode] = useState<boolean>(false);
+  const [durationFeedback, setDurationFeedback] = useState<{ label: string; tone: 'ok' | 'warn' } | null>(null);
+  const activeHoldRef = useRef<{ midi: number; startMs: number; expectedBeats: number } | null>(null);
+  const holdCompleteTimerRef = useRef<number | null>(null);
 
   // Live Metronome
   const [metroOn, setMetroOn] = useState(false);
@@ -187,9 +201,14 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
   const [measureActive, setMeasureActive] = useState(false);
   const [measuresDone, setMeasuresDone] = useState(0);
 
-  // Step 18: Exam & Ear Training (Sight + Note Ear + Interval Ear + Chord Quality Ear)
-  const [examMode, setExamMode] = useState<'sight' | 'ear' | 'interval' | 'chord'>('sight');
+  // Step 18: Exam & Ear Training (Sight + Note Ear + Tiered Interval Ear + Tiered Chord Ear + Melodic Dictation)
+  const [examMode, setExamMode] = useState<'sight' | 'ear' | 'interval' | 'chord' | 'dictation'>('sight');
   const [level, setLevel] = useState<QuizLevel>('level1');
+  const [intervalTier, setIntervalTier] = useState<EarIntervalTier>('beginner');
+  const [chordTier, setChordTier] = useState<EarChordTier>('basic');
+  const [dictationLevel, setDictationLevel] = useState<DictationLevel>('beginner');
+  const [dictationSeq, setDictationSeq] = useState<number[]>(() => generateMelodicDictation('beginner'));
+  const [dictationIdx, setDictationIdx] = useState<number>(0);
   const [quizActive, setQuizActive] = useState(false);
   const [quizTargetMidi, setQuizTargetMidi] = useState<number>(60);
   const [intervalQuestion, setIntervalQuestion] = useState<{ root: number; item: typeof EAR_INTERVALS[number] }>(() => ({
@@ -525,16 +544,32 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
     audioEngine.playChord(midis, selectedToneRef.current, 850);
   };
 
-  const nextIntervalQuestion = (prevId?: string) => {
-    const pool = EAR_INTERVALS.filter((x) => x.id !== prevId);
-    const item = pool[Math.floor(Math.random() * pool.length)] ?? EAR_INTERVALS[0];
+  const playDictationAudio = (seq: number[]) => {
+    stopLessonDemo();
+    seq.forEach((m, idx) => {
+      const id = window.setTimeout(() => {
+        audioEngine.playShortNote(m, selectedToneRef.current, 420);
+      }, idx * 480);
+      demoTimersRef.current.push(id);
+    });
+  };
+
+  const nextIntervalQuestion = (prevId?: string, tierOverride?: EarIntervalTier) => {
+    const tier = tierOverride ?? intervalTier;
+    const allowedIds = new Set(EAR_INTERVAL_TIERS[tier].ids);
+    const tierPool = EAR_INTERVALS.filter((x) => allowedIds.has(x.id));
+    const pool = tierPool.filter((x) => x.id !== prevId);
+    const item = pool[Math.floor(Math.random() * pool.length)] ?? tierPool[0] ?? EAR_INTERVALS[0];
     const root = 60 + Math.floor(Math.random() * 8); // C4..G4 so +12 stays <= G5
     return { root, item };
   };
 
-  const nextChordQuestion = (prevId?: string) => {
-    const pool = EAR_CHORDS.filter((x) => x.id !== prevId);
-    const item = pool[Math.floor(Math.random() * pool.length)] ?? EAR_CHORDS[0];
+  const nextChordQuestion = (prevId?: string, tierOverride?: EarChordTier) => {
+    const tier = tierOverride ?? chordTier;
+    const allowedIds = new Set(EAR_CHORD_TIERS[tier].ids);
+    const tierPool = EAR_CHORDS.filter((x) => allowedIds.has(x.id));
+    const pool = tierPool.filter((x) => x.id !== prevId);
+    const item = pool[Math.floor(Math.random() * pool.length)] ?? tierPool[0] ?? EAR_CHORDS[0];
     const root = 57 + Math.floor(Math.random() * 8); // A3..E4 so +11 stays <= D#5
     return { root, item };
   };
@@ -666,6 +701,44 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
     currentLesson.midis.length,
   ]);
 
+  // Monitor key release when Duration Check Mode is active on long notes (half / dotted-half / whole)
+  useEffect(() => {
+    const hold = activeHoldRef.current;
+    if (!hold) return;
+    if (!userPlayedMidis.includes(hold.midi)) {
+      if (holdCompleteTimerRef.current !== null) {
+        window.clearTimeout(holdCompleteTimerRef.current);
+        holdCompleteTimerRef.current = null;
+      }
+      const heldMs = performance.now() - hold.startMs;
+      const beatMs = 60000 / Math.max(50, metroBpm);
+      const minRequiredMs = hold.expectedBeats * beatMs * 0.58;
+      activeHoldRef.current = null;
+      if (heldMs >= minRequiredMs) {
+        setDurationFeedback({
+          label: `✓ Harika süre! ${(heldMs / 1000).toFixed(1)} sn tuttun (${hold.expectedBeats} vuruş)`,
+          tone: 'ok',
+        });
+        onUpdateStepProgressRef.current(currentLesson.id, drillStep + 1);
+      } else {
+        setDurationFeedback({
+          label: `⏱ Biraz erken bıraktın (${(heldMs / 1000).toFixed(1)} sn) — ${hold.expectedBeats} vuruş (~${((hold.expectedBeats * beatMs) / 1000).toFixed(1)} sn) basılı tut!`,
+          tone: 'warn',
+        });
+      }
+    }
+  }, [userPlayedMidis, metroBpm, currentLesson.id, drillStep]);
+
+  useEffect(() => {
+    return () => {
+      if (holdCompleteTimerRef.current !== null) {
+        window.clearTimeout(holdCompleteTimerRef.current);
+        holdCompleteTimerRef.current = null;
+      }
+      activeHoldRef.current = null;
+    };
+  }, [selectedStepId, durationCheckMode]);
+
   // Evaluate user key presses using exact new key-on edge detection (handles overlapping keys & repeated notes!)
   useEffect(() => {
     const prevSet = prevPlayedSetRef.current;
@@ -683,10 +756,56 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
     }
 
     if (isStepDrillKind) {
-      if (isChordPractice || !isDrilling || currentDrillTarget === null) return;
+      if (isChordPractice || currentDrillTarget === null) return;
+      // Zero-friction auto-start: if user is on Practice tab and presses the target key, start drilling automatically!
+      if (!isDrilling) {
+        if ((studyTab === 'practice' || studyTab === 'all') && newlyPressed.includes(currentDrillTarget)) {
+          setIsDrilling(true);
+        } else {
+          return;
+        }
+      }
       if (newlyPressed.includes(currentDrillTarget)) {
         setWrongKeyHint(null);
-        onUpdateStepProgressRef.current(currentLesson.id, drillStep + 1);
+        const expectedBeats = currentLesson.durations?.[drillStep];
+        if (durationCheckMode && expectedBeats !== undefined && expectedBeats >= 1.5) {
+          const beatMs = 60000 / Math.max(50, metroBpm);
+          const holdTargetMs = Math.round(expectedBeats * beatMs * 0.72);
+          activeHoldRef.current = {
+            midi: currentDrillTarget,
+            startMs: performance.now(),
+            expectedBeats,
+          };
+          setDurationFeedback({
+            label: `⏳ Tuşu basılı tut… (${expectedBeats} vuruş ≈ ${((expectedBeats * beatMs) / 1000).toFixed(1)} sn)`,
+            tone: 'ok',
+          });
+          if (holdCompleteTimerRef.current !== null) {
+            window.clearTimeout(holdCompleteTimerRef.current);
+          }
+          const stepAtPress = drillStep;
+          const lessonIdAtPress = currentLesson.id;
+          holdCompleteTimerRef.current = window.setTimeout(() => {
+            holdCompleteTimerRef.current = null;
+            if (activeHoldRef.current) {
+              const heldSec = ((performance.now() - activeHoldRef.current.startMs) / 1000).toFixed(1);
+              activeHoldRef.current = null;
+              setDurationFeedback({
+                label: `✓ Tam süre! (${expectedBeats} vuruş · ${heldSec} sn)`,
+                tone: 'ok',
+              });
+              onUpdateStepProgressRef.current(lessonIdAtPress, stepAtPress + 1);
+            }
+          }, holdTargetMs);
+        } else {
+          if (durationCheckMode && expectedBeats !== undefined) {
+            setDurationFeedback({
+              label: `✓ Dörtlük / Sekizlik net vuruş (${expectedBeats} vuruş)`,
+              tone: 'ok',
+            });
+          }
+          onUpdateStepProgressRef.current(currentLesson.id, drillStep + 1);
+        }
       } else {
         const wrongMidi = newlyPressed[0];
         if (wrongMidi !== undefined) {
@@ -730,6 +849,46 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
     }
 
     if (!quizActive || quizFeedback === 'ok' || examMode === 'interval' || examMode === 'chord') return;
+
+    if (examMode === 'dictation') {
+      const targetNote = dictationSeq[dictationIdx];
+      if (targetNote === undefined) return;
+      if (newlyPressed.includes(targetNote)) {
+        setEarDirHint(null);
+        const nextIdx = dictationIdx + 1;
+        setDictationIdx(nextIdx);
+        if (nextIdx >= dictationSeq.length) {
+          const nextStreak = streak + 1;
+          setQuizFeedback('ok');
+          setCorrectCount((c) => c + 1);
+          setStreak(nextStreak);
+          setBestStreak((b) => Math.max(b, nextStreak));
+          if (nextStreak >= 5) onUpdateStepProgressRef.current('read-10-quiz', 1);
+          if (quizAdvanceTimerRef.current !== null) {
+            window.clearTimeout(quizAdvanceTimerRef.current);
+          }
+          const lv = dictationLevel;
+          quizAdvanceTimerRef.current = window.setTimeout(() => {
+            quizAdvanceTimerRef.current = null;
+            const nextSeq = generateMelodicDictation(lv);
+            setDictationSeq(nextSeq);
+            setDictationIdx(0);
+            setQuizFeedback('idle');
+            playDictationAudio(nextSeq);
+          }, 750);
+        }
+      } else {
+        const wrongMidi = newlyPressed[0];
+        setQuizFeedback('wrong');
+        if (wrongMidi !== undefined) {
+          setEarDirHint(formatEarDirectionHint(wrongMidi, targetNote));
+        }
+        setWrongCount((w) => w + 1);
+        setStreak(0);
+      }
+      return;
+    }
+
     if (newlyPressed.includes(quizTargetMidi)) {
       const nextStreak = streak + 1;
       setQuizFeedback('ok');
@@ -781,6 +940,11 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
     rhythmActive,
     activeRhythm,
     studyTab,
+    durationCheckMode,
+    metroBpm,
+    dictationSeq,
+    dictationIdx,
+    dictationLevel,
   ]);
 
   const completedSteps = useMemo(
@@ -1084,6 +1248,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
 
               <select
                 className="select"
+                aria-label="Müfredat adımı seç"
                 style={{ flex: 1, minWidth: 0, padding: '5px 9px', fontSize: 12.6, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
                 value={currentLesson.id}
                 onChange={(e) => selectLesson(e.target.value)}
@@ -1146,6 +1311,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
             <>
               <input
                 type="range"
+                aria-label="Metronom hızı (BPM)"
                 min={50}
                 max={140}
                 step={2}
@@ -1289,7 +1455,12 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
                         clearMeasureAndQuizTimers();
                       }
                       setStudyTab(tab.id);
-                      if (tab.id === 'practice' && onEnsureKeyboardVisible) onEnsureKeyboardVisible();
+                      if (tab.id === 'practice') {
+                        if (onEnsureKeyboardVisible) onEnsureKeyboardVisible();
+                        if (isStepDrillKind && !drillFinished && !chordFinished) {
+                          setIsDrilling(true);
+                        }
+                      }
                     }}
                   >
                     {tab.label}
@@ -1331,7 +1502,16 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
                     <span style={{ fontSize: 13, color: 'var(--muted)' }}>
                       Teoriyi kavradıysan şimdi 3D klavye ve porte üzerinde canlı uygulamaya geç!
                     </span>
-                    <button className="btn btn-sm btn-primary" onClick={() => setStudyTab('practice')}>
+                    <button
+                      className="btn btn-sm btn-primary"
+                      onClick={() => {
+                        setStudyTab('practice');
+                        if (onEnsureKeyboardVisible) onEnsureKeyboardVisible();
+                        if (isStepDrillKind && !drillFinished && !chordFinished) {
+                          setIsDrilling(true);
+                        }
+                      }}
+                    >
                       2. Klavye Uygulaması & Porte’ye Geç →
                     </button>
                   </div>
@@ -1804,6 +1984,21 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
                             {isDemoPlaying ? <><Square size={12} /> Dinlemeyi Durdur</> : <><Play size={13} /> Önce Dinle</>}
                           </button>
                         )}
+                        {!isChordPractice && currentLesson.durations && currentLesson.durations.length > 0 && (
+                          <button
+                            type="button"
+                            className={`btn btn-sm ${durationCheckMode ? 'btn-ok' : ''}`}
+                            onClick={() => {
+                              const next = !durationCheckMode;
+                              setDurationCheckMode(next);
+                              setDurationFeedback(null);
+                              if (next && !metroOn) setMetroOn(true);
+                            }}
+                            title="Nota sürelerini (Birlik, İkilik, Dörtlük) gerçek tuş basılı tutma süresiyle ölç"
+                          >
+                            <Gauge size={13} /> {durationCheckMode ? 'Süre Kontrolü: Açık' : 'Süre Kontrolü'}
+                          </button>
+                        )}
                         <button
                           className={`btn btn-sm ${isDrilling ? 'btn-danger' : 'btn-primary'}`}
                           onClick={() => {
@@ -2036,6 +2231,27 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
                       </div>
                     )}
 
+                    {durationFeedback && durationCheckMode && (
+                      <div
+                        style={{
+                          marginTop: 10,
+                          padding: '9px 13px',
+                          borderRadius: 9,
+                          background: durationFeedback.tone === 'ok' ? 'var(--ok-soft)' : 'rgba(217, 119, 6, 0.12)',
+                          border: `1px solid ${durationFeedback.tone === 'ok' ? 'var(--ok)' : 'rgba(217, 119, 6, 0.35)'}`,
+                          color: durationFeedback.tone === 'ok' ? 'var(--ok)' : 'var(--warn)',
+                          fontSize: 13,
+                          fontWeight: 700,
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 8,
+                        }}
+                      >
+                        <Gauge size={15} />
+                        <span>{durationFeedback.label}</span>
+                      </div>
+                    )}
+
                     {(isChordPractice ? chordFinished : drillFinished) && (
                       <div
                         style={{
@@ -2071,12 +2287,26 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
                               3. Mini Kavram Testini Çöz →
                             </button>
                           )}
-                          {onStartFirstSong &&
-                            (currentLesson.id === 'read-0-4-fingers' || currentLesson.id === 'read-0-0d-sol-mi') && (
-                              <button className="btn btn-sm btn-ok" onClick={onStartFirstSong}>
-                                🎹 İlk Gerçek Şarkını Çal: Neşeye Övgü →
+                          {(() => {
+                            const rec = LESSON_RECOMMENDED_SONGS[currentLesson.id];
+                            if (!rec) return null;
+                            const handleOpen = onOpenSong
+                              ? () => onOpenSong(rec.songId)
+                              : onStartFirstSong && rec.songId === 'beethoven-ode-to-joy'
+                              ? onStartFirstSong
+                              : null;
+                            if (!handleOpen) return null;
+                            return (
+                              <button
+                                type="button"
+                                className="btn btn-sm btn-ok"
+                                onClick={handleOpen}
+                                title={rec.reason}
+                              >
+                                🎹 Bu Dersten Sonra Çal: {rec.title} →
                               </button>
-                            )}
+                            );
+                          })()}
                           <button
                             className="btn btn-sm"
                             onClick={() => {
@@ -2113,6 +2343,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
                       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
                         <select
                           className="select"
+                          aria-label="Ölçü deşifre seviyesi"
                           style={{ width: 265 }}
                           value={measureLevel}
                           onChange={(e) => {
@@ -2237,6 +2468,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
                         <Ear size={13} /> Aralık Kulak (m2–P8)
                       </button>
                       <button
+                        type="button"
                         className={`btn btn-sm ${examMode === 'chord' ? 'btn-primary' : ''}`}
                         onClick={() => {
                           clearMeasureAndQuizTimers();
@@ -2248,7 +2480,24 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
                           if (quizActive) playChordQuestionAudio(q);
                         }}
                       >
-                        <Ear size={13} /> Akor Rengi (Adım 22+ önerilir)
+                        <Ear size={13} /> Akor Rengi (Adım 22+)
+                      </button>
+                      <button
+                        type="button"
+                        className={`btn btn-sm ${examMode === 'dictation' ? 'btn-primary' : ''}`}
+                        onClick={() => {
+                          clearMeasureAndQuizTimers();
+                          setExamMode('dictation');
+                          setEarPickedId(null);
+                          setEarDirHint(null);
+                          setQuizFeedback('idle');
+                          const seq = generateMelodicDictation(dictationLevel);
+                          setDictationSeq(seq);
+                          setDictationIdx(0);
+                          if (quizActive) playDictationAudio(seq);
+                        }}
+                      >
+                        <Ear size={13} /> Melodik Dikte (Duy &amp; Çal)
                       </button>
                     </div>
 
@@ -2257,6 +2506,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
                         {(examMode === 'sight' || examMode === 'ear') && (
                           <select
                             className="select"
+                            aria-label="Sınav zorluk seviyesi"
                             style={{ width: 265 }}
                             value={level}
                             onChange={(e) => {
@@ -2273,15 +2523,85 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
                           </select>
                         )}
 
+                        {examMode === 'interval' && (
+                          <select
+                            className="select"
+                            aria-label="Aralık kulak sınavı seviyesi"
+                            style={{ width: 255 }}
+                            value={intervalTier}
+                            onChange={(e) => {
+                              clearMeasureAndQuizTimers();
+                              const nextTier = e.target.value as EarIntervalTier;
+                              setIntervalTier(nextTier);
+                              setEarPickedId(null);
+                              setQuizFeedback('idle');
+                              const q = nextIntervalQuestion(undefined, nextTier);
+                              setIntervalQuestion(q);
+                              if (quizActive) playIntervalQuestionAudio(q);
+                            }}
+                          >
+                            {(Object.keys(EAR_INTERVAL_TIERS) as EarIntervalTier[]).map((k) => (
+                              <option key={k} value={k}>{EAR_INTERVAL_TIERS[k].label}</option>
+                            ))}
+                          </select>
+                        )}
+
+                        {examMode === 'chord' && (
+                          <select
+                            className="select"
+                            aria-label="Akor kulak sınavı seviyesi"
+                            style={{ width: 265 }}
+                            value={chordTier}
+                            onChange={(e) => {
+                              clearMeasureAndQuizTimers();
+                              const nextTier = e.target.value as EarChordTier;
+                              setChordTier(nextTier);
+                              setEarPickedId(null);
+                              setQuizFeedback('idle');
+                              const q = nextChordQuestion(undefined, nextTier);
+                              setChordQuestion(q);
+                              if (quizActive) playChordQuestionAudio(q);
+                            }}
+                          >
+                            {(Object.keys(EAR_CHORD_TIERS) as EarChordTier[]).map((k) => (
+                              <option key={k} value={k}>{EAR_CHORD_TIERS[k].label}</option>
+                            ))}
+                          </select>
+                        )}
+
+                        {examMode === 'dictation' && (
+                          <select
+                            className="select"
+                            aria-label="Melodik dikte seviyesi"
+                            style={{ width: 265 }}
+                            value={dictationLevel}
+                            onChange={(e) => {
+                              clearMeasureAndQuizTimers();
+                              const nextLv = e.target.value as DictationLevel;
+                              setDictationLevel(nextLv);
+                              const seq = generateMelodicDictation(nextLv);
+                              setDictationSeq(seq);
+                              setDictationIdx(0);
+                              setQuizFeedback('idle');
+                              if (quizActive) playDictationAudio(seq);
+                            }}
+                          >
+                            {(Object.keys(DICTATION_POOLS) as DictationLevel[]).map((k) => (
+                              <option key={k} value={k}>{DICTATION_POOLS[k].label}</option>
+                            ))}
+                          </select>
+                        )}
+
                         <button
                           className={`btn btn-sm ${quizActive ? 'btn-danger' : 'btn-primary'}`}
                           onClick={() => {
                             clearMeasureAndQuizTimers();
                             if (!quizActive) {
-                              if ((examMode === 'sight' || examMode === 'ear' || examMode === 'chord') && onEnsureKeyboardVisible) {
+                              if ((examMode === 'sight' || examMode === 'ear' || examMode === 'chord' || examMode === 'dictation') && onEnsureKeyboardVisible) {
                                 onEnsureKeyboardVisible();
                               }
                               setEarPickedId(null);
+                              setEarDirHint(null);
                               setQuizFeedback('idle');
                               if (examMode === 'interval') {
                                 const q = nextIntervalQuestion();
@@ -2291,6 +2611,11 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
                                 const q = nextChordQuestion();
                                 setChordQuestion(q);
                                 playChordQuestionAudio(q);
+                              } else if (examMode === 'dictation') {
+                                const seq = generateMelodicDictation(dictationLevel);
+                                setDictationSeq(seq);
+                                setDictationIdx(0);
+                                playDictationAudio(seq);
                               } else {
                                 const nextM = pickNextRandom(QUIZ_POOLS[level].midis, null);
                                 setQuizTargetMidi(nextM);
@@ -2349,6 +2674,11 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
                               const q = nextChordQuestion(chordQuestion.item.id);
                               setChordQuestion(q);
                               playChordQuestionAudio(q);
+                            } else if (examMode === 'dictation') {
+                              const seq = generateMelodicDictation(dictationLevel);
+                              setDictationSeq(seq);
+                              setDictationIdx(0);
+                              playDictationAudio(seq);
                             } else {
                               const nextM = pickNextRandom(QUIZ_POOLS[level].midis, quizTargetMidi);
                               setQuizTargetMidi(nextM);
@@ -2364,6 +2694,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
                           onClick={() => {
                             if (examMode === 'interval') playIntervalQuestionAudio(intervalQuestion);
                             else if (examMode === 'chord') playChordQuestionAudio(chordQuestion);
+                            else if (examMode === 'dictation') playDictationAudio(dictationSeq);
                             else audioEngine.playShortNote(quizTargetMidi, selectedTone, 550);
                           }}
                         >
@@ -2390,7 +2721,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
                           )}
                         </div>
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(175px, 1fr))', gap: 8 }}>
-                          {EAR_INTERVALS.map((iv) => {
+                          {EAR_INTERVALS.filter((iv) => EAR_INTERVAL_TIERS[intervalTier].ids.includes(iv.id)).map((iv) => {
                             const isCorrectAns = quizFeedback === 'ok' && iv.id === intervalQuestion.item.id;
                             const isWrongPick = quizFeedback === 'wrong' && earPickedId === iv.id;
                             return (
@@ -2429,7 +2760,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
                           )}
                         </div>
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(175px, 1fr))', gap: 8 }}>
-                          {EAR_CHORDS.map((ch) => {
+                          {EAR_CHORDS.filter((ch) => EAR_CHORD_TIERS[chordTier].ids.includes(ch.id)).map((ch) => {
                             const isCorrectAns = quizFeedback === 'ok' && ch.id === chordQuestion.item.id;
                             const isWrongPick = quizFeedback === 'wrong' && earPickedId === ch.id;
                             return (
@@ -2454,6 +2785,56 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
                             );
                           })}
                         </div>
+                      </div>
+                    ) : examMode === 'dictation' ? (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                        <div style={{ fontSize: 13, color: 'var(--muted)', background: 'var(--side)', padding: '10px 12px', borderRadius: 9, border: '1px solid var(--border)' }}>
+                          {quizActive ? (
+                            <>
+                              🎶 {dictationSeq.length} notalık kısa ezgiyi dinle ve klavyeden sırayla geri çal! (İlk nota ipucu:{' '}
+                              <strong>{SA11_KEYS.find((k) => k.midi === dictationSeq[0])?.solfege}</strong>)
+                            </>
+                          ) : (
+                            <>🎶 Melodik Dikte (Duy &amp; Çal) için yukarıdaki <strong>Sınavı Başlat</strong> düğmesine tıklayın.</>
+                          )}
+                        </div>
+                        <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', padding: '14px 16px', borderRadius: 10, border: '1px dashed var(--border-strong)', background: '#fff' }}>
+                          {dictationSeq.map((m, idx) => {
+                            const revealed = idx < dictationIdx || quizFeedback === 'ok';
+                            const isCurrent = quizActive && idx === dictationIdx && quizFeedback !== 'ok';
+                            const kObj = SA11_KEYS.find((k) => k.midi === m);
+                            return (
+                              <div
+                                key={`${m}-${idx}`}
+                                style={{
+                                  minWidth: 74,
+                                  padding: '10px 12px',
+                                  borderRadius: 9,
+                                  textAlign: 'center',
+                                  border: `2px solid ${revealed ? 'var(--ok)' : isCurrent ? 'var(--accent)' : 'var(--border)'}`,
+                                  background: revealed ? 'var(--ok-soft)' : isCurrent ? 'var(--accent-soft)' : 'var(--panel)',
+                                  fontWeight: 800,
+                                  color: revealed ? 'var(--ok)' : isCurrent ? 'var(--accent)' : 'var(--muted)',
+                                }}
+                              >
+                                <div style={{ fontSize: 11 }}>Nota {idx + 1}</div>
+                                <div className="mono" style={{ fontSize: 15, marginTop: 2 }}>
+                                  {revealed ? `${kObj?.solfege ?? ''}` : isCurrent ? '?' : '•'}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                        {quizFeedback === 'ok' && (
+                          <MusicStaffSVG
+                            midiSequence={dictationSeq}
+                            clef="treble"
+                            currentIndex={-1}
+                            completedCount={dictationSeq.length}
+                            showNoteNames
+                            onNoteClick={(m) => playNoteWithVisual(m)}
+                          />
+                        )}
                       </div>
                     ) : examMode === 'ear' && quizFeedback !== 'ok' ? (
                       <div
@@ -2493,9 +2874,11 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
                     <div style={{ marginTop: 10, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
                       <span style={{ fontSize: 13, color: 'var(--muted)' }}>
                         {examMode === 'interval'
-                          ? '12 tam kromatik aralık: m2, M2, m3, M3, P4, Triton, P5, m6, M6, m7, M7 ve Oktav (P8)'
+                          ? `${EAR_INTERVAL_TIERS[intervalTier].label}`
                           : examMode === 'chord'
-                          ? '10 akor rengi: Maj, Min, dim, aug, sus4, Maj7, Dom7, m7, m7♭5 (Ø7) ve Tam Eksik (°7)'
+                          ? `${EAR_CHORD_TIERS[chordTier].label}`
+                          : examMode === 'dictation'
+                          ? `${DICTATION_POOLS[dictationLevel].label} — Ezgiyi dinleyip kulaktan geri çal!`
                           : QUIZ_POOLS[level].desc}
                       </span>
                       {quizFeedback === 'ok' && (
@@ -2505,6 +2888,8 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
                             ? `Doğru! ${intervalQuestion.item.label}`
                             : examMode === 'chord'
                             ? `Doğru! ${chordQuestion.item.label}`
+                            : examMode === 'dictation'
+                            ? 'Harika! Ezginin tamamını kulaktan doğru çaldın!'
                             : `Doğru! ${quizTargetKey?.note} (${quizTargetKey?.solfege})`}
                         </span>
                       )}

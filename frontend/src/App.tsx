@@ -391,12 +391,12 @@ export function App() {
 
   const tabMeta: Record<ActiveTab, { title: string; sub: string }> = {
     basics: {
-      title: `Temel Müzik Eğitimi — Sıfırdan Eksiksiz Müzik Teorisi (${ACADEMIC_CURRICULUM.length} Adım)`,
-      sub: 'Ses, ritim, Sol & Fa anahtarları, gamlar, modlar, çevrimler, 7’li akorlar, armoni, PLR matematiği ve Beyer/Hanon tekniği',
+      title: `Temel Müzik Eğitimi — Giriş Parkuru (25 Adım) & İleri Teori (${ACADEMIC_CURRICULUM.length} Adım)`,
+      sub: 'Sıfırdan başlayanlar için Aşama 1–5 (Temel Müzik Sertifikası), ardından Aşama 6–8 ileri armoni, caz, kontrpuan ve makam',
     },
     education: {
-      title: 'Klavye Eğitimi (Casio SA-11) — Hızlı Başlangıç, 20 Eser & 100 Ton',
-      sub: 'SA-11 hızlı başlangıç dersleri, 20 meşhur şarkı, günlük 15 dk koç ve tüm 100 ton bankası (Kapsamlı teori için: Temel Eğitim)',
+      title: 'Repertuvar, Günlük Koç & 100 Ton (Casio SA-11)',
+      sub: '20 meşhur eser (Klasik, Film, Türk Müziği), günlük 15 dk çalışma koçu, 100 ton bankası ve hızlı SA-11 alıştırmaları',
     },
     record: {
       title: 'Kayıt Stüdyosu & Otomatik Ses Temizleme',
@@ -412,12 +412,39 @@ export function App() {
     },
   };
 
+  const selectTab = useCallback((tab: ActiveTab) => {
+    setActiveTab(tab);
+    if (typeof window !== 'undefined' && window.innerWidth <= 768) {
+      setSidebarOpen(false);
+    }
+  }, []);
+
+  const handleOpenSongById = useCallback(
+    (songId: string) => {
+      const song = FAMOUS_SONGS.find((s) => s.id === songId) ?? FAMOUS_SONGS[0];
+      setActivePracticeKey(song.id);
+      setActiveSequence(song.midiSequence);
+      setActivePracticeLabel(`${song.title} (${song.composer})`);
+      setSelectedToneCode(song.recommendedToneCode);
+      setProgressMap((prev) => ({ ...prev, [song.id]: 0 }));
+      selectTab('education');
+    },
+    [selectTab, setProgressMap, setSelectedToneCode]
+  );
+
   const handleGoHome = () => {
-    setActiveTab('basics');
+    selectTab('basics');
   };
 
   return (
     <div className="app-shell">
+      {sidebarOpen && (
+        <div
+          className="sidebar-backdrop"
+          onClick={() => setSidebarOpen(false)}
+          aria-hidden="true"
+        />
+      )}
       {/* Left Sidebar (Açılır / Kapanır) */}
       <aside className={`sidebar ${sidebarOpen ? '' : 'collapsed'}`}>
         <div className="sidebar-header">
@@ -426,6 +453,7 @@ export function App() {
             <span>SA-11 Studio</span>
           </div>
           <button
+            type="button"
             className="btn btn-sm"
             style={{ padding: '4px 6px', border: 'none', background: 'transparent' }}
             onClick={() => setSidebarOpen(false)}
@@ -438,86 +466,78 @@ export function App() {
 
         <nav className="sidebar-nav" aria-label="Ana Modüller">
           <div className="nav-section">Eğitim</div>
-          <div
-            role="button"
-            tabIndex={0}
+          <button
+            type="button"
             aria-current={activeTab === 'basics' ? 'page' : undefined}
             className={`nav-item ${activeTab === 'basics' ? 'active' : ''}`}
-            onClick={() => setActiveTab('basics')}
-            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setActiveTab('basics'); } }}
+            onClick={() => selectTab('basics')}
           >
             <GraduationCap size={16} aria-hidden="true" />
             <span>Temel Eğitim</span>
             <span className="nav-badge ok">Sıfırdan</span>
-          </div>
-          <div
-            role="button"
-            tabIndex={0}
+          </button>
+          <button
+            type="button"
             aria-current={activeTab === 'education' ? 'page' : undefined}
             className={`nav-item ${activeTab === 'education' ? 'active' : ''}`}
-            onClick={() => setActiveTab('education')}
-            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setActiveTab('education'); } }}
+            onClick={() => selectTab('education')}
           >
             <BookOpen size={16} aria-hidden="true" />
-            <span>Klavye Eğitimi</span>
-            <span className="nav-badge">SA-11</span>
-          </div>
+            <span>Repertuvar &amp; Ton</span>
+            <span className="nav-badge">20 Eser</span>
+          </button>
 
-          <div className="nav-section" style={{ marginTop: 12 }}>Stüdyo & Üretim</div>
-          <div
-            role="button"
-            tabIndex={0}
+          <div className="nav-section" style={{ marginTop: 12 }}>Stüdyo &amp; Üretim</div>
+          <button
+            type="button"
             aria-current={activeTab === 'record' ? 'page' : undefined}
             className={`nav-item ${activeTab === 'record' ? 'active' : ''}`}
-            onClick={() => setActiveTab('record')}
-            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setActiveTab('record'); } }}
+            onClick={() => selectTab('record')}
           >
             <Mic size={16} aria-hidden="true" />
             <span>Kayıt Stüdyosu</span>
             {takes.length > 0 && <span className="nav-badge ok">{takes.length}</span>}
-          </div>
-          <div
-            role="button"
-            tabIndex={0}
+          </button>
+          <button
+            type="button"
             aria-current={activeTab === 'maker' ? 'page' : undefined}
             className={`nav-item ${activeTab === 'maker' ? 'active' : ''}`}
-            onClick={() => setActiveTab('maker')}
-            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setActiveTab('maker'); } }}
+            onClick={() => selectTab('maker')}
           >
             <Disc3 size={16} aria-hidden="true" />
             <span>Music Maker</span>
             <span className="nav-badge">16-Step</span>
-          </div>
+          </button>
 
-          <div className="nav-section" style={{ marginTop: 12 }}>Klavye & Kurulum</div>
-          <div
-            role="button"
-            tabIndex={0}
+          <div className="nav-section" style={{ marginTop: 12 }}>Klavye &amp; Kurulum</div>
+          <button
+            type="button"
             aria-current={activeTab === 'hardware' ? 'page' : undefined}
             className={`nav-item ${activeTab === 'hardware' ? 'active' : ''}`}
-            onClick={() => setActiveTab('hardware')}
-            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setActiveTab('hardware'); } }}
+            onClick={() => selectTab('hardware')}
           >
             <Cable size={16} aria-hidden="true" />
-            <span>Line-In & Kılavuz</span>
+            <span>Line-In &amp; Kılavuz</span>
             <span className="nav-badge">Mavi Jak</span>
-          </div>
+          </button>
         </nav>
 
         <div className="sidebar-footer">
           <div className="status-pill">
             <span className={`dot ${isLineInConnected ? 'ok' : ''}`} />
-            <span>Line-In: {isLineInConnected ? 'Bağlı' : 'Bağlı Değil'}</span>
+            <span>Line-In: {isLineInConnected ? 'Bağlı' : 'Sanal Klavye'}</span>
           </div>
-          <div className="status-pill">
-            <span className="dot ok" />
-            <span>Ses İşleme: Aktif ({backendOnline ? 'Python' : 'Otomatik'})</span>
-          </div>
+          {isLineInConnected && (
+            <div className="status-pill">
+              <span className="dot ok" />
+              <span>Ses İşleme: Aktif ({backendOnline ? 'Python' : 'Otomatik'})</span>
+            </div>
+          )}
           <div
             className="status-pill"
             style={{ cursor: 'pointer' }}
-            title="3D klavyedeki 0–9 tuşlarından veya Eğitim > 100 Ton sekmesinden değiştirebilirsiniz"
-            onClick={() => setActiveTab('education')}
+            title="3D klavyedeki 0–9 tuşlarından veya Repertuvar > 100 Ton sekmesinden değiştirebilirsiniz"
+            onClick={() => selectTab('education')}
           >
             <span className="dot accent" />
             <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.25 }}>
@@ -562,22 +582,26 @@ export function App() {
           <div className="topbar-controls">
             {isLineInConnected && <LiveInputMeter />}
 
-            <button
-              className="btn btn-sm"
-              title="Line-In sesini bilgisayar hoparlöründen canlı dinle"
-              onClick={() => {
-                const next = !monitorOutput;
-                setMonitorOutput(next);
-                audioEngine.updateFilterConfig({ monitorOutput: next, monitorGain });
-              }}
-            >
-              {monitorOutput ? <Volume2 size={14} color="var(--ok)" /> : <VolumeX size={14} />}
-              Monitör
-            </button>
+            {isLineInConnected && (
+              <button
+                type="button"
+                className="btn btn-sm"
+                title="Line-In sesini bilgisayar hoparlöründen canlı dinle"
+                onClick={() => {
+                  const next = !monitorOutput;
+                  setMonitorOutput(next);
+                  audioEngine.updateFilterConfig({ monitorOutput: next, monitorGain });
+                }}
+              >
+                {monitorOutput ? <Volume2 size={14} color="var(--ok)" /> : <VolumeX size={14} />}
+                Monitör
+              </button>
+            )}
 
-            {monitorOutput && (
+            {isLineInConnected && monitorOutput && (
               <input
                 type="range"
+                aria-label="Klavye monitör ses seviyesi"
                 min={0.2}
                 max={2.5}
                 step={0.05}
@@ -593,11 +617,11 @@ export function App() {
             )}
 
             {!isLineInConnected ? (
-              <button className="btn btn-sm btn-primary" onClick={() => void handleConnectLineIn()}>
+              <button type="button" className="btn btn-sm btn-primary" onClick={() => void handleConnectLineIn()}>
                 <PlugZap size={14} /> Line-In Bağlan
               </button>
             ) : (
-              <button className="btn btn-sm btn-danger" onClick={handleDisconnectLineIn}>
+              <button type="button" className="btn btn-sm btn-danger" onClick={handleDisconnectLineIn}>
                 <Headphones size={14} /> Bağlantıyı Kes
               </button>
             )}
@@ -631,15 +655,24 @@ export function App() {
                 <div style={{ fontSize: 12.8, lineHeight: 1.45, color: 'var(--text)' }}>
                   <strong style={{ color: 'var(--text-h)' }}>Hoş geldin!</strong> Casio SA-11 klavyen yoksa bile{' '}
                   <strong>fare veya bilgisayar klavyesiyle</strong> (<span className="mono">A–S–D–F–G–H–J–K</span>) hemen başlayabilirsin.
-                  Teori + pratik için <strong>Temel Eğitim</strong>, meşhur şarkılar için <strong>Klavye Eğitimi</strong> sekmesini kullan.
+                  Adım adım giriş için <strong>Temel Eğitim (25 Adım)</strong>, meşhur şarkılar ve 100 ton için{' '}
+                  <strong>Repertuvar &amp; Ton</strong> sekmesini kullan.
                 </div>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap' }}>
                 <button
+                  type="button"
                   className="btn btn-sm btn-primary"
-                  onClick={() => setOnboardingDismissed(true)}
+                  onClick={() => {
+                    setOnboardingDismissed(true);
+                    setFocusStudyMode(false);
+                    selectTab('basics');
+                    audioEngine.playShortNote(60, selectedTone, 360);
+                    setSeqMidiNotes([60]);
+                    window.setTimeout(() => setSeqMidiNotes([]), 380);
+                  }}
                 >
-                  Bilgisayar / Sanal Klavye ile Başla
+                  İlk Notanı Çal (1. Adım)
                 </button>
                 {!isLineInConnected && (
                   <button
@@ -758,14 +791,8 @@ export function App() {
                   setIncomingCapstone(comp);
                   setActiveTab('maker');
                 }}
-                onStartFirstSong={() => {
-                  const ode = FAMOUS_SONGS.find((s) => s.id === 'beethoven-ode-to-joy') ?? FAMOUS_SONGS[0];
-                  setActivePracticeKey(ode.id);
-                  setActiveSequence(ode.midiSequence);
-                  setActivePracticeLabel(`${ode.title} (${ode.composer})`);
-                  setSelectedToneCode(ode.recommendedToneCode);
-                  setActiveTab('education');
-                }}
+                onStartFirstSong={() => handleOpenSongById('beethoven-ode-to-joy')}
+                onOpenSong={handleOpenSongById}
               />
             )}
 

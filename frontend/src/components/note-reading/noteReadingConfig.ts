@@ -97,6 +97,22 @@ export const EAR_INTERVALS: Array<{ id: string; label: string; semitones: number
   { id: 'P8', label: 'Oktav (P8)', semitones: 12, hint: '12 ys · 2:1 aynı nota' },
 ];
 
+export type EarIntervalTier = 'beginner' | 'diatonic' | 'all';
+export const EAR_INTERVAL_TIERS: Record<EarIntervalTier, { label: string; ids: string[] }> = {
+  beginner: {
+    label: 'Seviye 1 · Başlangıç (m3, M3, P5, P8)',
+    ids: ['m3', 'M3', 'P5', 'P8'],
+  },
+  diatonic: {
+    label: 'Seviye 2 · Diyatonik (M2–P8)',
+    ids: ['M2', 'm3', 'M3', 'P4', 'P5', 'M6', 'M7', 'P8'],
+  },
+  all: {
+    label: 'Seviye 3 · Tam 12 Aralık',
+    ids: EAR_INTERVALS.map((i) => i.id),
+  },
+};
+
 export const EAR_CHORDS: Array<{ id: string; label: string; intervals: number[]; hint: string }> = [
   { id: 'maj', label: 'Majör (Üçlü)', intervals: [0, 4, 7], hint: 'Parlak & neşeli' },
   { id: 'min', label: 'Minör (Üçlü)', intervals: [0, 3, 7], hint: 'Hüzünlü & sıcak' },
@@ -109,6 +125,102 @@ export const EAR_CHORDS: Array<{ id: string; label: string; intervals: number[];
   { id: 'halfdim7', label: 'Yarı-Eksik (m7♭5)', intervals: [0, 3, 6, 10], hint: 'Ø7 · Minör hazırlık' },
   { id: 'dim7', label: 'Tam Eksik (°7)', intervals: [0, 3, 6, 9], hint: 'Simetrik film gerilimi' },
 ];
+
+export type EarChordTier = 'basic' | 'all';
+export const EAR_CHORD_TIERS: Record<EarChordTier, { label: string; ids: string[] }> = {
+  basic: {
+    label: 'Temel Üçlüler (Maj, Min, dim, sus4 · Adım 22+)',
+    ids: ['maj', 'min', 'dim', 'sus4'],
+  },
+  all: {
+    label: 'Tam 10 Akor (7’liler Dahil · Adım 30+)',
+    ids: EAR_CHORDS.map((c) => c.id),
+  },
+};
+
+export type DictationLevel = 'beginner' | 'intermediate';
+export const DICTATION_POOLS: Record<DictationLevel, { label: string; length: number; scale: number[] }> = {
+  beginner: {
+    label: 'Başlangıç · 3 Nota (Do4–Sol4 · 5 Parmak)',
+    length: 3,
+    scale: [60, 62, 64, 65, 67],
+  },
+  intermediate: {
+    label: 'Orta · 4 Nota (Do4–Do5 · 1 Oktav)',
+    length: 4,
+    scale: [60, 62, 64, 65, 67, 69, 71, 72],
+  },
+};
+
+export function generateMelodicDictation(level: DictationLevel): number[] {
+  const { length, scale } = DICTATION_POOLS[level];
+  const result: number[] = [];
+  // Start on a stable anchor (C4, E4, or G4)
+  const startIndices = level === 'beginner' ? [0, 2, 4] : [0, 2, 4, 7];
+  let idx = startIndices[Math.floor(Math.random() * startIndices.length)];
+  result.push(scale[idx]);
+  for (let i = 1; i < length; i++) {
+    // Musical stepwise or small-skip motion (±1 or ±2 scale steps)
+    const deltas = [-2, -1, 1, 2].filter((d) => idx + d >= 0 && idx + d < scale.length);
+    const delta = deltas[Math.floor(Math.random() * deltas.length)] ?? 0;
+    idx += delta;
+    result.push(scale[idx]);
+  }
+  return result;
+}
+
+export const LESSON_RECOMMENDED_SONGS: Record<string, { songId: string; title: string; reason: string }> = {
+  'read-0-4-fingers': {
+    songId: 'beethoven-ode-to-joy',
+    title: 'Neşeye Övgü (Beethoven)',
+    reason: 'Tamamen 5 parmak (Do–Sol) pozisyonunda çalınır',
+  },
+  'read-0-0d-sol-mi': {
+    songId: 'beethoven-ode-to-joy',
+    title: 'Neşeye Övgü (Beethoven)',
+    reason: 'İlk gerçek 5 notalık melodi köprüsü',
+  },
+  'read-3-spaces': {
+    songId: 'pachelbel-canon',
+    title: 'Canon in D (Pachelbel)',
+    reason: 'Beyaz tuşlarla porte çizgi–boşluk pratiği',
+  },
+  'read-4-scale-step': {
+    songId: 'vivaldi-spring',
+    title: 'İlkbahar (Vivaldi)',
+    reason: 'Majör gam adımlarını gerçek eserde pekiştir',
+  },
+  'read-6-accidentals': {
+    songId: 'beethoven-fur-elise',
+    title: 'Für Elise (Beethoven)',
+    reason: 'Re♯5 (siyah tuş) değiştirici pratiği',
+  },
+  'read-12-minor-scales': {
+    songId: 'tchaikovsky-swan-lake',
+    title: 'Kuğu Gölü (Çaykovski)',
+    reason: 'Minör tınıyı efsanevi bir temada hisset',
+  },
+  'read-13-circle-fifths': {
+    songId: 'bach-minuet-in-g',
+    title: 'Sol Majör Minuet (J.S. Bach)',
+    reason: '1♯ Sol Majör donanımında klasik eser',
+  },
+  'read-14-triads': {
+    songId: 'satie-gymnopedie-1',
+    title: 'Gymnopédie No.1 (Erik Satie)',
+    reason: 'Sakin akor rengi ve yumuşak eşlik',
+  },
+  'read-17b-aksak-syncopation': {
+    songId: 'cokertme-ege',
+    title: 'Çökertme (Ege Zeybeği)',
+    reason: '9/8 aksak usul hissini melodiyle birleştir',
+  },
+  'read-33-turkish-makam-bridge': {
+    songId: 'asik-veysel-uzun-ince',
+    title: 'Uzun İnce Bir Yoldayım (Âşık Veysel)',
+    reason: 'Türk müziği seyir ve makam hissini klavyede uygula',
+  },
+};
 
 export const TRANSPOSE_OPTIONS: Array<{
   id: KeySignatureId;

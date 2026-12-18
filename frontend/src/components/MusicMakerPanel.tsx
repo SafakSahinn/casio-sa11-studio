@@ -600,6 +600,7 @@ export const MusicMakerPanel: React.FC<MusicMakerPanelProps> = React.memo(({
             <span style={{ fontSize: 12.5, fontWeight: 600 }}>Tempo (BPM):</span>
             <input
               type="range"
+              aria-label="Sekanser temposu (BPM)"
               min={70}
               max={160}
               value={bpm}
@@ -785,12 +786,38 @@ export const MusicMakerPanel: React.FC<MusicMakerPanelProps> = React.memo(({
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8, overflowX: 'auto' }}>
+          {/* Beat / Step Header Row (1–16, accentuating beats 1, 5, 9, 13) */}
+          <div style={{ display: 'grid', gridTemplateColumns: '140px repeat(16, minmax(26px, 1fr))', gap: 4, alignItems: 'center' }}>
+            <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--muted)', textTransform: 'uppercase' }}>
+              Vuruş / Adım
+            </span>
+            {Array.from({ length: 16 }, (_, idx) => {
+              const isDownbeat = idx % 4 === 0;
+              return (
+                <div
+                  key={idx}
+                  className="mono"
+                  style={{
+                    textAlign: 'center',
+                    fontSize: 10.5,
+                    fontWeight: isDownbeat ? 800 : 600,
+                    color: visibleStepHighlight === idx ? 'var(--accent)' : isDownbeat ? 'var(--text-h)' : 'var(--muted)',
+                  }}
+                >
+                  {isDownbeat ? `${idx / 4 + 1}.` : idx + 1}
+                </div>
+              );
+            })}
+          </div>
           {DRUM_ROWS.map((row) => (
             <div key={row.id} style={{ display: 'grid', gridTemplateColumns: '140px repeat(16, minmax(26px, 1fr))', gap: 4, alignItems: 'center' }}>
               <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--text-h)' }}>{row.label}</span>
               {drums[row.id].map((active, idx) => (
                 <button
                   key={idx}
+                  type="button"
+                  aria-pressed={active}
+                  aria-label={`${row.label}, Adım ${idx + 1}${active ? ' (Aktif)' : ''}`}
                   onClick={() => toggleDrum(row.id, idx)}
                   style={{
                     height: 30,

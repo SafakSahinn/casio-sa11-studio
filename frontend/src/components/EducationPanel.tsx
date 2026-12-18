@@ -12,7 +12,7 @@ import {
 } from '../data/sa11Data';
 import { audioEngine } from '../audio/audioEngine';
 import { formatStaffNoteLabel, MusicStaffSVG } from './MusicStaffSVG';
-import { formatWrongKeyHint } from './note-reading/noteReadingConfig';
+import { formatWrongKeyHint, playMetronomeClick } from './note-reading/noteReadingConfig';
 import { DailyCoachPanel, DailyStats } from './DailyCoachPanel';
 import { Award, BookOpen, CheckCircle2, Eye, EyeOff, Flame, Gauge, Music, Play, RotateCcw, Search, Sparkles, Square, Trophy } from 'lucide-react';
 
@@ -94,7 +94,7 @@ export const EducationPanel: React.FC<EducationPanelProps> = React.memo(({
   const [subTab, setSubTab] = useState<'theory' | 'songs' | 'coach' | 'tones'>(
     initialEduPrefs.subTab && ['theory', 'songs', 'coach', 'tones'].includes(initialEduPrefs.subTab)
       ? initialEduPrefs.subTab
-      : 'theory'
+      : 'songs'
   );
   const [showStaffLabels, setShowStaffLabels] = useState<boolean>(true);
   const [selectedLesson, setSelectedLesson] = useState<MusicLesson>(
@@ -124,8 +124,27 @@ export const EducationPanel: React.FC<EducationPanelProps> = React.memo(({
   const [isPreviewing, setIsPreviewing] = useState(false);
   const previewTimersRef = useRef<number[]>([]);
   const [wrongKeyHint, setWrongKeyHint] = useState<string | null>(null);
+  const [songMetroOn, setSongMetroOn] = useState<boolean>(false);
+  const [songTimingHint, setSongTimingHint] = useState<{ label: string; tone: 'ok' | 'warn' } | null>(null);
+  const songMetroStartRef = useRef<number>(0);
+  const songMetroBeatRef = useRef<number>(0);
   const prevPlayedRef = useRef<Set<number>>(new Set());
   const wrongHintTimerRef = useRef<number | null>(null);
+
+  // Optional song-practice metronome loop at selectedSong.bpm * previewSpeed
+  useEffect(() => {
+    if (!songMetroOn || subTab !== 'songs') return;
+    const effBpm = Math.max(40, Math.round(selectedSong.bpm * previewSpeed));
+    const beatMs = 60000 / effBpm;
+    songMetroStartRef.current = performance.now();
+    songMetroBeatRef.current = 0;
+    playMetronomeClick(true);
+    const id = window.setInterval(() => {
+      songMetroBeatRef.current += 1;
+      playMetronomeClick(songMetroBeatRef.current % 4 === 0);
+    }, beatMs);
+    return () => window.clearInterval(id);
+  }, [songMetroOn, subTab, selectedSong.bpm, previewSpeed]);
 
   // Auto-select song tab when external bridge (e.g., "İlk Gerçek Şarkını Çal") activates a FamousSong
   useEffect(() => {
@@ -149,12 +168,27 @@ export const EducationPanel: React.FC<EducationPanelProps> = React.memo(({
     const target = activeSequence[lessonStepIndex];
     if (newlyPressed.includes(target)) {
       setWrongKeyHint(null);
+      if (songMetroOn && subTab === 'songs') {
+        const effBpm = Math.max(40, Math.round(selectedSong.bpm * previewSpeed));
+        const beatMs = 60000 / effBpm;
+        const elapsed = performance.now() - songMetroStartRef.current;
+        const phase = ((elapsed % beatMs) + beatMs) % beatMs;
+        const delta = phase > beatMs / 2 ? phase - beatMs : phase;
+        const absMs = Math.round(Math.abs(delta));
+        if (absMs <= 85) {
+          setSongTimingHint({ label: `🎯 Tam vuruş! (±${absMs} ms)`, tone: 'ok' });
+        } else if (delta < 0) {
+          setSongTimingHint({ label: `⚡ Biraz erken (${absMs} ms) — metronomu dinle`, tone: 'warn' });
+        } else {
+          setSongTimingHint({ label: `⏱ Biraz geç (${absMs} ms) — tempoya yetiş`, tone: 'warn' });
+        }
+      }
     } else {
       setWrongKeyHint(formatWrongKeyHint(newlyPressed[0], target));
       if (wrongHintTimerRef.current !== null) window.clearTimeout(wrongHintTimerRef.current);
       wrongHintTimerRef.current = window.setTimeout(() => setWrongKeyHint(null), 2600);
     }
-  }, [userPlayedMidis, activeSequence, lessonStepIndex]);
+  }, [userPlayedMidis, activeSequence, lessonStepIndex, songMetroOn, subTab, selectedSong.bpm, previewSpeed]);
 
   useEffect(() => {
     return () => {
@@ -285,28 +319,32 @@ export const EducationPanel: React.FC<EducationPanelProps> = React.memo(({
       >
         <div className="segmented-control" style={{ flexWrap: 'wrap' }}>
           <button
-            className={`seg-btn ${subTab === 'theory' ? 'active' : ''}`}
-            onClick={() => switchSubTab('theory')}
-          >
-            <BookOpen size={14} /> Dersler ({MUSIC_LESSONS.length})
-          </button>
-          <button
+            type="button"
             className={`seg-btn ${subTab === 'songs' ? 'active' : ''}`}
             onClick={() => switchSubTab('songs')}
           >
             <Award size={14} /> Eserler ({FAMOUS_SONGS.length})
           </button>
           <button
+            type="button"
             className={`seg-btn ${subTab === 'coach' ? 'active' : ''}`}
             onClick={() => switchSubTab('coach')}
           >
             <Flame size={14} /> Günlük Çalışma
           </button>
           <button
+            type="button"
             className={`seg-btn ${subTab === 'tones' ? 'active' : ''}`}
             onClick={() => switchSubTab('tones')}
           >
             <Music size={14} /> 100 Ton
+          </button>
+          <button
+            type="button"
+            className={`seg-btn ${subTab === 'theory' ? 'active' : ''}`}
+            onClick={() => switchSubTab('theory')}
+          >
+            <BookOpen size={14} /> Hızlı Alıştırmalar ({MUSIC_LESSONS.length})
           </button>
         </div>
 
@@ -495,6 +533,20 @@ export const EducationPanel: React.FC<EducationPanelProps> = React.memo(({
                   <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>{selectedLesson.exerciseTitle}</div>
                 </div>
                 <div style={{ display: 'flex', gap: 8 }}>
+                  <button
+                    type="button"
+                    className={`btn btn-sm ${songMetroOn ? 'btn-ok' : ''}`}
+                    onClick={() => {
+                      setSongMetroOn((v) => !v);
+                      setSongTimingHint(null);
+                    }}
+                    title="Şarkıyı çalarken metronomla vuruş zamanlamasını canlı ölç"
+                  >
+                    <Gauge size={13} />{' '}
+                    {songMetroOn
+                      ? `Ritim: ${Math.max(40, Math.round(selectedSong.bpm * previewSpeed))} BPM`
+                      : 'Ritim Takibi'}
+                  </button>
                   {isPreviewing ? (
                     <button className="btn btn-sm btn-danger" onClick={stopPreview}>
                       <Square size={13} /> Durdur
@@ -818,6 +870,20 @@ export const EducationPanel: React.FC<EducationPanelProps> = React.memo(({
                       </button>
                     ))}
                   </div>
+                  <button
+                    type="button"
+                    className={`btn btn-sm ${songMetroOn ? 'btn-ok' : ''}`}
+                    onClick={() => {
+                      setSongMetroOn((v) => !v);
+                      setSongTimingHint(null);
+                    }}
+                    title="Şarkıyı çalarken metronomla vuruş zamanlamasını canlı ölç"
+                  >
+                    <Gauge size={13} />{' '}
+                    {songMetroOn
+                      ? `Ritim: ${Math.max(40, Math.round(selectedSong.bpm * previewSpeed))} BPM`
+                      : 'Ritim Takibi'}
+                  </button>
                   {isPreviewing ? (
                     <button className="btn btn-sm btn-danger" onClick={stopPreview}>
                       <Square size={13} /> Durdur
@@ -875,6 +941,22 @@ export const EducationPanel: React.FC<EducationPanelProps> = React.memo(({
 
               {/* Live Treble Clef Staff for the Famous Song */}
               <div style={{ marginBottom: 12 }}>
+                {songMetroOn && songTimingHint && (
+                  <div
+                    style={{
+                      marginBottom: 8,
+                      padding: '7px 12px',
+                      borderRadius: 8,
+                      fontSize: 12.5,
+                      fontWeight: 700,
+                      background: songTimingHint.tone === 'ok' ? 'var(--ok-soft)' : 'rgba(217, 119, 6, 0.12)',
+                      color: songTimingHint.tone === 'ok' ? 'var(--ok)' : 'var(--warn)',
+                      border: `1px solid ${songTimingHint.tone === 'ok' ? 'var(--ok)' : 'rgba(217, 119, 6, 0.35)'}`,
+                    }}
+                  >
+                    {songTimingHint.label}
+                  </div>
+                )}
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
                   <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--muted)' }}>Porte (Dizek) Görünümü</span>
                   <button
