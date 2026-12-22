@@ -142,6 +142,7 @@ def test_sa11_presets_non_empty() -> None:
 
 def test_fastapi_endpoints_smoke() -> None:
     from fastapi.testclient import TestClient
+
     from main import app
 
     client = TestClient(app)
