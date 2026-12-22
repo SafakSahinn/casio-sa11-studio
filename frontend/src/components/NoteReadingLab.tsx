@@ -43,12 +43,14 @@ import {
   EAR_INTERVALS,
   EarChordTier,
   EarIntervalTier,
+  EXAM_MODES_DONE_STORAGE_KEY,
   extractStartPage,
   FAST_PDF_MAX_PAGES,
   formatEarDirectionHint,
   formatWrongKeyHint,
   generateMeasure,
   generateMelodicDictation,
+  GRAND_COMPLETED_STORAGE_KEY,
   LAST_LESSON_STORAGE_KEY,
   LESSON_RECOMMENDED_SONGS,
   loadConceptAnswers,
@@ -62,6 +64,7 @@ import {
   StudySubTab,
   TRANSPOSABLE_LESSON_IDS,
   TRANSPOSE_OPTIONS,
+  transposeChordDisplay,
   WEAK_LESSONS_STORAGE_KEY,
 } from './note-reading/noteReadingConfig';
 import { ConceptCheckSection } from './note-reading/ConceptCheckSection';
@@ -152,10 +155,28 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
   const [practiceStyle, setPracticeStyle] = useState<'arpeggio' | 'chord'>('chord');
   const [chordStepIdx, setChordStepIdx] = useState<number>(0);
   const [chordJustMatched, setChordJustMatched] = useState<boolean>(false);
-  // Live Two-Hand Grand Staff Practice (Steps 19, 35, 39)
+  // Live Two-Hand Grand Staff Practice (Steps 19, 22, 23, 37, 41, 44)
   const [grandActive, setGrandActive] = useState<boolean>(false);
   const [grandColIdx, setGrandColIdx] = useState<number>(0);
   const [grandJustMatched, setGrandJustMatched] = useState<boolean>(false);
+  const [grandCompletedIds, setGrandCompletedIds] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem(GRAND_COMPLETED_STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : [];
+    } catch {
+      return [];
+    }
+  });
+  const [examModesDone, setExamModesDone] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem(EXAM_MODES_DONE_STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : [];
+    } catch {
+      return [];
+    }
+  });
 
   // In-App Fast PDF Reader state
   const [activePdfBook, setActivePdfBook] = useState<AcademicBook | null>(null);
@@ -186,12 +207,15 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
   const [metroBpm, setMetroBpm] = useState(76);
   const [metroBeat, setMetroBeat] = useState(0);
 
-  // Lesson-embedded Rhythm Tapping Trainer (Steps 3, 16, 25)
+  // Lesson-embedded Rhythm Tapping Trainer (with 1-bar count-in + custom BPM)
   const [rhythmActive, setRhythmActive] = useState(false);
   const [rhythmTickBeat, setRhythmTickBeat] = useState(0);
+  const [rhythmCountIn, setRhythmCountIn] = useState(0);
+  const [rhythmBpmOverride, setRhythmBpmOverride] = useState<number | null>(null);
   const [rhythmLastGrade, setRhythmLastGrade] = useState<{ label: string; deltaMs: number; tone: 'ok' | 'warn' | 'danger' } | null>(null);
   const [rhythmScores, setRhythmScores] = useState<number[]>([]);
   const rhythmStartRef = useRef<number>(0);
+  const rhythmCountInRef = useRef<number>(0);
 
   // Step 17: 4-Note Measure Sight-Reading
   const [measureLevel, setMeasureLevel] = useState<QuizLevel>('level1');
@@ -273,13 +297,19 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
     }
   }, [studyTab]);
 
-  // Embedded Lesson Rhythm Tapping loop (supports multiple meters + rest-tap warning + asymmetric Aksak accents!)
+  // Embedded Lesson Rhythm Tapping loop (supports multiple meters + count-in + custom BPM + rest-tap warning + asymmetric Aksak accents!)
   const rhythmChoices = currentLesson.rhythmPatterns ?? (currentLesson.rhythmPattern ? [currentLesson.rhythmPattern] : []);
   const activeRhythm = rhythmChoices[rhythmPatternIdx] ?? rhythmChoices[0];
+  const effectiveRhythmBpm = rhythmBpmOverride ?? activeRhythm?.bpm ?? 80;
+
+  useEffect(() => {
+    setRhythmBpmOverride(null);
+  }, [selectedStepId, rhythmPatternIdx]);
+
   const handleRhythmTapRef = useRef<() => void>(() => {});
   handleRhythmTapRef.current = () => {
-    if (!rhythmActive || !activeRhythm) return;
-    const beatMs = (60 / activeRhythm.bpm) * 1000;
+    if (!rhythmActive || !activeRhythm || rhythmCountInRef.current > 0) return;
+    const beatMs = (60 / effectiveRhythmBpm) * 1000;
     const loopMs = activeRhythm.totalBeats * beatMs;
     const elapsed = ((performance.now() - rhythmStartRef.current) % loopMs + loopMs) % loopMs;
     // Check if user accidentally tapped during an explicit Rest (Es) beat!
@@ -321,16 +351,40 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
     const practiceVisible = studyTab === 'all' || studyTab === 'practice';
     if (!rhythmActive || !activeRhythm || viewMode !== 'course' || !practiceVisible) {
       setRhythmTickBeat(-1);
+      setRhythmCountIn(0);
+      rhythmCountInRef.current = 0;
       return;
     }
-    rhythmStartRef.current = performance.now();
     const totalHalfBeats = Math.round(activeRhythm.totalBeats * 2);
     const accents = activeRhythm.accentHalfBeats;
-    let halfBeat = 0;
+    const halfBeatMs = Math.round(((60 / effectiveRhythmBpm) * 1000) / 2);
+    // 4-beat count-in (8 half-beats) before beat 0 starts
+    let countInHalfBeats = 7;
+    rhythmCountInRef.current = 4;
+    setRhythmCountIn(4);
+    setRhythmTickBeat(-1);
     playMetronomeClick(true);
-    setRhythmTickBeat(0);
-    const halfBeatMs = Math.round(((60 / activeRhythm.bpm) * 1000) / 2);
+    let halfBeat = -1;
     const id = window.setInterval(() => {
+      if (countInHalfBeats > 0) {
+        countInHalfBeats -= 1;
+        if (countInHalfBeats % 2 === 1) {
+          const remainingBeats = Math.ceil(countInHalfBeats / 2);
+          rhythmCountInRef.current = remainingBeats;
+          setRhythmCountIn(remainingBeats);
+          playMetronomeClick(false);
+        }
+        return;
+      }
+      if (halfBeat === -1) {
+        rhythmCountInRef.current = 0;
+        setRhythmCountIn(0);
+        halfBeat = 0;
+        rhythmStartRef.current = performance.now();
+        playMetronomeClick(true);
+        setRhythmTickBeat(0);
+        return;
+      }
       halfBeat = (halfBeat + 1) % totalHalfBeats;
       if (halfBeat === 0) {
         rhythmStartRef.current = performance.now();
@@ -370,7 +424,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
       window.removeEventListener('keypress', blockSpaceScroll, true);
       window.removeEventListener('keyup', blockSpaceScroll, true);
     };
-  }, [rhythmActive, activeRhythm, viewMode, studyTab]);
+  }, [rhythmActive, activeRhythm, effectiveRhythmBpm, viewMode, studyTab]);
 
   // Live Metronome loop
   useEffect(() => {
@@ -436,12 +490,21 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
   const chordDrills = useMemo(() => {
     const base = currentLesson.chordDrills ?? [];
     if (!isTransposable || rawTransposeDelta === 0) return base;
-    return base.map((ch) => ({
-      ...ch,
-      midis: shiftNotesSafely(ch.midis, rawTransposeDelta),
-      symbol: `${ch.symbol} (${transposeMeta.id})`,
-      hint: `${transposeMeta.label} tonunda transpoze`,
-    }));
+    return base.map((ch) => {
+      const shiftedMidis = shiftNotesSafely(ch.midis, rawTransposeDelta);
+      const disp = transposeChordDisplay(ch.symbol, ch.name, rawTransposeDelta, transposeMeta.accidentalStyle);
+      const noteNames = shiftedMidis
+        .map((m) => formatStaffNoteLabel(m, transposeMeta.accidentalStyle).solfege)
+        .join(' + ');
+      return {
+        ...ch,
+        midis: shiftedMidis,
+        symbol: disp.symbol,
+        name: disp.name,
+        accidentalStyle: transposeMeta.accidentalStyle,
+        hint: `${noteNames} (${transposeMeta.label} tonunda)`,
+      };
+    });
   }, [currentLesson, isTransposable, rawTransposeDelta, transposeMeta]);
   const hasChordDrills = chordDrills.length > 0;
   const isChordPractice = hasChordDrills && practiceStyle === 'chord';
@@ -451,10 +514,11 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
 
   const drillStep = progressMap[currentLesson.id] ?? 0;
   const drillFinished = isStepDrillKind && drillStep >= activeDrillMidis.length;
-  const currentDrillTarget =
-    isDrilling && isStepDrillKind && !isChordPractice && drillStep < activeDrillMidis.length
+  const nextExpectedMidi =
+    isStepDrillKind && !isChordPractice && drillStep < activeDrillMidis.length
       ? activeDrillMidis[drillStep]
       : null;
+  const currentDrillTarget = isDrilling ? nextExpectedMidi : null;
 
   const grandDemo = currentLesson.grandStaffDemo;
   const grandTotalCols = grandDemo ? Math.max(grandDemo.trebleMidis.length, grandDemo.bassMidis.length) : 0;
@@ -583,7 +647,16 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
       setCorrectCount((c) => c + 1);
       setStreak(nextStreak);
       setBestStreak((b) => Math.max(b, nextStreak));
-      if (nextStreak >= 5) onUpdateStepProgressRef.current('read-10-quiz', 1);
+      if (nextStreak >= 5) {
+        onUpdateStepProgressRef.current('read-10-quiz', 1);
+        setExamModesDone((prev) => {
+          if (prev.includes(examMode)) return prev;
+          const next = [...prev, examMode];
+          try { localStorage.setItem(EXAM_MODES_DONE_STORAGE_KEY, JSON.stringify(next)); } catch {}
+          return next;
+        });
+        setWeakLessons((prev) => prev.filter((id) => id !== 'read-10-quiz'));
+      }
       chordEarArmedRef.current = false;
       const modeAtSubmit = examMode;
       const prevIntId = intervalQuestion.item.id;
@@ -604,7 +677,13 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
       }, 650);
     } else {
       setQuizFeedback('wrong');
-      setWrongCount((w) => w + 1);
+      setWrongCount((w) => {
+        const nextW = w + 1;
+        if (nextW >= 3 && streak === 0) {
+          setWeakLessons((prev) => (prev.includes('read-10-quiz') ? prev : [...prev, 'read-10-quiz']));
+        }
+        return nextW;
+      });
       setStreak(0);
     }
   };
@@ -661,10 +740,16 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
         setGrandJustMatched(false);
         if (nextCol >= grandTotalCols) {
           setGrandActive(false);
+          setGrandCompletedIds((prev) => {
+            if (prev.includes(currentLesson.id)) return prev;
+            const next = [...prev, currentLesson.id];
+            try { localStorage.setItem(GRAND_COMPLETED_STORAGE_KEY, JSON.stringify(next)); } catch {}
+            return next;
+          });
         }
       }, 420);
     }
-  }, [viewMode, grandActive, activeGrandPair, grandJustMatched, userPlayedMidis, grandColIdx, grandTotalCols]);
+  }, [viewMode, grandActive, activeGrandPair, grandJustMatched, userPlayedMidis, grandColIdx, grandTotalCols, currentLesson.id]);
 
   // Evaluate simultaneous chord presses in Chord Practice Mode (Steps 22–23 & 26–42)
   useEffect(() => {
@@ -718,7 +803,10 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
           label: `✓ Harika süre! ${(heldMs / 1000).toFixed(1)} sn tuttun (${hold.expectedBeats} vuruş)`,
           tone: 'ok',
         });
-        onUpdateStepProgressRef.current(currentLesson.id, drillStep + 1);
+        const nextStep = drillStep + 1;
+        const reportedStep =
+          nextStep >= activeDrillMidis.length ? Math.max(nextStep, currentLesson.midis.length) : nextStep;
+        onUpdateStepProgressRef.current(currentLesson.id, reportedStep);
       } else {
         setDurationFeedback({
           label: `⏱ Biraz erken bıraktın (${(heldMs / 1000).toFixed(1)} sn) — ${hold.expectedBeats} vuruş (~${((hold.expectedBeats * beatMs) / 1000).toFixed(1)} sn) basılı tut!`,
@@ -755,23 +843,23 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
     }
 
     if (isStepDrillKind) {
-      if (isChordPractice || currentDrillTarget === null) return;
+      if (isChordPractice || nextExpectedMidi === null) return;
       // Zero-friction auto-start: if user is on Practice tab and presses the target key, start drilling automatically!
       if (!isDrilling) {
-        if ((studyTab === 'practice' || studyTab === 'all') && newlyPressed.includes(currentDrillTarget)) {
+        if ((studyTab === 'practice' || studyTab === 'all') && newlyPressed.includes(nextExpectedMidi)) {
           setIsDrilling(true);
         } else {
           return;
         }
       }
-      if (newlyPressed.includes(currentDrillTarget)) {
+      if (newlyPressed.includes(nextExpectedMidi)) {
         setWrongKeyHint(null);
         const expectedBeats = currentLesson.durations?.[drillStep];
         if (durationCheckMode && expectedBeats !== undefined && expectedBeats >= 1.5) {
           const beatMs = 60000 / Math.max(50, metroBpm);
           const holdTargetMs = Math.round(expectedBeats * beatMs * 0.72);
           activeHoldRef.current = {
-            midi: currentDrillTarget,
+            midi: nextExpectedMidi,
             startMs: performance.now(),
             expectedBeats,
           };
@@ -793,7 +881,10 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
                 label: `✓ Tam süre! (${expectedBeats} vuruş · ${heldSec} sn)`,
                 tone: 'ok',
               });
-              onUpdateStepProgressRef.current(lessonIdAtPress, stepAtPress + 1);
+              const nextStep = stepAtPress + 1;
+              const reportedStep =
+                nextStep >= activeDrillMidis.length ? Math.max(nextStep, currentLesson.midis.length) : nextStep;
+              onUpdateStepProgressRef.current(lessonIdAtPress, reportedStep);
             }
           }, holdTargetMs);
         } else {
@@ -803,12 +894,15 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
               tone: 'ok',
             });
           }
-          onUpdateStepProgressRef.current(currentLesson.id, drillStep + 1);
+          const nextStep = drillStep + 1;
+          const reportedStep =
+            nextStep >= activeDrillMidis.length ? Math.max(nextStep, currentLesson.midis.length) : nextStep;
+          onUpdateStepProgressRef.current(currentLesson.id, reportedStep);
         }
       } else {
         const wrongMidi = newlyPressed[0];
         if (wrongMidi !== undefined) {
-          setWrongKeyHint(formatWrongKeyHint(wrongMidi, currentDrillTarget));
+          setWrongKeyHint(formatWrongKeyHint(wrongMidi, nextExpectedMidi));
           if (wrongHintTimerRef.current !== null) window.clearTimeout(wrongHintTimerRef.current);
           wrongHintTimerRef.current = window.setTimeout(() => setWrongKeyHint(null), 2600);
         }
@@ -862,7 +956,16 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
           setCorrectCount((c) => c + 1);
           setStreak(nextStreak);
           setBestStreak((b) => Math.max(b, nextStreak));
-          if (nextStreak >= 5) onUpdateStepProgressRef.current('read-10-quiz', 1);
+          if (nextStreak >= 5) {
+            onUpdateStepProgressRef.current('read-10-quiz', 1);
+            setExamModesDone((prev) => {
+              if (prev.includes('dictation')) return prev;
+              const next = [...prev, 'dictation'];
+              try { localStorage.setItem(EXAM_MODES_DONE_STORAGE_KEY, JSON.stringify(next)); } catch {}
+              return next;
+            });
+            setWeakLessons((prev) => prev.filter((id) => id !== 'read-10-quiz'));
+          }
           if (quizAdvanceTimerRef.current !== null) {
             window.clearTimeout(quizAdvanceTimerRef.current);
           }
@@ -882,7 +985,13 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
         if (wrongMidi !== undefined) {
           setEarDirHint(formatEarDirectionHint(wrongMidi, targetNote));
         }
-        setWrongCount((w) => w + 1);
+        setWrongCount((w) => {
+          const nextW = w + 1;
+          if (nextW >= 3 && streak === 0) {
+            setWeakLessons((prev) => (prev.includes('read-10-quiz') ? prev : [...prev, 'read-10-quiz']));
+          }
+          return nextW;
+        });
         setStreak(0);
       }
       return;
@@ -895,7 +1004,16 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
       setCorrectCount((c) => c + 1);
       setStreak(nextStreak);
       setBestStreak((b) => Math.max(b, nextStreak));
-      if (nextStreak >= 5) onUpdateStepProgressRef.current('read-10-quiz', 1);
+      if (nextStreak >= 5) {
+        onUpdateStepProgressRef.current('read-10-quiz', 1);
+        setExamModesDone((prev) => {
+          if (prev.includes(examMode)) return prev;
+          const next = [...prev, examMode];
+          try { localStorage.setItem(EXAM_MODES_DONE_STORAGE_KEY, JSON.stringify(next)); } catch {}
+          return next;
+        });
+        setWeakLessons((prev) => prev.filter((id) => id !== 'read-10-quiz'));
+      }
       if (quizAdvanceTimerRef.current !== null) {
         window.clearTimeout(quizAdvanceTimerRef.current);
       }
@@ -913,7 +1031,13 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
       } else if (examMode === 'sight' && wrongMidi !== undefined) {
         setEarDirHint(formatWrongKeyHint(wrongMidi, quizTargetMidi));
       }
-      setWrongCount((w) => w + 1);
+      setWrongCount((w) => {
+        const nextW = w + 1;
+        if (nextW >= 3 && streak === 0) {
+          setWeakLessons((prev) => (prev.includes('read-10-quiz') ? prev : [...prev, 'read-10-quiz']));
+        }
+        return nextW;
+      });
       setStreak(0);
     }
   }, [
@@ -922,7 +1046,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
     isStepDrillKind,
     isChordPractice,
     isDrilling,
-    currentDrillTarget,
+    nextExpectedMidi,
     currentLesson,
     drillStep,
     measureActive,
@@ -1372,7 +1496,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
         />
       ) : (
         /* ================================================================= */
-        /* VIEW 2: SPACIOUS FULL-WIDTH 24-STEP STUDY WORKSPACE               */
+        /* VIEW 2: SPACIOUS FULL-WIDTH 44-STEP STUDY WORKSPACE               */
         /* ================================================================= */
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           {/* Quick 2-Minute Theory Flashcards Deck */}
@@ -1384,6 +1508,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
               currentLessonId={currentLesson.id}
               progressMap={progressMap}
               weakLessons={weakLessons}
+              conceptAnswers={conceptAnswers}
               completedSteps={completedSteps}
               roadmapFilter={roadmapFilter}
               onSetRoadmapFilter={setRoadmapFilter}
@@ -1391,9 +1516,10 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
               onClose={() => setShowRoadmap(false)}
               onImportProgress={
                 onImportProgressMap
-                  ? (impMap, impWeak) => {
+                  ? (impMap, impWeak, impConcept) => {
                       onImportProgressMap(impMap);
                       setWeakLessons(impWeak);
+                      if (impConcept) setConceptAnswers(impConcept);
                     }
                   : undefined
               }
@@ -1531,6 +1657,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
                   userPlayedMidis={userPlayedMidis}
                   grandActive={grandActive}
                   grandFinished={grandFinished}
+                  grandEverCompleted={grandCompletedIds.includes(currentLesson.id)}
                   grandColIdx={grandColIdx}
                   grandTotalCols={grandTotalCols}
                   onRunDemoAction={runDemoAction}
@@ -1560,6 +1687,9 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
                     rhythmTickBeat={rhythmTickBeat}
                     rhythmScores={rhythmScores}
                     rhythmLastGrade={rhythmLastGrade}
+                    rhythmBpm={effectiveRhythmBpm}
+                    rhythmCountIn={rhythmCountIn}
+                    onChangeBpm={(nextBpm) => setRhythmBpmOverride(nextBpm)}
                     onSelectPattern={(rpIdx) => {
                       setRhythmActive(false);
                       setRhythmPatternIdx(rpIdx);
@@ -1579,12 +1709,19 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
                   />
                 )}
 
-                {/* Step 42: Interactive 8-Bar Capstone Composer -> Music Maker Bridge */}
+                {/* Step 44: Interactive 8-Bar Capstone Composer -> Music Maker Bridge */}
                 {currentLesson.id === 'read-34-capstone-composition' && (
                   <CapstoneComposerWorkshop
                     onPlayChord={(midis) => playChordWithVisual(midis, 780)}
                     onPlaySequence={(midis) => playLessonDemo(midis, undefined, true)}
-                    onSendToMusicMaker={onSendToMusicMaker}
+                    onSendToMusicMaker={
+                      onSendToMusicMaker
+                        ? (comp) => {
+                            onUpdateStepProgress('read-34-capstone-composition', currentLesson.midis.length);
+                            onSendToMusicMaker(comp);
+                          }
+                        : undefined
+                    }
                   />
                 )}
 
@@ -1627,7 +1764,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
                                 onClick={() => {
                                   stopLessonDemo();
                                   setMinorVariant(mv);
-                                  onUpdateStepProgress(currentLesson.id, 0);
+                                  if (!drillFinished) onUpdateStepProgress(currentLesson.id, 0);
                                 }}
                               >
                                 {STEP20_MINOR_VARIANTS[mv].label}
@@ -1649,7 +1786,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
                                     setTransposeKey(opt.id);
                                     setChordStepIdx(0);
                                     setChordJustMatched(false);
-                                    onUpdateStepProgress(currentLesson.id, 0);
+                                    if (!drillFinished) onUpdateStepProgress(currentLesson.id, 0);
                                   }}
                                 >
                                   {opt.label}
@@ -2159,6 +2296,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
                   playChordQuestionAudio={playChordQuestionAudio}
                   playDictationAudio={playDictationAudio}
                   submitEarChoice={submitEarChoice}
+                  examModesDone={examModesDone}
                 />
               </div>
             )}

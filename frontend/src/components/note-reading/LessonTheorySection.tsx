@@ -201,6 +201,7 @@ export const LessonTheorySection: React.FC<LessonTheorySectionProps> = ({
           >
             <CuriosityVisualLab
               visualType={getVisualTypeForLesson(currentLesson.id)}
+              lessonId={currentLesson.id}
               onPreviewChord={onPreviewChord}
               onPreviewScale={onPreviewScale}
             />

@@ -113,6 +113,7 @@ interface ExamAndEarLabSectionProps {
   playChordQuestionAudio: (q: { root: number; item: (typeof EAR_CHORDS)[number] }) => void;
   playDictationAudio: (seq: number[]) => void;
   submitEarChoice: (pickedId: string) => void;
+  examModesDone?: string[];
 }
 
 export const ExamAndEarLabSection: React.FC<ExamAndEarLabSectionProps> = ({
@@ -178,6 +179,7 @@ export const ExamAndEarLabSection: React.FC<ExamAndEarLabSectionProps> = ({
   playChordQuestionAudio,
   playDictationAudio,
   submitEarChoice,
+  examModesDone = [],
 }) => {
   if (lessonKind === 'measure') {
     return (
@@ -561,6 +563,9 @@ export const ExamAndEarLabSection: React.FC<ExamAndEarLabSectionProps> = ({
             <Flame size={13} /> Seri: {streak} (Rekor: {bestStreak})
           </span>
           <span className="chip mono">Doğruluk: %{accuracy}</span>
+          <span className="chip accent mono" title="5 doğru seri yakaladığın sınav modları">
+            Modlar: {examModesDone.length}/5
+          </span>
         </div>
       </div>
 
@@ -569,8 +574,20 @@ export const ExamAndEarLabSection: React.FC<ExamAndEarLabSectionProps> = ({
           <div className="exam-hint-box">
             {quizActive ? (
               <>
-                🎧 İki nota art arda çalınır — aradaki aralığı kulaktan seç! (Referans kök:{' '}
-                <strong>{SA11_KEYS.find((k) => k.midi === intervalQuestion.root)?.solfege}</strong>)
+                🎧 İki nota art arda çalınır — aradaki aralığı kulaktan seç! (
+                {intervalDescending ? 'İlk duyulan üst nota: ' : 'Referans kök: '}
+                <strong>
+                  {
+                    SA11_KEYS.find(
+                      (k) =>
+                        k.midi ===
+                        (intervalDescending
+                          ? Math.min(84, intervalQuestion.root + intervalQuestion.item.semitones)
+                          : intervalQuestion.root)
+                    )?.solfege
+                  }
+                </strong>
+                )
               </>
             ) : (
               <>

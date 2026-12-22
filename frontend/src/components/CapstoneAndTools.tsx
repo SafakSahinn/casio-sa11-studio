@@ -1,4 +1,4 @@
-// Capstone 8-Bar Interactive Composer (Step 42 -> Music Maker bridge),
+// Capstone 8-Bar Interactive Composer (Step 44 -> Music Maker bridge),
 // Quick 2-Min Theory Flashcards, Progress JSON Export/Import & SVG Graduation Certificate
 
 import React, { useState } from 'react';
@@ -6,7 +6,7 @@ import { IncomingCapstoneComposition } from './MusicMakerPanel';
 import { Award, CheckCircle2, Download, Play, RotateCcw, Send, Sparkles, Upload } from 'lucide-react';
 
 // =========================================================================
-// 1. Step 42: Interactive 8-Bar Capstone Composer -> Direct Music Maker Bridge
+// 1. Step 44: Interactive 8-Bar Capstone Composer -> Direct Music Maker Bridge
 // =========================================================================
 interface CapstoneComposerProps {
   onPlayChord: (midis: number[]) => void;
@@ -423,13 +423,45 @@ export const TheoryFlashcardsModal: React.FC<{ onClose: () => void }> = ({ onClo
 // =========================================================================
 // 3. Progress Backup (JSON Export/Import) & Downloadable SVG Certificate
 // =========================================================================
-export function downloadProgressBackup(progressMap: Record<string, number>, weakLessons: string[]) {
+export function downloadProgressBackup(
+  progressMap: Record<string, number>,
+  weakLessons: string[],
+  conceptAnswers: Record<string, number> = {}
+) {
+  let flashcardsKnown: number[] = [];
+  let grandCompletedIds: string[] = [];
+  let examModesDone: string[] = [];
+  try {
+    const raw = localStorage.getItem('sa11_flashcards_known_v1');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        flashcardsKnown = parsed.filter((x): x is number => typeof x === 'number' && Number.isFinite(x));
+      }
+    }
+    const rawGrand = localStorage.getItem('sa11_grand_completed_v1');
+    if (rawGrand) {
+      const parsedG = JSON.parse(rawGrand);
+      if (Array.isArray(parsedG)) grandCompletedIds = parsedG.filter((x): x is string => typeof x === 'string');
+    }
+    const rawExam = localStorage.getItem('sa11_exam_modes_done_v1');
+    if (rawExam) {
+      const parsedE = JSON.parse(rawExam);
+      if (Array.isArray(parsedE)) examModesDone = parsedE.filter((x): x is string => typeof x === 'string');
+    }
+  } catch {
+    // ignore
+  }
   const payload = {
     app: 'SA-11 Studio',
-    version: 1,
+    version: 2,
     exportedAt: new Date().toISOString(),
     progressMap,
     weakLessons,
+    conceptAnswers,
+    flashcardsKnown,
+    grandCompletedIds,
+    examModesDone,
   };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
@@ -440,7 +472,12 @@ export function downloadProgressBackup(progressMap: Record<string, number>, weak
   window.setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
 
-export function downloadGraduationCertificate(completedSteps: number, totalSteps: number, studentName = 'SA-11 Müzisyeni') {
+export function downloadGraduationCertificate(
+  completedSteps: number,
+  totalSteps: number,
+  studentName = 'SA-11 Müzisyeni',
+  tierTitle = 'MÜZİK TEORİSİ &amp; SOLFEJ SERTİFİKASI'
+) {
   const safeName = studentName.replace(/[<>&"']/g, '').trim() || 'SA-11 Müzisyeni';
   const dateStr = new Date().toLocaleDateString('tr-TR', { year: 'numeric', month: 'long', day: 'numeric' });
   const pct = Math.round((completedSteps / Math.max(1, totalSteps)) * 100);
@@ -449,7 +486,7 @@ export function downloadGraduationCertificate(completedSteps: number, totalSteps
   <rect x="24" y="24" width="912" height="592" rx="18" fill="#ffffff" stroke="#3d5afe" stroke-width="4" />
   <rect x="38" y="38" width="884" height="564" rx="12" fill="none" stroke="rgba(61,90,254,0.25)" stroke-width="1.5" />
   <text x="480" y="112" text-anchor="middle" font-family="Georgia, serif" font-size="22" fill="#3d5afe" font-weight="700" letter-spacing="4">CASIO SA-11 STUDIO AKADEMİSİ</text>
-  <text x="480" y="176" text-anchor="middle" font-family="Georgia, serif" font-size="44" fill="#191919" font-weight="700">MÜZİK TEORİSİ &amp; SOLFEJ SERTİFİKASI</text>
+  <text x="480" y="176" text-anchor="middle" font-family="Georgia, serif" font-size="38" fill="#191919" font-weight="700">${tierTitle}</text>
   <line x1="220" y1="205" x2="740" y2="205" stroke="#e2e8f0" stroke-width="2" />
   <text x="480" y="264" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="18" fill="#64748b">Bu belge başarıyla tamamlanan akademik eğitim onuruna takdim edilmiştir:</text>
   <text x="480" y="330" text-anchor="middle" font-family="Georgia, serif" font-size="38" fill="#3d5afe" font-weight="700">${safeName}</text>
@@ -470,16 +507,37 @@ export function downloadGraduationCertificate(completedSteps: number, totalSteps
 export const ProgressBackupToolbar: React.FC<{
   completedSteps: number;
   totalSteps: number;
+  coreDone?: number;
+  coreTotal?: number;
   progressMap: Record<string, number>;
   weakLessons: string[];
-  onImportProgress?: (importedMap: Record<string, number>, importedWeak: string[]) => void;
-}> = ({ completedSteps, totalSteps, progressMap, weakLessons, onImportProgress }) => {
+  conceptAnswers?: Record<string, number>;
+  onImportProgress?: (
+    importedMap: Record<string, number>,
+    importedWeak: string[],
+    importedConceptAnswers?: Record<string, number>
+  ) => void;
+}> = ({
+  completedSteps,
+  totalSteps,
+  coreDone = completedSteps,
+  coreTotal = totalSteps,
+  progressMap,
+  weakLessons,
+  conceptAnswers = {},
+  onImportProgress,
+}) => {
   const fileRef = React.useRef<HTMLInputElement | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  const [studentName, setStudentName] = useState<string>('SA-11 Müzisyeni');
+
+  const isFullGrad = completedSteps >= totalSteps;
+  const isCoreGrad = coreDone >= coreTotal;
+  const certUnlocked = isCoreGrad || isFullGrad;
 
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-      <button className="btn btn-sm" onClick={() => downloadProgressBackup(progressMap, weakLessons)}>
+      <button className="btn btn-sm" onClick={() => downloadProgressBackup(progressMap, weakLessons, conceptAnswers)}>
         <Download size={12} /> İlerlemeyi Yedekle (JSON)
       </button>
       {onImportProgress && (
@@ -506,8 +564,33 @@ export const ProgressBackupToolbar: React.FC<{
                   const cleanWeak = Array.isArray(parsed.weakLessons)
                     ? parsed.weakLessons.filter((x: unknown): x is string => typeof x === 'string')
                     : [];
-                  onImportProgress(cleanMap, cleanWeak);
-                  setMsg('İlerleme yedeği yüklendi!');
+                  let cleanConcept: Record<string, number> | undefined;
+                  if (parsed.conceptAnswers && typeof parsed.conceptAnswers === 'object' && !Array.isArray(parsed.conceptAnswers)) {
+                    cleanConcept = {};
+                    for (const [k, v] of Object.entries(parsed.conceptAnswers)) {
+                      if (typeof v === 'number' && Number.isFinite(v)) cleanConcept[k] = Math.floor(v);
+                    }
+                  }
+                  if (Array.isArray(parsed.flashcardsKnown)) {
+                    const cleanCards = parsed.flashcardsKnown.filter(
+                      (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x)
+                    );
+                    try {
+                      localStorage.setItem('sa11_flashcards_known_v1', JSON.stringify(cleanCards));
+                    } catch {
+                      // ignore
+                    }
+                  }
+                  if (Array.isArray(parsed.grandCompletedIds)) {
+                    const cleanGrand = parsed.grandCompletedIds.filter((x: unknown): x is string => typeof x === 'string');
+                    try { localStorage.setItem('sa11_grand_completed_v1', JSON.stringify(cleanGrand)); } catch {}
+                  }
+                  if (Array.isArray(parsed.examModesDone)) {
+                    const cleanExam = parsed.examModesDone.filter((x: unknown): x is string => typeof x === 'string');
+                    try { localStorage.setItem('sa11_exam_modes_done_v1', JSON.stringify(cleanExam)); } catch {}
+                  }
+                  onImportProgress(cleanMap, cleanWeak, cleanConcept);
+                  setMsg('İlerleme, test ve kart yedeği yüklendi!');
                 } else {
                   setMsg('Geçersiz yedek dosyası.');
                 }
@@ -518,18 +601,49 @@ export const ProgressBackupToolbar: React.FC<{
           />
         </>
       )}
+      {certUnlocked && (
+        <input
+          type="text"
+          className="input"
+          value={studentName}
+          onChange={(e) => setStudentName(e.target.value)}
+          placeholder="Sertifika adı..."
+          aria-label="Sertifika üzerinde görünecek ad"
+          style={{ width: 138, padding: '4px 8px', fontSize: 12 }}
+        />
+      )}
       <button
-        className="btn btn-sm btn-ok"
-        onClick={() => downloadGraduationCertificate(completedSteps, totalSteps)}
+        className={`btn btn-sm ${certUnlocked ? 'btn-ok' : ''}`}
+        disabled={!certUnlocked}
+        title={
+          certUnlocked
+            ? 'Kazandığın sertifikayı SVG olarak indir'
+            : `Sertifika için önce Aşama 1–5 Temel Müzik Parkurunu tamamla (${coreDone}/${coreTotal})`
+        }
+        onClick={() =>
+          downloadGraduationCertificate(
+            completedSteps,
+            totalSteps,
+            studentName,
+            isFullGrad
+              ? 'TAM KAPSAMLI AKADEMİ MEZUNİYET SERTİFİKASI'
+              : 'TEMEL MÜZİK TEORİSİ &amp; SOLFEJ SERTİFİKASI'
+          )
+        }
       >
-        <Award size={12} /> Sertifika İndir (SVG)
+        <Award size={12} />{' '}
+        {isFullGrad
+          ? 'Mezuniyet Sertifikası (SVG)'
+          : isCoreGrad
+            ? 'Temel Sertifika İndir (SVG)'
+            : `🔒 Sertifika (${coreDone}/${coreTotal})`}
       </button>
       {msg && (
         <span className="chip ok" style={{ fontSize: 11 }}>
           <CheckCircle2 size={11} /> {msg}
         </span>
       )}
-      {completedSteps >= totalSteps && (
+      {isFullGrad && (
         <span className="chip accent" style={{ fontSize: 11 }}>
           <Sparkles size={11} /> {totalSteps}/{totalSteps} Mezun!
         </span>

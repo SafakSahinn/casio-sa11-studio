@@ -61,11 +61,11 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
       {
         q: 'Bir sesin "müzikal nota" olarak duyulabilmesi için temel özelliği nedir?',
         options: [
-          'Çok yüksek sesle çalınması',
           'Düzenli, kendini tekrar eden dengeli bir titreşime sahip olması',
+          'Çok yüksek sesle çalınması',
           'Sadece piyano gibi büyük enstrümanlardan çıkması',
         ],
-        correctIdx: 1,
+        correctIdx: 0,
         explanation:
           'Düzenli (periyodik) titreşimler kulağımız tarafından belirli bir nota olarak algılanır; düzensiz titreşimler ise gürültüdür.',
       },
@@ -73,10 +73,10 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
         q: 'Müzikte "Es (Sus)" işareti ne anlama gelir?',
         options: [
           'Şarkının tamamen bittiğini',
-          'İstediğin kadar serbestçe durabileceğini',
           'Belirli ve ölçülü bir süre boyunca bilinçli olarak sessiz kalınacağını',
+          'İstediğin kadar serbestçe durabileceğini',
         ],
-        correctIdx: 2,
+        correctIdx: 1,
         explanation:
           'Her notanın bir süresi olduğu gibi her sus işaretinin de kesin bir vuruş süresi vardır; zaman akmaya devam eder.',
       },
@@ -110,21 +110,21 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
     commonMistake:
       'Yeni başlayanlar "yüksek ses" (sesi açmak / gürlük) ile "yüksek nota" (ince/tiz nota) kavramlarını karıştırır. Müzikte "yüksek nota" her zaman daha ince ses demektir.',
     sa11Tip:
-      'SA-11 tuşları dokunma hassasiyetli (velocity sensitive) değildir; yani sert de bassan yumuşak da bassan aynı gürlükte çıkar. Gürlüğü üstteki ses sürgüsünden (Volume) kontrol edebilirsin.',
+      'SA-11 tuşları dokunma hassasiyetli (velocity sensitive) değildir; yani sert de bassan yumuşak da bassan aynı gürlükte çıkar. Gürlüğü üstteki VOLUME − / + tuşlarından kontrol edebilirsin.',
     recommendedBookId: 'mount-fundamentals',
     bookChapterHint: 'Chapter 5 · Pitch & Musical Sound (s. 54–62)',
     conceptCheck: [
       {
         q: 'Piyano ve flüt aynı anda aynı Do notasını çaldığında ikisini ayırt etmemizi sağlayan özellik hangisidir?',
-        options: ['Yükseklik (Pitch)', 'Tını (Ses Rengi / Timbre)', 'Süre (Duration)'],
-        correctIdx: 1,
+        options: ['Yükseklik (Pitch)', 'Süre (Duration)', 'Tını (Ses Rengi / Timbre)'],
+        correctIdx: 2,
         explanation:
           'İki enstrüman aynı notayı çalsa bile her birinin kendine özgü ses rengi (tınısı) vardır.',
       },
       {
         q: 'Müzikte "daha yüksek bir notaya gitmek" klavyede hangi yöne gitmektir?',
-        options: ['Sola doğru (kalın seslere)', 'Sağa doğru (ince / tiz seslere)', 'Ses düğmesini açmak'],
-        correctIdx: 1,
+        options: ['Sağa doğru (ince / tiz seslere)', 'Sola doğru (kalın seslere)', 'Ses düğmesini açmak'],
+        correctIdx: 0,
         explanation:
           'Klavyede sağa gidildikçe ses incelir; müzik dilinde buna perde yüksekliğinin artması denir.',
       },
@@ -170,8 +170,8 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
       },
       {
         q: 'Kodály ritim hecelerinde 1 vuruşluk dörtlük nota nasıl okunur?',
-        options: ['Ta', 'Ti-Ti', 'Ta-a'],
-        correctIdx: 0,
+        options: ['Ta-a', 'Ti-Ti', 'Ta'],
+        correctIdx: 2,
         explanation: '1 vuruş = "Ta", iki yarım vuruş = "Ti-Ti", 2 vuruş = "Ta-a", sessizlik = "Şş" olarak okunur.',
       },
     ],
@@ -210,8 +210,8 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
     conceptCheck: [
       {
         q: 'Sol (G4) ve Mi (E4) tuşlarını çalarken arada hangi beyaz tuş atlanır?',
-        options: ['Re (D4)', 'Fa (F4)', 'La (A4)'],
-        correctIdx: 1,
+        options: ['Fa (F4)', 'Re (D4)', 'La (A4)'],
+        correctIdx: 0,
         explanation: 'Notalar sırayla Do–Re–Mi–Fa–Sol’dür; Mi ile Sol arasında Fa tuşu bulunur.',
       },
       {
@@ -256,8 +256,8 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
     conceptCheck: [
       {
         q: 'Klavyede sağdan sola doğru ilerlediğinde ses nasıl değişir?',
-        options: ['İncelir (tizleşir)', 'Kalınlaşır (pesleşir)', 'Değişmez'],
-        correctIdx: 1,
+        options: ['İncelir (tizleşir)', 'Değişmez', 'Kalınlaşır (pesleşir)'],
+        correctIdx: 2,
         explanation: 'Sola gittikçe sesler kalınlaşır (pesleşir), sağa gittikçe incelir (tizleşir).',
       },
       {
@@ -394,14 +394,14 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
     conceptCheck: [
       {
         q: 'Piyano notasyonunda 1 ve 5 numaralı parmaklar hangileridir?',
-        options: ['1 = İşaret, 5 = Başparmak', '1 = Başparmak, 5 = Serçe parmak', '1 = Serçe, 5 = Başparmak'],
-        correctIdx: 1,
+        options: ['1 = İşaret, 5 = Başparmak', '1 = Serçe, 5 = Başparmak', '1 = Başparmak, 5 = Serçe parmak'],
+        correctIdx: 2,
         explanation: 'Hem sağ hem sol elde başparmak = 1, işaret = 2, orta = 3, yüzük = 4, serçe = 5’tir.',
       },
       {
         q: 'Sağ el "Do Pozisyonu"nda (C4–G4) 3. parmak hangi notanın üzerindedir?',
-        options: ['Re (D4)', 'Mi (E4)', 'Fa (F4)'],
-        correctIdx: 1,
+        options: ['Mi (E4)', 'Re (D4)', 'Fa (F4)'],
+        correctIdx: 0,
         explanation: '1=Do(C4), 2=Re(D4), 3=Mi(E4), 4=Fa(F4), 5=Sol(G4).',
       },
     ],
@@ -446,8 +446,8 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
       },
       {
         q: 'Portede bir sonraki nota bir öncekine göre daha YUKARIDA çizilmişse klavyede ne yaparsın?',
-        options: ['Daha sağdaki (ince) bir tuşa basarsın', 'Daha soldaki (kalın) bir tuşa basarsın', 'Daha uzun basarsın'],
-        correctIdx: 0,
+        options: ['Daha uzun basarsın', 'Daha soldaki (kalın) bir tuşa basarsın', 'Daha sağdaki (ince) bir tuşa basarsın'],
+        correctIdx: 2,
         explanation: 'Portede yukarı çıkmak = daha ince (tiz) ses = klavyede sağa gitmek demektir.',
       },
     ],
@@ -486,8 +486,8 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
     conceptCheck: [
       {
         q: 'Sol anahtarında alttan 1. çizgi ve 3. çizgi hangi notalardır?',
-        options: ['1. çizgi Do, 3. çizgi Mi', '1. çizgi Mi (E4), 3. çizgi Si (B4)', '1. çizgi Fa, 3. çizgi La'],
-        correctIdx: 1,
+        options: ['1. çizgi Mi (E4), 3. çizgi Si (B4)', '1. çizgi Do, 3. çizgi Mi', '1. çizgi Fa, 3. çizgi La'],
+        correctIdx: 0,
         explanation: '5 çizgi alttan üste: Mi (E4) – Sol (G4) – Si (B4) – Re (D5) – Fa (F5).',
       },
       {
@@ -532,14 +532,14 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
     conceptCheck: [
       {
         q: 'Sol anahtarındaki 4 boşluk alttan üste hangi kelimeyi oluşturur?',
-        options: ['CAFE', 'FACE (Fa – La – Do – Mi)', 'BEAD'],
-        correctIdx: 1,
+        options: ['CAFE', 'BEAD', 'FACE (Fa – La – Do – Mi)'],
+        correctIdx: 2,
         explanation: '1. boşluk F(Fa4), 2. boşluk A(La4), 3. boşluk C(Do5), 4. boşluk E(Mi5) = FACE.',
       },
       {
         q: 'İnce Do (C5) notası portede tam olarak nerededir?',
-        options: ['2. çizgide', 'Alttan 3. boşlukta', '5. çizgide'],
-        correctIdx: 1,
+        options: ['Alttan 3. boşlukta', '2. çizgide', '5. çizgide'],
+        correctIdx: 0,
         explanation: 'F(1. boşluk) – A(2. boşluk) – C(3. boşluk) = Do5 (C5).',
       },
     ],
@@ -584,8 +584,8 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
       },
       {
         q: 'Do Majör gamında arada siyah tuş bulunmayan iki doğal nota çifti hangisidir?',
-        options: ['Do–Re ve Sol–La', 'Mi–Fa ve Si–Do', 'Re–Mi ve Fa–Sol'],
-        correctIdx: 1,
+        options: ['Do–Re ve Sol–La', 'Re–Mi ve Fa–Sol', 'Mi–Fa ve Si–Do'],
+        correctIdx: 2,
         explanation: 'Klavyede Mi–Fa ve Si–Do arasında siyah tuş yoktur; ikisi doğal yarım sestir.',
       },
     ],
@@ -671,21 +671,21 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
       {
         q: 'Bir notanın önüne Diyez (♯) geldiğinde klavyede ne yaparsın?',
         options: [
-          '1 yarım ses (en yakın tuş) SAĞA kayarsın',
-          '1 yarım ses SOLA kayarsın',
           '1 tam oktav yukarı çıkarsın',
+          '1 yarım ses SOLA kayarsın',
+          '1 yarım ses (en yakın tuş) SAĞA kayarsın',
         ],
-        correctIdx: 0,
+        correctIdx: 2,
         explanation: 'Diyez (♯) notayı yarım ses inceltir; yani hemen sağdaki en yakın tuşa basılır.',
       },
       {
         q: 'C♯ (Do diyez) ile D♭ (Re bemol) klavyede nasıl bir ilişkiye sahiptir?',
         options: [
-          'Farklı iki siyah tuştur',
           'Tamamen aynı siyah tuştur',
+          'Farklı iki siyah tuştur',
           'Aralarında 1 tam ses vardır',
         ],
-        correctIdx: 1,
+        correctIdx: 0,
         explanation: 'Do’nun yarım ses sağı ile Re’nin yarım ses solu klavyede aynı siyah tuştur.',
       },
     ],
@@ -730,8 +730,8 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
       },
       {
         q: 'Portede bir nota çizgide, sonraki nota hemen bir üstteki çizgideyse bu hangi aralıktır?',
-        options: ['2’li aralık', '3’lü aralık', '4’lü aralık'],
-        correctIdx: 1,
+        options: ['2’li aralık', '4’lü aralık', '3’lü aralık'],
+        correctIdx: 2,
         explanation: 'Çizgiden çizgiye (veya boşluktan boşluğa) geçişler her zaman 3’lü aralıktır.',
       },
     ],
@@ -770,8 +770,8 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
     conceptCheck: [
       {
         q: 'Noktalı ikilik nota (𝅗𝅥.) toplam kaç vuruş sürer?',
-        options: ['2.5 vuruş', '3 vuruş', '4 vuruş'],
-        correctIdx: 1,
+        options: ['3 vuruş', '2.5 vuruş', '4 vuruş'],
+        correctIdx: 0,
         explanation: 'İkilik nota = 2 vuruş; nokta kendi yarısını (+1) ekler → 2 + 1 = 3 vuruş.',
       },
       {
@@ -818,10 +818,10 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
         q: 'Akıcı nota okumanın altın kuralı "İleri Okuma (Look-Ahead)" ne demektir?',
         options: [
           'Şarkıyı tamamen ezberleyip notaya hiç bakmamak',
-          'Mevcut notayı çalarken gözün bir sonraki notayı önceden okuması',
           'Mümkün olan en yüksek hızda çalmak',
+          'Mevcut notayı çalarken gözün bir sonraki notayı önceden okuması',
         ],
-        correctIdx: 1,
+        correctIdx: 2,
         explanation: 'Gözün 1–2 nota önden gitmesi, beynin parmak hareketini zamanında hazırlamasını sağlar.',
       },
       {
@@ -829,7 +829,7 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
         options: [
           'İlk notaya ve diğer notaların yukarı/aşağı genel yönüne',
           'Sadece en son notaya',
-          'Metronomun rengine',
+          'Ölçüdeki her notanın Hertz frekans değerine',
         ],
         correctIdx: 0,
         explanation: 'İlk notayı bulup gerisini aralık/yön (yukarı-aşağı hareket) olarak okumak en hızlı yöntemdir.',
@@ -851,7 +851,7 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
       },
       {
         heading: '3. Bundan Sonra Ne Yapmalısın?',
-        body: 'İlk 18 adımı (Aşama 1–4) tamamladığında artık müzik okuma-yazmanın temel alfabesini biliyorsun! Hemen devamındaki Aşama 5 (Adım 19–24) ile Fa Anahtarı, minör gamlar, Beşliler Çemberi, akorlar ve armoniyi tamamlayabilir; eşzamanlı olarak sol menüdeki "Klavye Eğitimi" sekmesinden 20 meşhur şarkı ile Beyer Op. 101 / Hanon etütlerini çalışabilirsin.',
+        body: 'İlk 18 adımı (Aşama 1–4) tamamladığında artık müzik okuma-yazmanın temel alfabesini biliyorsun! Hemen devamındaki Aşama 5 (Adım 19–25) ile Fa Anahtarı, minör gamlar, Beşliler Çemberi, akorlar ve armoniyi tamamlayabilir; eşzamanlı olarak sol menüdeki "Klavye Eğitimi" sekmesinden 20 meşhur şarkı ile Beyer Op. 101 / Hanon etütlerini çalışabilirsin.',
       },
     ],
     lightMathNote:
@@ -873,7 +873,7 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
         options: [
           'Rastgele tüm tuşlara hızlıca basmak',
           'Bastığın bir referans sese göre duyduğun notanın daha ince mi kalın mı olduğunu karşılaştırmak',
-          'Sadece sesi sonuna kadar açmak',
+          'Sadece portedeki nota adını ezberlemek',
         ],
         correctIdx: 1,
         explanation: 'Bir referans sese göre yön ve mesafe karşılaştırmak (göreceli kulak) en sağlıklı öğrenme yöntemidir.',
@@ -882,10 +882,10 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
         q: 'Temel eğitimi bitirdikten sonra en verimli çalışma düzeni hangisidir?',
         options: [
           'Ayda bir kez 4 saat çalışmak',
-          'Her gün 15–20 dk (kısa ısınma + nota okuma + sevdiğin bir şarkı)',
           'Sadece okuyup klavyeye hiç dokunmamak',
+          'Her gün 15–20 dk (kısa ısınma + nota okuma + sevdiğin bir şarkı)',
         ],
-        correctIdx: 1,
+        correctIdx: 2,
         explanation: 'Parmak ve kulak hafızası düzenli günlük tekrarlarla ve uyku sırasında pekişir.',
       },
     ],
@@ -924,14 +924,14 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
     conceptCheck: [
       {
         q: 'Fa (Bas) Anahtarı (𝄢) portede hangi çizgiyi Fa3 (F3) olarak sabitler?',
-        options: ['Alttan 2. çizgiyi', 'Alttan 4. çizgiyi (iki noktanın arası)', 'En alttaki 1. çizgiyi'],
-        correctIdx: 1,
+        options: ['Alttan 4. çizgiyi (iki noktanın arası)', 'Alttan 2. çizgiyi', 'En alttaki 1. çizgiyi'],
+        correctIdx: 0,
         explanation: 'Fa anahtarının iki noktası alttan 4. çizgiyi çevreler ve o çizgiyi F3 (Fa3) olarak tanımlar.',
       },
       {
         q: 'Büyük Portede Sol Anahtarı ile Fa Anahtarını birbirine bağlayan köprü nota hangisidir?',
-        options: ['Orta Do (C4)', 'İnce Sol (G5)', 'Kalın Fa (F3)'],
-        correctIdx: 0,
+        options: ['İnce Sol (G5)', 'Orta Do (C4)', 'Kalın Fa (F3)'],
+        correctIdx: 1,
         explanation: 'Orta Do (C4), Sol anahtarının alt 1. ek çizgisi ve Fa anahtarının üst 1. ek çizgisidir.',
       },
     ],
@@ -970,8 +970,8 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
     conceptCheck: [
       {
         q: 'Hiç siyah tuşa basmadan sadece beyaz tuşlarla çalınan Doğal Minör gam hangisidir?',
-        options: ['Do Minör', 'La Minör', 'Sol Minör'],
-        correctIdx: 1,
+        options: ['Do Minör', 'Sol Minör', 'La Minör'],
+        correctIdx: 2,
         explanation: 'La–Si–Do–Re–Mi–Fa–Sol–La dizisi hiç siyah tuş olmadan Doğal La Minör gamını verir.',
       },
       {
@@ -1022,8 +1022,8 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
       },
       {
         q: 'Beşliler Çemberinde saat yönünde her adım kaç yarım ses (hangi aralık) ilerler?',
-        options: ['Tam Beşli (+7 yarım ses)', '2’li (+2 yarım ses)', 'Oktav (+12 yarım ses)'],
-        correctIdx: 0,
+        options: ['Oktav (+12 yarım ses)', '2’li (+2 yarım ses)', 'Tam Beşli (+7 yarım ses)'],
+        correctIdx: 2,
         explanation: 'Saat yönünde her adım Tam Beşli (C → G → D → A → E...) ilerler ve 1 diyez ekler.',
       },
     ],
@@ -1112,8 +1112,8 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
     conceptCheck: [
       {
         q: 'Fonksiyonel armonide kulağa en yüksek gerilimi verip "eve (I) dönmek isteyen" akor hangisidir?',
-        options: ['Tonik (I)', 'Dominant (V / V7)', 'Oktav'],
-        correctIdx: 1,
+        options: ['Tonik (I)', 'Oktav', 'Dominant (V / V7)'],
+        correctIdx: 2,
         explanation: 'Dominant (V veya V7) en güçlü gerilim akorudur ve kulağı doğrudan Tonik (I) akoruna çeker.',
       },
       {
@@ -1147,7 +1147,7 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
     howToStudy: [
       'Aşağıdaki 9 notalık cümleyi önce baştan sona "Legato" (birbirine bağlı ve yumuşak) çal.',
       'Aynı cümleyi bir kez de "Staccato" (kısa, kesik ve neşeli) çalıp karakterinin nasıl tamamen değiştiğini duy!',
-      'Son tekrarda çıkışta Crescendo (<) yaparak güçlen, inişte Decrescendo (>) yaparak yumuşa.',
+      'Son tekrarda çıkışta Crescendo (<) yaparak güçlen, inişte Decrescendo (>) yaparak yumuşa (SA-11 tuşları hız duyarlı olmadığından bunu hayalinde veya VOLUME −/+ tuşlarıyla dene).',
     ],
     commonMistake:
       'Uzatma Bağı (Tie) ile İfade Bağını (Slur) karıştırmak! Kavis AYNI iki notayı bağlıyorsa 2. notaya tekrar basılmaz (süre eklenir); FARKLI notaları bağlıyorsa sadece akıcı (legato) çalınır.',
@@ -1159,21 +1159,21 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
       {
         q: 'Aynı perdedeki iki yan yana notayı (ör. Do4 – Do4) kavisli çizgiyle birleştiren "Uzatma Bağı (Tie)" ne anlama gelir?',
         options: [
-          'İkinci notaya tekrar basmadan ilk notayı ikisinin toplam süresi kadar kesintisiz tutmak',
           'İki notayı da çok kısa (staccato) kesmek',
+          'İkinci notaya tekrar basmadan ilk notayı ikisinin toplam süresi kadar kesintisiz tutmak',
           'Notayı bir oktav tizden çalmak',
         ],
-        correctIdx: 0,
+        correctIdx: 1,
         explanation: 'Tie (Uzatma Bağı) aynı iki notanın süresini toplar; Slur (İfade Bağı) ise farklı notaları legato bağlar.',
       },
       {
         q: 'Nota başının hemen üstünde veya altında küçük bir nokta (Staccato) varsa nasıl çalınır?',
         options: [
           'Normalden iki kat uzun tutularak',
-          'Kısa, kesik ve zıplayarak',
           'Bir yarım ses tizleştirilerek',
+          'Kısa, kesik ve zıplayarak',
         ],
-        correctIdx: 1,
+        correctIdx: 2,
         explanation: 'Staccato notanın süresini kısaltarak canlı ve zıplayan bir artikülasyon verir.',
       },
     ],
@@ -1213,11 +1213,11 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
       {
         q: 'Bir notanın sonunda "D.C. al Fine" (Da Capo al Fine) yazıyorsa müzisyen ne yapar?',
         options: [
-          'Parçayı hemen orada yarıda keser',
           'Parçanın en başına döner ve "Fine" yazan yerde bitirir',
+          'Parçayı hemen orada yarıda keser',
           'Sadece son ölçüyü 10 kez tekrarlar',
         ],
-        correctIdx: 1,
+        correctIdx: 0,
         explanation: 'Da Capo = "Baştan"; D.C. al Fine en başa dönüp Fine (Son) işaretine kadar çal demektir.',
       },
       {
@@ -1225,7 +1225,7 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
         options: [
           'A bölümünü birebir kopyalamak',
           'Ana temaya (A) kontrast oluşturup eve dönüş (tekrar A) hissini güçlendirmek',
-          'Şarkıyı tamamen sessiz geçmek',
+          'Parçanın tonunu mutlaka değiştirmek',
         ],
         correctIdx: 1,
         explanation: 'B bölümü kontrast yaratarak A’nın dönüşünü taze ve doyurucu hale getirir.',
@@ -1256,7 +1256,7 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
     howToStudy: [
       'Ayağınla önce "BİR–iki–üç" (3/4 vals), hemen ardından "BİR-2-3 · DÖRT-5-6" (6/8 salınım) sayarak iki hissi kıyasla.',
       'Aşağıdaki Ders-İçi Ritim Pratiği’nde 3/4 Vals ve 6/8 Salınım kalıplarını sırayla vur.',
-      '3/4 portedeki vals melodisini ilk vuruşları hafifçe vurgulayarak çal.',
+      '6/8 portedeki akıcı salınım melodisini 1. ve 4. sekizlikleri hafifçe vurgulayarak çal.',
     ],
     commonMistake:
       '3/4 ve 6/8’i aynı sanmak. 3/4’te 3 ana vuruş vardır ("BİR-iki-üç"), 6/8’te ise 2 büyük üçlü salınım ("BİR-2-3 · DÖRT-5-6") hissedilir.',
@@ -1267,8 +1267,8 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
     conceptCheck: [
       {
         q: 'Vals müziğinin dönen "BİR–iki–üç, BİR–iki–üç" hissi hangi ölçü birimiyle yazılır?',
-        options: ['2/4', '3/4', '4/4'],
-        correctIdx: 1,
+        options: ['2/4', '4/4', '3/4'],
+        correctIdx: 2,
         explanation: '3/4 ölçüsünde her ölçüde 3 dörtlük vuruş vardır ve ilk vuruş vurgulu, diğer ikisi hafiftir (Vals).',
       },
       {
@@ -1317,18 +1317,18 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
     conceptCheck: [
       {
         q: '7/8 Anadolu aksak usulünün en yaygın gruplaması hangisidir?',
-        options: ['2 + 2 + 3 (kısa–kısa–uzun)', '4 + 4', '3 + 3'],
-        correctIdx: 0,
+        options: ['4 + 4', '2 + 2 + 3 (kısa–kısa–uzun)', '3 + 3'],
+        correctIdx: 1,
         explanation: '7/8 aksak usulü iki kısa (2+2) ve bir uzun (3) adımdan oluşur.',
       },
       {
         q: 'Müzikte "Senkop" ne demektir?',
         options: [
-          'Şarkıyı tamamen durdurmak',
-          'Vurguyu beklenen güçlü vuruş yerine aradaki zayıf vuruşa kaydırmak',
+          'Her ölçüyü yalnızca eşit dörtlüklerle çalmak',
           'Tüm notaları sadece kalın tuşlarda çalmak',
+          'Vurguyu beklenen güçlü vuruş yerine aradaki zayıf vuruşa kaydırmak',
         ],
-        correctIdx: 1,
+        correctIdx: 2,
         explanation: 'Senkop, aksanı zayıf vuruşa taşıyarak ritme enerjik bir sürpriz ve akıcılık (groove) kazandırır.',
       },
     ],
@@ -1367,8 +1367,8 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
     conceptCheck: [
       {
         q: 'Do Majör akoru (Do–Mi–Sol) en altta Mi notası olacak şekilde (Mi–Sol–Do) basılırsa ne ad verilir?',
-        options: ['Kök durum', '1. Çevrim (C/E)', 'Tamamen farklı bir akor'],
-        correctIdx: 1,
+        options: ['1. Çevrim (C/E)', 'Kök durum', 'Tamamen farklı bir akor'],
+        correctIdx: 0,
         explanation: 'Akorun 3’lüsü (Mi) en altta olduğunda buna 1. Çevrim denir ve C/E şeklinde gösterilir.',
       },
       {
@@ -1417,8 +1417,8 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
     conceptCheck: [
       {
         q: 'Herhangi bir Majör gamda hangi dereceler doğal olarak MAJÖR akordur?',
-        options: ['ii, iii ve vi', 'I, IV ve V', 'Sadece I ve vii°'],
-        correctIdx: 1,
+        options: ['ii, iii ve vi', 'Sadece I ve vii°', 'I, IV ve V'],
+        correctIdx: 2,
         explanation: 'Majör gamda 1., 4. ve 5. dereceler (I, IV, V) her zaman Majör; 2., 3. ve 6. dereceler (ii, iii, vi) her zaman minördür.',
       },
       {
@@ -1513,8 +1513,8 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
     conceptCheck: [
       {
         q: 'Do Majör gamından hangi 2 nota çıkarıldığında 5 notalık Do Majör Pentatonik elde edilir?',
-        options: ['Do ve Sol', 'Fa (4.) ve Si (7.)', 'Re ve Mi'],
-        correctIdx: 1,
+        options: ['Fa (4.) ve Si (7.)', 'Do ve Sol', 'Re ve Mi'],
+        correctIdx: 0,
         explanation: '4. derece (Fa) ve 7. derece (Si) çıkarılınca geriye çatışmasız Do–Re–Mi–Sol–La (Majör Pentatonik) kalır.',
       },
       {
@@ -1559,8 +1559,8 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
     conceptCheck: [
       {
         q: 'Sadece beyaz tuşlarla Mi’den Mi’ye çalınan ve Mi–Fa yarım adımıyla Flamenko/Kürdi rengi veren mod hangisidir?',
-        options: ['Lydian', 'Phrygian', 'Mixolydian'],
-        correctIdx: 1,
+        options: ['Lydian', 'Mixolydian', 'Phrygian'],
+        correctIdx: 2,
         explanation: 'Phrygian modu (Mi→Mi beyaz tuşlar) 1. ve 2. derece arasındaki yarım ses (♭2) sayesinde egzotik Akdeniz/Kürdi tınısı verir.',
       },
       {
@@ -1606,14 +1606,14 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
     conceptCheck: [
       {
         q: 'Do Majör bir parçada G (V) akorundan sonra beklenen C (I) yerine Am (vi) akoruna gidilmesine ne ad verilir?',
-        options: ['Tam Kadans', 'Plagal Kadans', 'Aldatıcı Kadans (Deceptive)'],
-        correctIdx: 2,
+        options: ['Tam Kadans', 'Aldatıcı Kadans (Deceptive)', 'Plagal Kadans'],
+        correctIdx: 1,
         explanation: 'V → vi (G → Am) geçişi dinleyicinin V → I beklentisini şaşırtan Aldatıcı Kadans’tır.',
       },
       {
         q: 'Yumuşak "Amin" kapanışı olarak da bilinen Plagal Kadans hangi iki akordan oluşur?',
-        options: ['IV → I (F → C)', 'I → V (C → G)', 'ii → V (Dm → G)'],
-        correctIdx: 0,
+        options: ['ii → V (Dm → G)', 'I → V (C → G)', 'IV → I (F → C)'],
+        correctIdx: 2,
         explanation: 'Subdominant’tan Toniğe doğrudan giden IV → I (F → C) geçişi Plagal Kadans’tır.',
       },
     ],
@@ -1652,14 +1652,14 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
     conceptCheck: [
       {
         q: 'Do Majör tonunda Sol (V) akoruna güçlü şekilde çekilen İkincil Dominant (V/V) akoru hangisidir?',
-        options: ['Dm (Re–Fa–La)', 'D Majör (Re–Fa♯–La)', 'Em (Mi–Sol–Si)'],
-        correctIdx: 1,
+        options: ['D Majör (Re–Fa♯–La)', 'Dm (Re–Fa–La)', 'Em (Mi–Sol–Si)'],
+        correctIdx: 0,
         explanation: 'Sol Majör’ün 5. derecesi D Majör (Re–Fa♯–La)’dür; içindeki Fa♯ notası Sol’e güçlü yeden ses olarak çekilir.',
       },
       {
         q: 'Do Majör bir şarkıda paralel Do Minör’den ödünç alınan Fm (iv) → C geçişindeki sihirli siyah tuş hangisidir?',
-        options: ['La♭ (Sol♯)', 'Do♯', 'Fa♯'],
-        correctIdx: 0,
+        options: ['Do♯', 'La♭ (Sol♯)', 'Fa♯'],
+        correctIdx: 1,
         explanation: 'Fm akorundaki La♭ (G♯), C akorundaki Sol’e yarım ses inerek çok dokunaklı bir çözülüm yaratır.',
       },
     ],
@@ -1698,8 +1698,8 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
     conceptCheck: [
       {
         q: 'Csus4 (Do–Fa–Sol) akoru klasik 4–3 süspansiyonuyla C Majör’e çözülürken hangi nota hareket eder?',
-        options: ['Do → Re', 'Fa → Mi (1 adım aşağı)', 'Sol → La'],
-        correctIdx: 1,
+        options: ['Do → Re', 'Sol → La', 'Fa → Mi (1 adım aşağı)'],
+        correctIdx: 2,
         explanation: '4. derece olan Fa, 3. derece olan Mi’ye 1 adım inerek Csus4’ü Do Majör’e (Do–Mi–Sol) çözer.',
       },
       {
@@ -1752,10 +1752,10 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
         q: 'P, L ve R dönüşümlerinin ortak temel özelliği nedir?',
         options: [
           'Her seferinde tüm 3 notayı birden değiştirmeleri',
-          'İki ortak notayı koruyup yalnızca tek bir notayı 1 veya 2 yarım ses oynatmaları',
           'Sadece siyah tuşlarda çalışmaları',
+          'İki ortak notayı koruyup yalnızca tek bir notayı 1 veya 2 yarım ses oynatmaları',
         ],
-        correctIdx: 1,
+        correctIdx: 2,
         explanation: 'P, L ve R "parsimonious" (minimum hareketli) dönüşümlerdir: 2 nota ortak kalır, tek bir nota 1–2 yarım ses hareket eder.',
       },
     ],
@@ -1842,24 +1842,24 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
     commonMistake:
       'Hanon etüdünü ilk günden çok hızlı çalmaya çalışıp bileği kasmak. Hız hedef değil sonuçtur; omuz ve bilek tamamen gevşekken yavaş ve eşit çalmak parmakları hızla geliştirir.',
     sa11Tip:
-      'Parmakların artık özgür! Aşama 8’de (Adım 37–42) öğreneceğin son 6 ileri konuyla tüm konservatuvar müfredatını tamamlayıp kendi parçanı besteleyeceksin.',
+      'Parmakların artık özgür! Aşama 8’de (Adım 39–44) öğreneceğin son 6 ileri konuyla tüm konservatuvar müfredatını tamamlayıp kendi parçanı besteleyeceksin.',
     recommendedBookId: 'hanon-virtuoso',
     bookChapterHint: 'Part I · Exercise No. 1–20 (Parmak Çevikliği & Eşitlik, s. 2–21)',
     conceptCheck: [
       {
         q: 'Sağ elde 1 oktav Do Majör gamını çıkarken başparmak (1) hangi parmaktan hemen sonra ALTTAN geçerek Fa tuşuna basar?',
-        options: ['2. parmaktan sonra', '3. parmaktan (Mi) sonra', '5. parmaktan sonra'],
-        correctIdx: 1,
+        options: ['2. parmaktan sonra', '5. parmaktan sonra', '3. parmaktan (Mi) sonra'],
+        correctIdx: 2,
         explanation: 'Sağ el çıkış parmak sırası 1–2–3–[1]–2–3–4–5’tir; 3. parmak Mi’deyken başparmak alttan Fa’ya geçer.',
       },
       {
         q: 'Hanon Etüt #1’in en temel amacı nedir?',
         options: [
-          'Sadece tek parmakla çok sert basmak',
           'Özellikle zayıf olan 4. ve 5. parmaklar dahil tüm 5 parmağa eşit güç ve bağımsızlık kazandırmak',
+          'Sadece tek parmakla çok sert basmak',
           'Sadece akor ezberlemek',
         ],
-        correctIdx: 1,
+        correctIdx: 0,
         explanation: 'Hanon Part I etütleri tüm parmakları eşit hız, güç ve ritmik dengeye getirmek için tasarlanmıştır.',
       },
     ],
@@ -1906,11 +1906,11 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
       {
         q: 'Sonat-Allegro formunun 3 ana perdesi sırasıyla hangileridir?',
         options: [
+          'Tema A → Kontrast B → Tema A (Üçlü Form)',
+          'Giriş (Intro) → Nakarat (Chorus) → Coda',
           'Sergi (Exposition) → Gelişme (Development) → Yeniden Sergi (Recapitulation)',
-          'Sadece Giriş → Çıkış',
-          'Yalnızca 3 kez aynı notayı çalmak',
         ],
-        correctIdx: 0,
+        correctIdx: 2,
         explanation: 'Sonat-Allegro: Sergi (temaların tanıtımı) → Gelişme (çatışma/modülasyon) → Yeniden Sergi (ana tonda çözülüm).',
       },
     ],
@@ -1949,14 +1949,14 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
     conceptCheck: [
       {
         q: 'Do Majör tonunda caz ve lo-fi müziğin en ünlü 3 akorlu "ii7 – V7 – Imaj7" yürüyüşü hangisidir?',
-        options: ['C → F → G', 'Dm7 → G7 → Cmaj7', 'Am → Em → Dm'],
-        correctIdx: 1,
+        options: ['Dm7 → G7 → Cmaj7', 'C → F → G', 'Am → Em → Dm'],
+        correctIdx: 0,
         explanation: 'Do Majör’de ii7 = Dm7, V7 = G7 ve Imaj7 = Cmaj7 şeklindedir.',
       },
       {
         q: 'Do Majör’de G7 yerine kullanılıp kromatik bas (Re → Re♭ → Do) sağlayan "Triton İkamesi" akoru hangisidir?',
-        options: ['D♭7 (Re♭–Fa–La♭–Si)', 'Fmaj7', 'Am7'],
-        correctIdx: 0,
+        options: ['Fmaj7', 'D♭7 (Re♭–Fa–La♭–Si)', 'Am7'],
+        correctIdx: 1,
         explanation: 'D♭7 akoru G7 ile aynı triton çekirdeğini (Fa ve Si) paylaştığı için G7 yerine geçebilir.',
       },
     ],
@@ -1996,17 +1996,17 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
       {
         q: 'Kontrpuanda iki melodiyi kulağa en bağımsız ve net şekilde duyuran hareket türü hangisidir?',
         options: [
-          'Ters Hareket (biri çıkarken diğerinin inmesi)',
-          'İkisinin de sürekli aynı notayı basması',
           'Paralel Oktavlarla yürümek',
+          'İkisinin de sürekli aynı notayı basması',
+          'Ters Hareket (biri çıkarken diğerinin inmesi)',
         ],
-        correctIdx: 0,
+        correctIdx: 2,
         explanation: 'Ters hareket (Contrary Motion) iki sesin birbirinden ayrışmasını maksimize eder.',
       },
       {
         q: 'Klasik kontrpuan kurallarında arka arkaya paralel yürütülmesi yasaklanan iki aralık hangisidir?',
-        options: ['3’lüler ve 6’lılar', 'Tam 5’liler ve Oktavlar (8’liler)', '2’liler ve 7’liler'],
-        correctIdx: 1,
+        options: ['Tam 5’liler ve Oktavlar (8’liler)', '3’lüler ve 6’lılar', '2’liler ve 7’liler'],
+        correctIdx: 0,
         explanation: 'Paralel 5’li ve paralel 8’liler akustik olarak aşırı kaynaşıp iki sesin bağımsızlığını yok ettiği için yasaktır.',
       },
     ],
@@ -2045,18 +2045,18 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
     conceptCheck: [
       {
         q: 'Do Majör tonunda Neapolitan Altılısı (N6 = ♭II6) hangi notalardan oluşur?',
-        options: ['Fa – La♭ – Re♭ (D♭/F)', 'Do – Mi – Sol (C)', 'Sol – Si – Re (G)'],
-        correctIdx: 0,
+        options: ['Do – Mi – Sol (C)', 'Fa – La♭ – Re♭ (D♭/F)', 'Sol – Si – Re (G)'],
+        correctIdx: 1,
         explanation: 'Neapolitan 6’lısı pesleştirilmiş 2. derece (D♭) üzerine kurulan 1. çevrim majör akordur: Fa–La♭–Re♭.',
       },
       {
         q: 'C ile Dm arasına yerleştirilen C♯°7 (Do♯–Mi–Sol–Si♭) akorunun temel görevi nedir?',
         options: [
           'Şarkıyı hemen bitirmek',
-          'Do → Do♯ → Re kromatik yürüyüşüyle Dm akoruna güçlü gerilimli bir geçiş köprüsü kurmak',
           'Sadece ritmi hızlandırmak',
+          'Do → Do♯ → Re kromatik yürüyüşüyle Dm akoruna güçlü gerilimli bir geçiş köprüsü kurmak',
         ],
-        correctIdx: 1,
+        correctIdx: 2,
         explanation: 'C♯°7, Dm’nin ikincil eksik yedilisi (vii°7/ii) olarak kromatik çekim yaratıp Dm’ye çözülür.',
       },
     ],
@@ -2071,8 +2071,8 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
         body: 'Batı klavyelerinde 1 oktav 12 eşit yarım sese (her yarım ses = 100 cent) bölünür. Klasik Türk müziği kuramında ise 1 oktav 53 "koma"ya (1 koma ≈ 22.6 cent) bölünür. Bu yüzden piyanoda veya Casio SA-11’de komalı mikrotonlar birebir basılamaz, ancak makamların en yakın 12-TET melodik iskeletleri çalınabilir.',
       },
       {
-        heading: '2. Anadolu’nun İmzası: Re Hicaz Dizisi!',
-        body: 'Klavyede şu 4 tuşa sırayla bas: Re4 – Mi♭4 (siyah) – Fa♯4 (siyah) – Sol4! Mi♭’den Fa♯’e yapılan o 3 yarım seslik geniş atlama (Artık İkili), saniyeler içinde o tanıdık ve dokunaklı Hicaz rengini ortaya çıkarır. Devamı: La4 – Si♭4 – Do5 – Re5!',
+        heading: '2. Anadolu’nun İmzası: Re Hicaz Ailesi (Hümayun Dizisi)!',
+        body: 'Klavyede şu 4 tuşa sırayla bas: Re4 – Mi♭4 (siyah) – Fa♯4 (siyah) – Sol4! Mi♭’den Fa♯’e yapılan o 3 yarım seslik geniş atlama (Artık İkili), saniyeler içinde o tanıdık ve dokunaklı Hicaz rengini ortaya çıkarır. Devamı: La4 – Si♭4 – Do5 – Re5 (Arel-Ezgi-Uzdilek kuramında bu Si♭’li dizi Hicaz ailesinden Hümayun makamına, Batı’da Phrygian Dominant moduna karşılık gelir)!',
       },
       {
         heading: '3. Kürdi, Nihavend ve "Seyir" Kavramı',
@@ -2083,7 +2083,7 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
       '53-TET (Holdrian Koma), 3/2 (Tam Beşli) doğal oranını 2^(31/53) ≈ 1.49994 ile 0.07 cent hatayla yakalar (12-TET’te hata 1.96 cent’tir). Bu yüzden 53’lü bölme matematiksel olarak olağanüstü isabetli bir akort sistemidir!',
     howToStudy: [
       'Aşağıdaki Re Hicaz dizisini yavaşça çıkıp inerken özellikle Mi♭4 → Fa♯4 (siyah tuştan siyah tuşa!) sıçramasını kulağına yerleştir.',
-      'Sol4 (Neva) etrafında küçük doğaçlamalar yapıp sonunda mutlaka Re4 (karar) tuşuna inerek gerçek makam seyri hisset.',
+      'Bolahenk akortta duyulan perde karşılığıyla Sol4 (Neva) etrafında küçük doğaçlamalar yapıp sonunda mutlaka Re4 (Dügah / karar) tuşuna inerek gerçek makam seyri hisset.',
       'Aynı Re4 kararından sadece Fa♯ yerine beyaz Fa4 basarak Re Hicaz ↔ Re Kürdi renk farkını anında kıyasla!',
     ],
     commonMistake:
@@ -2095,8 +2095,8 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
     conceptCheck: [
       {
         q: 'Re Hicaz dizisine karakteristik Anadolu/Doğu rengini veren 3 yarım seslik (Artık İkili) aralık hangi iki nota arasındadır?',
-        options: ['Re – Mi', 'Mi♭ – Fa♯', 'Sol – La'],
-        correctIdx: 1,
+        options: ['Mi♭ – Fa♯', 'Re – Mi', 'Sol – La'],
+        correctIdx: 0,
         explanation: 'Re–Mi♭–Fa♯–Sol dörtlüsündeki Mi♭→Fa♯ (3 yarım ses) sıçraması Hicaz’ın imzasıdır.',
       },
       {
@@ -2142,21 +2142,21 @@ export const BEGINNER_STUDY_GUIDES: Record<string, BeginnerStudyGuide> = {
       {
         q: '8 ölçülük dengeli bir ilk bestede (Period formu) 1–4. ölçüler ile 5–8. ölçüler nasıl bir ilişki kurar?',
         options: [
+          '1–4. ölçülerde yalnızca akor, 5–8. ölçülerde yalnızca ritim kullanılır',
+          'İki yarının birbiriyle hiçbir melodik veya armonik ilgisi olmamalıdır',
           '1–4. ölçüler "Soru" (merak/yarım kapanış), 5–8. ölçüler "Cevap" (tam kadansla eve dönüş)',
-          'İki yarının birbiriyle hiçbir ilgisi olmamalıdır',
-          'Sadece tek bir notayı 8 ölçü boyunca basmak gerekir',
         ],
-        correctIdx: 0,
+        correctIdx: 2,
         explanation: 'Soru (Antecedent) + Cevap (Consequent) cümle dengesi dinleyiciye hem merak hem tatmin verir.',
       },
       {
         q: 'Kendi melodini bir akor yürüyüşünün üzerine yazarken en güvenilir ve uyumlu başlangıç kuralı nedir?',
         options: [
-          'Her zaman akorda olmayan siyah tuşları seçmek',
           'Güçlü vuruşlarda o anki akorun kendi seslerine (chord tones) oturup araları komşu geçit notalarıyla bağlamak',
+          'Her zaman akorda olmayan siyah tuşları seçmek',
           'Akorları tamamen görmezden gelmek',
         ],
-        correctIdx: 1,
+        correctIdx: 0,
         explanation: 'Güçlü vuruşlarda akor seslerine oturmak armoniyle uyumu garantiler; aradaki geçit notaları melodiyi akıcılaştırır.',
       },
     ],

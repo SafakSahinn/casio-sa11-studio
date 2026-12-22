@@ -12,6 +12,7 @@ interface LessonDemosSectionProps {
   userPlayedMidis: number[];
   grandActive: boolean;
   grandFinished: boolean;
+  grandEverCompleted?: boolean;
   grandColIdx: number;
   grandTotalCols: number;
   onRunDemoAction: (action: NonNullable<VisualDemoCard['demoAction']>) => void;
@@ -30,6 +31,7 @@ export const LessonDemosSection: React.FC<LessonDemosSectionProps> = ({
   userPlayedMidis,
   grandActive,
   grandFinished,
+  grandEverCompleted = false,
   grandColIdx,
   grandTotalCols,
   onRunDemoAction,
@@ -140,9 +142,9 @@ export const LessonDemosSection: React.FC<LessonDemosSectionProps> = ({
           onPlayColumn={(midis) => onPlayChordWithVisual(midis, 650)}
           headerAction={
             <>
-              {grandColIdx > 0 && (
-                <span className={`chip ${grandFinished ? 'ok' : 'accent'} mono text-xs`}>
-                  {grandFinished
+              {(grandColIdx > 0 || grandEverCompleted) && (
+                <span className={`chip ${grandFinished || grandEverCompleted ? 'ok' : 'accent'} mono text-xs`}>
+                  {grandFinished || grandEverCompleted
                     ? `✓ İki El Tamam (${grandTotalCols}/${grandTotalCols})`
                     : `İki El: ${grandColIdx}/${grandTotalCols}`}
                 </span>

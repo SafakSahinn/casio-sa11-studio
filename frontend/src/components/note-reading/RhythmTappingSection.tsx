@@ -16,6 +16,9 @@ interface RhythmTappingSectionProps {
   rhythmTickBeat: number;
   rhythmScores: number[];
   rhythmLastGrade: RhythmGrade | null;
+  rhythmBpm?: number;
+  rhythmCountIn?: number;
+  onChangeBpm?: (bpm: number) => void;
   onSelectPattern: (idx: number) => void;
   onToggleActive: () => void;
   onTap: () => void;
@@ -29,6 +32,9 @@ export const RhythmTappingSection: React.FC<RhythmTappingSectionProps> = ({
   rhythmTickBeat,
   rhythmScores,
   rhythmLastGrade,
+  rhythmBpm = activeRhythm.bpm,
+  rhythmCountIn = 0,
+  onChangeBpm,
   onSelectPattern,
   onToggleActive,
   onTap,
@@ -40,8 +46,28 @@ export const RhythmTappingSection: React.FC<RhythmTappingSectionProps> = ({
           <div className="rhythm-trainer-title">
             <span>🥁 Ders-İçi Ritim Vurma Pratiği</span>
             <span className="chip accent mono text-xs">
-              {activeRhythm.timeSig} · {activeRhythm.bpm} BPM
+              {activeRhythm.timeSig} · {rhythmBpm} BPM
             </span>
+            {onChangeBpm && (
+              <>
+                <button
+                  type="button"
+                  className="btn btn-sm btn-compact"
+                  onClick={() => onChangeBpm(Math.max(52, rhythmBpm - 6))}
+                  title="Tempoyu yavaşlat"
+                >
+                  −BPM
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-sm btn-compact"
+                  onClick={() => onChangeBpm(Math.min(136, rhythmBpm + 6))}
+                  title="Tempoyu hızlandır"
+                >
+                  +BPM
+                </button>
+              </>
+            )}
           </div>
           <div className="text-muted-sm mt-2">
             {activeRhythm.name} — Başlat’a bas, ardından <strong>Boşluk (Space)</strong>, alttaki düğme veya herhangi bir <strong>Casio SA-11 tuşu</strong> ile ritmi yakala!
@@ -90,7 +116,10 @@ export const RhythmTappingSection: React.FC<RhythmTappingSectionProps> = ({
               </>
             )}
           </button>
-          {rhythmActive && (
+          {rhythmActive && rhythmCountIn > 0 && (
+            <span className="chip warn mono">⏳ Hazırlık: {rhythmCountIn}</span>
+          )}
+          {rhythmActive && rhythmCountIn === 0 && (
             <button
               className="btn btn-sm btn-ok"
               onClick={(e) => {

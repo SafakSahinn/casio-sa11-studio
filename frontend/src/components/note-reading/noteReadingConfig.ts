@@ -138,7 +138,7 @@ export const EAR_CHORD_TIERS: Record<EarChordTier, { label: string; ids: string[
   },
 };
 
-export type DictationLevel = 'beginner' | 'intermediate';
+export type DictationLevel = 'beginner' | 'intermediate' | 'advanced';
 export const DICTATION_POOLS: Record<DictationLevel, { label: string; length: number; scale: number[] }> = {
   beginner: {
     label: 'Başlangıç · 3 Nota (Do4–Sol4 · 5 Parmak)',
@@ -150,12 +150,17 @@ export const DICTATION_POOLS: Record<DictationLevel, { label: string; length: nu
     length: 4,
     scale: [60, 62, 64, 65, 67, 69, 71, 72],
   },
+  advanced: {
+    label: 'İleri · 4 Nota (La Armonik Minör · Siyah Tuşlu)',
+    length: 4,
+    scale: [69, 71, 72, 74, 76, 77, 80, 81],
+  },
 };
 
 export function generateMelodicDictation(level: DictationLevel): number[] {
   const { length, scale } = DICTATION_POOLS[level];
   const result: number[] = [];
-  // Start on a stable anchor (C4, E4, or G4)
+  // Start on a stable anchor (root, 3rd, or 5th)
   const startIndices = level === 'beginner' ? [0, 2, 4] : [0, 2, 4, 7];
   let idx = startIndices[Math.floor(Math.random() * startIndices.length)];
   result.push(scale[idx]);
@@ -195,6 +200,11 @@ export const LESSON_RECOMMENDED_SONGS: Record<string, { songId: string; title: s
     title: 'Für Elise (Beethoven)',
     reason: 'Re♯5 (siyah tuş) değiştirici pratiği',
   },
+  'read-11-bass-clef': {
+    songId: 'beethoven-moonlight',
+    title: 'Ay Işığı Sonatı (Beethoven)',
+    reason: 'Yumuşak arpej ve kalın/orta bölge geçişi',
+  },
   'read-12-minor-scales': {
     songId: 'tchaikovsky-swan-lake',
     title: 'Kuğu Gölü (Çaykovski)',
@@ -210,10 +220,45 @@ export const LESSON_RECOMMENDED_SONGS: Record<string, { songId: string; title: s
     title: 'Gymnopédie No.1 (Erik Satie)',
     reason: 'Sakin akor rengi ve yumuşak eşlik',
   },
+  'read-15-harmony': {
+    songId: 'mozart-eine-kleine',
+    title: 'Küçük Bir Gece Müziği (Mozart)',
+    reason: 'Güçlü I–V fonksiyonel armoni arpejleri',
+  },
+  'read-16-expression-form': {
+    songId: 'chopin-nocturne',
+    title: 'Nocturne Op. 9 No. 2 (Chopin)',
+    reason: 'Legato, nefes ve dinamik ifade uygulaması',
+  },
+  'read-17-meters-syncopation': {
+    songId: 'traditional-greensleeves',
+    title: 'Greensleeves (6/8 Klasik)',
+    reason: '6/8 bileşik salınım ölçüsünü gerçek eserde çal',
+  },
   'read-17b-aksak-syncopation': {
     songId: 'cokertme-ege',
-    title: 'Çökertme (Ege Zeybeği)',
+    title: 'Çökertme (Ege Zeybeği · 9/8)',
     reason: '9/8 aksak usul hissini melodiyle birleştir',
+  },
+  'read-22-church-modes': {
+    songId: 'sari-gelin',
+    title: 'Sarı Gelin (Anadolu)',
+    reason: 'Modal ve lirik ezgi karakterini deneyimle',
+  },
+  'read-27-beyer-two-hands': {
+    songId: 'mozart-turkish-march',
+    title: 'Türk Marşı (Mozart)',
+    reason: 'Çevik parmak tekniği ve klasik etüt köprüsü',
+  },
+  'read-29-musical-forms': {
+    songId: 'beethoven-fur-elise',
+    title: 'Für Elise (Rondo · Beethoven)',
+    reason: 'A–B–A–C–A Rondo formunun en ünlü örneği',
+  },
+  'read-30-jazz-pop-ii-v-i': {
+    songId: 'uskudara-gider-iken',
+    title: 'Üsküdar’a Gider İken (Kâtibim)',
+    reason: 'Ritmik akış ve karakteristik armoni rengi',
   },
   'read-33-turkish-makam-bridge': {
     songId: 'asik-veysel-uzun-ince',
@@ -268,6 +313,47 @@ export const STEP20_MINOR_VARIANTS: Record<
 export const WEAK_LESSONS_STORAGE_KEY = 'sa11_weak_lessons_v1';
 export const LAST_LESSON_STORAGE_KEY = 'sa11_last_lesson_v1';
 export const CONCEPT_ANSWERS_STORAGE_KEY = 'sa11_concept_answers_v1';
+export const GRAND_COMPLETED_STORAGE_KEY = 'sa11_grand_completed_v1';
+export const EXAM_MODES_DONE_STORAGE_KEY = 'sa11_exam_modes_done_v1';
+
+const PC_SHARP_SYM = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
+const PC_FLAT_SYM = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'];
+const PC_SHARP_TR = ['Do', 'Do♯', 'Re', 'Re♯', 'Mi', 'Fa', 'Fa♯', 'Sol', 'Sol♯', 'La', 'La♯', 'Si'];
+const PC_FLAT_TR = ['Do', 'Re♭', 'Re', 'Mi♭', 'Mi', 'Fa', 'Sol♭', 'Sol', 'La♭', 'La', 'Si♭', 'Si'];
+
+const NOTE_SYM_TO_PC: Record<string, number> = {
+  C: 0, 'C#': 1, 'C♯': 1, Db: 1, 'D♭': 1,
+  D: 2, 'D#': 3, 'D♯': 3, Eb: 3, 'E♭': 3,
+  E: 4, F: 5, 'F#': 6, 'F♯': 6, Gb: 6, 'G♭': 6,
+  G: 7, 'G#': 8, 'G♯': 8, Ab: 8, 'A♭': 8,
+  A: 9, 'A#': 10, 'A♯': 10, Bb: 10, 'B♭': 10, B: 11,
+};
+
+/** Transposes chord symbol (e.g. "I · C", "V7 · G7", "vii° · B°") and Turkish name cleanly */
+export function transposeChordDisplay(
+  symbol: string,
+  name: string,
+  deltaSemitones: number,
+  accidentalStyle: AccidentalStyle
+): { symbol: string; name: string } {
+  if (deltaSemitones === 0) return { symbol, name };
+  const syms = accidentalStyle === 'flat' ? PC_FLAT_SYM : PC_SHARP_SYM;
+  const trs = accidentalStyle === 'flat' ? PC_FLAT_TR : PC_SHARP_TR;
+
+  // Match optional Roman prefix ("I · ") + chord root ("C", "B♭", "F♯") + suffix ("m", "7", "°", "maj7", etc.)
+  const match = symbol.match(/^((?:[ivIV°♭♯\d]+\s*·\s*)?)([A-G][#♯b♭]?)(.*)$/);
+  if (!match) return { symbol, name };
+  const [, prefix, rootStr, suffix] = match;
+  const origPc = NOTE_SYM_TO_PC[rootStr];
+  if (origPc === undefined) return { symbol, name };
+  const newPc = ((origPc + deltaSemitones) % 12 + 12) % 12;
+  const newSymbol = `${prefix}${syms[newPc]}${suffix}`;
+
+  // Replace leading Turkish note name in `name` if present (e.g. "Do Majör" -> "Sol Majör")
+  const trNoteRegex = /^(Do|Re|Mi|Fa|Sol|La|Si)([#♯b♭]?)\b/;
+  const newName = trNoteRegex.test(name) ? name.replace(trNoteRegex, trs[newPc]) : name;
+  return { symbol: newSymbol, name: newName };
+}
 
 export function loadWeakLessons(): string[] {
   try {
@@ -416,8 +502,8 @@ export function formatWrongKeyHint(pressedMidi: number, targetMidi: number): str
 
   if (pressedMidi % 12 === targetMidi % 12) {
     const octDiff = Math.round((targetMidi - pressedMidi) / 12);
-    const dir = octDiff > 0 ? 'daha kalın — sağa kay ➔' : 'daha ince — sola kay ⬅';
-    return `Doğru nota adı ama ${Math.abs(octDiff)} oktav ${dir} (Hedef: ${tLabel})`;
+    const dir = octDiff > 0 ? 'daha KALIN — sağa (inceye) kay ➔' : 'daha İNCE — sola (kalına) kay ⬅';
+    return `Bastığın nota hedefle aynı adda ama ${Math.abs(octDiff)} oktav ${dir} (Hedef: ${tLabel})`;
   }
   const dir = targetMidi > pressedMidi ? 'sağa git ➔' : 'sola git ⬅';
   return `${pLabel} bastın — hedef ${tLabel} (${dir})`;

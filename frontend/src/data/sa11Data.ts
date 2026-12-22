@@ -420,6 +420,7 @@ export const MUSIC_LESSONS: MusicLesson[] = [
     recommendedToneCode: '01',
     exerciseTitle: 'Önce 5 çizgiyi yukarı çıkın, sonra 4 aralığı aşağı inin:',
     targetMidiSequence: [64, 67, 71, 74, 77, 76, 72, 69, 65],
+    fingerings: [1, 2, 3, 4, 5, 5, 3, 2, 1],
   },
 
   // === ÜNİTE 3: SİYAH TUŞLAR, GAM & AKORLAR ===
@@ -439,6 +440,7 @@ export const MUSIC_LESSONS: MusicLesson[] = [
     recommendedToneCode: '01',
     exerciseTitle: 'Kromatik geçiş alıştırması (C – C♯ – D – D♯ – E – F – F♯ – G):',
     targetMidiSequence: [60, 61, 62, 63, 64, 65, 66, 67],
+    fingerings: [1, 3, 1, 3, 1, 2, 3, 4],
   },
   {
     id: 'lesson-10-octaves',
@@ -455,6 +457,7 @@ export const MUSIC_LESSONS: MusicLesson[] = [
     recommendedToneCode: '06',
     exerciseTitle: 'Oktav sıçramaları (F3 → F4 → C4 → C5 → F4 → F5):',
     targetMidiSequence: [53, 65, 60, 72, 65, 77],
+    fingerings: [1, 5, 1, 5, 1, 5],
   },
   {
     id: 'lesson-11-f-major',
@@ -491,6 +494,7 @@ export const MUSIC_LESSONS: MusicLesson[] = [
     recommendedToneCode: '36',
     exerciseTitle: 'C – F – G – C akor arpejlerini sırayla çalın:',
     targetMidiSequence: [60, 64, 67, 65, 69, 72, 67, 71, 74, 60, 64, 67],
+    fingerings: [1, 3, 5, 1, 3, 5, 1, 3, 5, 1, 3, 5],
   },
 ];
 
@@ -582,7 +586,7 @@ export const FAMOUS_SONGS: FamousSong[] = [
     midiSequence: [68, 73, 76, 68, 73, 76, 68, 73, 76, 68, 73, 76, 69, 73, 76, 69, 74, 78],
     durations: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5],
     fingerings: [1, 3, 5, 1, 3, 5, 1, 3, 5, 1, 3, 5, 1, 3, 5, 1, 3, 5],
-    timeSignature: '4/4',
+    timeSignature: '6/8',
   },
   {
     id: 'mozart-turkish-march',
@@ -696,6 +700,7 @@ export const FAMOUS_SONGS: FamousSong[] = [
     midiSequence: [78, 81, 79, 78, 73, 71, 73, 74, 69, 66],
     durations: [1, 1, 1, 1, 1, 1, 1, 1, 2, 3],
     fingerings: [3, 5, 4, 3, 2, 1, 2, 3, 2, 1],
+    keySignature: 'D',
     timeSignature: '3/4',
   },
   {
@@ -825,9 +830,9 @@ export const FAMOUS_SONGS: FamousSong[] = [
     description: 'Ege yöresinin duygusal ve etkileyici türküsü. Ton 23 Flute veya 00 Piano ile harika tınlar.',
     tip: 'Notaları koparmadan, nefesli enstrüman gibi akıcı çalmaya özen gösterin.',
     midiSequence: [69, 72, 71, 69, 67, 69, 67, 65, 64, 65, 67, 69, 67, 65, 64, 62, 64],
-    durations: [0.5, 1, 0.5, 0.5, 0.5, 1, 0.5, 0.5, 1, 0.5, 0.5, 1, 0.5, 0.5, 0.5, 0.5, 2],
+    durations: [0.5, 0.5, 0.5, 0.5, 1, 1.5, 0.5, 0.5, 0.5, 0.5, 1, 1.5, 0.5, 0.5, 1, 1, 1.5],
     fingerings: [3, 5, 4, 3, 2, 3, 2, 1, 2, 3, 4, 5, 4, 3, 2, 1, 2],
-    timeSignature: '4/4',
+    timeSignature: '9/8',
   },
   {
     id: 'sari-gelin',

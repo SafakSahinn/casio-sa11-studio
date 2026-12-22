@@ -1,7 +1,7 @@
 // Meraklısına: İnteraktif Dalga Grafikleri, Harmonik Spektrum, ADSR, 12-TET Eğrisi & Beşliler Çemberi
 // Tamamen saf SVG tabanlı, sıfır gecikmeli görsel akustik ve matematik laboratuvarı
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 
 export type CuriosityVisualType =
   | 'wave_vs_noise'
@@ -22,6 +22,7 @@ export type CuriosityVisualType =
 
 interface CuriosityVisualLabProps {
   visualType: CuriosityVisualType;
+  lessonId?: string;
   onPreviewChord?: (midis: number[]) => void;
   onPreviewScale?: (midis: number[]) => void;
 }
@@ -152,6 +153,7 @@ function buildNoisePath(x0: number, y0: number, w: number, amp: number): string 
 
 export const CuriosityVisualLab: React.FC<CuriosityVisualLabProps> = ({
   visualType,
+  lessonId,
   onPreviewChord,
   onPreviewScale,
 }) => {
@@ -166,8 +168,15 @@ export const CuriosityVisualLab: React.FC<CuriosityVisualLabProps> = ({
   // Interactive 7 Church Modes Ladder state
   const [selectedModeIdx, setSelectedModeIdx] = useState<number>(3); // Default Dorian
 
-  // Interactive Voice Leading Graph state
+  // Interactive Voice Leading Graph state (context-aware default by lessonId)
   const [vlPresetIdx, setVlPresetIdx] = useState<number>(0);
+
+  useEffect(() => {
+    if (lessonId === 'read-30-jazz-pop-ii-v-i') setVlPresetIdx(1);
+    else if (lessonId === 'read-32-chromatic-harmony') setVlPresetIdx(2);
+    else if (lessonId === 'read-25-counterpoint-melody') setVlPresetIdx(3);
+    else setVlPresetIdx(0);
+  }, [lessonId]);
 
   // Interactive states for new dedicated labs (Makam, Musical Forms, Hand Crossing)
   const [makamKey, setMakamKey] = useState<'hicaz' | 'kurdi' | 'nihavend'>('hicaz');
@@ -262,12 +271,12 @@ export const CuriosityVisualLab: React.FC<CuriosityVisualLabProps> = ({
   }
 
   if (visualType === 'consonance_waves') {
-    const ratios: Record<typeof ratioMode, { label: string; r: number; note: string }> = {
-      octave: { label: 'Oktav (2:1)', r: 2, note: 'Do4 + Do5 · Mükemmel üst üste binme' },
-      fifth: { label: 'Tam 5’li (3:2)', r: 1.5, note: 'Do4 + Sol4 · Çok temiz ve güçlü uyum' },
-      maj3: { label: 'Büyük 3’lü (5:4)', r: 1.25, note: 'Do4 + Mi4 · Sıcak, parlak majör uyum' },
-      min3: { label: 'Küçük 3’lü (6:5)', r: 1.2, note: 'Mi4 + Sol4 · Yumuşak, duygusal uyum' },
-      dissonant: { label: 'Küçük 2’li (16:15)', r: 1.066, note: 'Do4 + Do♯4 · Güçlü vuru (beating) ve gerilim' },
+    const ratios: Record<typeof ratioMode, { label: string; r: number; note: string; midis: number[] }> = {
+      octave: { label: 'Oktav (2:1)', r: 2, note: 'Do4 + Do5 · Mükemmel üst üste binme', midis: [60, 72] },
+      fifth: { label: 'Tam 5’li (3:2)', r: 1.5, note: 'Do4 + Sol4 · Çok temiz ve güçlü uyum', midis: [60, 67] },
+      maj3: { label: 'Büyük 3’lü (5:4)', r: 1.25, note: 'Do4 + Mi4 · Sıcak, parlak majör uyum', midis: [60, 64] },
+      min3: { label: 'Küçük 3’lü (6:5)', r: 1.2, note: 'Mi4 + Sol4 · Yumuşak, duygusal uyum', midis: [64, 67] },
+      dissonant: { label: 'Küçük 2’li (16:15)', r: 1.066, note: 'Do4 + Do♯4 · Güçlü vuru (beating) ve gerilim', midis: [60, 61] },
     };
     const cur = ratios[ratioMode];
     return (
@@ -282,11 +291,23 @@ export const CuriosityVisualLab: React.FC<CuriosityVisualLabProps> = ({
                 key={k}
                 className={`btn btn-sm ${ratioMode === k ? 'btn-primary' : ''}`}
                 style={{ padding: '3px 8px', fontSize: 11 }}
-                onClick={() => setRatioMode(k)}
+                onClick={() => {
+                  setRatioMode(k);
+                  onPreviewChord?.(ratios[k].midis);
+                }}
               >
                 {ratios[k].label}
               </button>
             ))}
+            {onPreviewChord && (
+              <button
+                className="btn btn-sm btn-ok"
+                style={{ padding: '3px 8px', fontSize: 11 }}
+                onClick={() => onPreviewChord(cur.midis)}
+              >
+                🔊 Aralığı Dinle
+              </button>
+            )}
           </div>
         </div>
         <div style={{ fontSize: 11.8, color: 'var(--muted)', marginBottom: 8 }}>{cur.note}</div>
@@ -362,10 +383,21 @@ export const CuriosityVisualLab: React.FC<CuriosityVisualLabProps> = ({
     const sel = FIFTHS_CLOCK[selectedKeyIdx];
     const leftIdx = (selectedKeyIdx + 11) % 12;
     const rightIdx = (selectedKeyIdx + 1) % 12;
+    const fifthsRootPc = (idx: number) => (idx * 7) % 12;
+    const majTriad = (idx: number) => {
+      const r = 60 + fifthsRootPc(idx);
+      const base = r > 72 ? r - 12 : r;
+      return [base, base + 4, base + 7];
+    };
+    const relMinTriad = (idx: number) => {
+      const r = 60 + ((fifthsRootPc(idx) + 9) % 12);
+      const base = r > 72 ? r - 12 : r;
+      return [base, base + 3, base + 7];
+    };
     return (
       <div style={{ background: '#fff', border: '1px solid var(--border)', borderRadius: 10, padding: 14 }}>
         <div style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text-h)', marginBottom: 8 }}>
-          🕒 İnteraktif Beşliler Çemberi (Circle of Fifths · Tıklayıp Ton Seçin)
+          🕒 İnteraktif Beşliler Çemberi (Circle of Fifths · Tıklayıp Ton Seçin &amp; Dinleyin)
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'center' }}>
           <svg viewBox="0 0 260 260" style={{ width: 225, height: 225, flexShrink: 0 }}>
@@ -385,11 +417,15 @@ export const CuriosityVisualLab: React.FC<CuriosityVisualLabProps> = ({
                   role="button"
                   tabIndex={0}
                   aria-label={`${item.maj} Majör / ${item.min} (${item.acc})`}
-                  onClick={() => setSelectedKeyIdx(idx)}
+                  onClick={() => {
+                    setSelectedKeyIdx(idx);
+                    onPreviewChord?.(majTriad(idx));
+                  }}
                   onKeyDown={(ev) => {
                     if (ev.key === 'Enter' || ev.key === ' ') {
                       ev.preventDefault();
                       setSelectedKeyIdx(idx);
+                      onPreviewChord?.(majTriad(idx));
                     }
                   }}
                   style={{ cursor: 'pointer' }}
@@ -422,6 +458,16 @@ export const CuriosityVisualLab: React.FC<CuriosityVisualLabProps> = ({
             <div>• <strong>Ton Donanımı:</strong> {sel.acc}</div>
             <div>• <strong>Subdominant (IV · Sol Komşu):</strong> {FIFTHS_CLOCK[leftIdx].maj}</div>
             <div>• <strong>Dominant (V · Sağ Komşu):</strong> {FIFTHS_CLOCK[rightIdx].maj}</div>
+            {onPreviewChord && (
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 2 }}>
+                <button className="btn btn-sm btn-primary" style={{ padding: '3px 9px', fontSize: 11.2 }} onClick={() => onPreviewChord(majTriad(selectedKeyIdx))}>
+                  🔊 {sel.maj} Majör
+                </button>
+                <button className="btn btn-sm" style={{ padding: '3px 9px', fontSize: 11.2 }} onClick={() => onPreviewChord(relMinTriad(selectedKeyIdx))}>
+                  🔊 {sel.min} (İlgili Minör)
+                </button>
+              </div>
+            )}
             <div style={{ fontSize: 12.2, color: 'var(--muted)', lineHeight: 1.55 }}>
               Saat yönünde her adım +1 Tam Beşli (+7 yarım ses mod 12) ve +1 Diyez ekler; saat yönünün tersi her adım +1 Bemol ekler. Komşu 3 ton (IV–I–V) bir şarkının en uyumlu temel akorlarıdır!
             </div>
@@ -432,6 +478,35 @@ export const CuriosityVisualLab: React.FC<CuriosityVisualLabProps> = ({
   }
 
   if (visualType === 'rhythm_tree') {
+    const isAksakLesson = lessonId === 'read-17b-aksak-syncopation';
+    if (isAksakLesson) {
+      return (
+        <div style={{ background: '#fff', border: '1px solid var(--border)', borderRadius: 10, padding: 14 }}>
+          <div style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text-h)', marginBottom: 8 }}>
+            🥁 Anadolu Aksak Ölçü Blokları: 7/8 (2+2+3) ve 9/8 (2+2+2+3)
+          </div>
+          <svg viewBox="0 0 600 132" style={{ width: '100%', height: 'auto', display: 'block' }}>
+            <text x="12" y="20" fontSize="10.5" fontWeight="800" fill="#3d5afe">7/8 Aksak (Horon / Türkü) — Kısa (2) + Kısa (2) + Uzun (3):</text>
+            <rect x="12" y="28" width="160" height="28" rx="6" fill="#3d5afe" />
+            <text x="92" y="46" textAnchor="middle" fontSize="11" fontWeight="700" fill="#fff">1–2 (Kısa · 2♪)</text>
+            <rect x="178" y="28" width="160" height="28" rx="6" fill="#6366f1" />
+            <text x="258" y="46" textAnchor="middle" fontSize="11" fontWeight="700" fill="#fff">3–4 (Kısa · 2♪)</text>
+            <rect x="344" y="28" width="244" height="28" rx="6" fill="#d97706" />
+            <text x="466" y="46" textAnchor="middle" fontSize="11" fontWeight="800" fill="#fff">5–6–7 (UZUN AKSAMA · 3♪)</text>
+
+            <text x="12" y="80" fontSize="10.5" fontWeight="800" fill="#2f9e6e">9/8 Aksak (Zeybek / Çökertme) — 2 + 2 + 2 + 3:</text>
+            <rect x="12" y="88" width="124" height="28" rx="6" fill="#2f9e6e" />
+            <text x="74" y="106" textAnchor="middle" fontSize="10.5" fontWeight="700" fill="#fff">1–2 (2♪)</text>
+            <rect x="142" y="88" width="124" height="28" rx="6" fill="#2f9e6e" />
+            <text x="204" y="106" textAnchor="middle" fontSize="10.5" fontWeight="700" fill="#fff">3–4 (2♪)</text>
+            <rect x="272" y="88" width="124" height="28" rx="6" fill="#2f9e6e" />
+            <text x="334" y="106" textAnchor="middle" fontSize="10.5" fontWeight="700" fill="#fff">5–6 (2♪)</text>
+            <rect x="402" y="88" width="186" height="28" rx="6" fill="#d97706" />
+            <text x="495" y="106" textAnchor="middle" fontSize="10.5" fontWeight="800" fill="#fff">7–8–9 (UZUN · 3♪)</text>
+          </svg>
+        </div>
+      );
+    }
     return (
       <div style={{ background: '#fff', border: '1px solid var(--border)', borderRadius: 10, padding: 14 }}>
         <div style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text-h)', marginBottom: 8 }}>
@@ -1086,15 +1161,15 @@ export const CuriosityVisualLab: React.FC<CuriosityVisualLabProps> = ({
     );
   }
 
-  // Dedicated Lab 5: Expression, Tie vs Slur & Repeat Navigation Flow (Step 24)
+  // Dedicated Lab 5: Expression, Tie vs Slur & Repeat Navigation Flow (Steps 24–25)
   if (visualType === 'expression_roadmap') {
     return (
       <div style={{ background: '#fff', border: '1px solid var(--border)', borderRadius: 10, padding: 14 }}>
         <div style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text-h)', marginBottom: 8 }}>
           🎭 İfade Haritası: Dinamik Rampası, Tie ≠ Slur ve Tekrar Akışı (||: :|| · D.C. · Coda)
         </div>
-        <svg viewBox="0 0 600 132" style={{ width: '100%', height: 'auto', display: 'block' }}>
-          <rect x="2" y="4" width="596" height="124" rx="8" fill="#f8faff" stroke="rgba(61,90,254,0.18)" />
+        <svg viewBox="0 0 600 198" style={{ width: '100%', height: 'auto', display: 'block' }}>
+          <rect x="2" y="4" width="596" height="190" rx="8" fill="#f8faff" stroke="rgba(61,90,254,0.18)" />
           {/* Dynamics ramp */}
           <text x="20" y="25" fontSize="10.5" fontWeight="800" fill="#3d5afe">Dinamikler (Crescendo &lt;):</text>
           <polygon points="165,24 570,12 570,30" fill="rgba(61,90,254,0.16)" stroke="#3d5afe" strokeWidth="1.2" />
@@ -1104,20 +1179,40 @@ export const CuriosityVisualLab: React.FC<CuriosityVisualLabProps> = ({
             </text>
           ))}
           {/* Tie vs Slur comparison */}
-          <rect x="20" y="44" width="270" height="72" rx="8" fill="#ffffff" stroke="#e2e8f0" />
-          <text x="32" y="61" fontSize="10.5" fontWeight="800" fill="#2f9e6e">Tie (Uzatma Bağı) — AYNI NOTA</text>
-          <circle cx="95" cy="84" r="5.5" fill="#2f9e6e" />
-          <circle cx="155" cy="84" r="5.5" fill="#2f9e6e" />
-          <path d="M 98 92 Q 125 106 152 92" fill="none" stroke="#2f9e6e" strokeWidth="2.2" />
-          <text x="180" y="88" fontSize="9.8" fill="#475569">Tek vuruş, süre toplanır!</text>
+          <rect x="20" y="42" width="270" height="68" rx="8" fill="#ffffff" stroke="#e2e8f0" />
+          <text x="32" y="59" fontSize="10.5" fontWeight="800" fill="#2f9e6e">Tie (Uzatma Bağı) — AYNI NOTA</text>
+          <circle cx="95" cy="80" r="5.5" fill="#2f9e6e" />
+          <circle cx="155" cy="80" r="5.5" fill="#2f9e6e" />
+          <path d="M 98 88 Q 125 102 152 88" fill="none" stroke="#2f9e6e" strokeWidth="2.2" />
+          <text x="180" y="84" fontSize="9.8" fill="#475569">Tek vuruş, süre toplanır!</text>
 
-          <rect x="306" y="44" width="274" height="72" rx="8" fill="#ffffff" stroke="#e2e8f0" />
-          <text x="318" y="61" fontSize="10.5" fontWeight="800" fill="#3d5afe">Slur (İfade Bağı) — FARKLI NOTALAR</text>
-          <circle cx="355" cy="88" r="5.5" fill="#3d5afe" />
-          <circle cx="395" cy="78" r="5.5" fill="#3d5afe" />
-          <circle cx="435" cy="84" r="5.5" fill="#3d5afe" />
-          <path d="M 355 74 Q 395 62 435 72" fill="none" stroke="#3d5afe" strokeWidth="2.2" />
-          <text x="454" y="88" fontSize="9.8" fill="#475569">Kesintisiz bağlı (legato)</text>
+          <rect x="306" y="42" width="274" height="68" rx="8" fill="#ffffff" stroke="#e2e8f0" />
+          <text x="318" y="59" fontSize="10.5" fontWeight="800" fill="#3d5afe">Slur (İfade Bağı) — FARKLI NOTALAR</text>
+          <circle cx="355" cy="84" r="5.5" fill="#3d5afe" />
+          <circle cx="395" cy="74" r="5.5" fill="#3d5afe" />
+          <circle cx="435" cy="80" r="5.5" fill="#3d5afe" />
+          <path d="M 355 70 Q 395 58 435 68" fill="none" stroke="#3d5afe" strokeWidth="2.2" />
+          <text x="454" y="84" fontSize="9.8" fill="#475569">Kesintisiz bağlı (legato)</text>
+
+          {/* Repeat Navigation Roadmap: ||: A :|| -> 1./2. Dolap -> D.C. al Fine / Coda */}
+          <rect x="20" y="118" width="560" height="66" rx="8" fill="#ffffff" stroke="#e2e8f0" />
+          <text x="32" y="135" fontSize="10.2" fontWeight="800" fill="#d97706">Tekrar &amp; Yol İşaretleri Akışı (||: :|| · 1./2. Dolap · D.C. al Fine · Coda ⊕)</text>
+          {[
+            { x: 32, w: 96, lbl: '||: A Bölümü', sub: '1. & 2. tur', fill: '#eef1ff', stroke: '#3d5afe', tc: '#3d5afe' },
+            { x: 146, w: 86, lbl: '1. Dolap :||', sub: '2. turda ATLA!', fill: '#fff7ed', stroke: '#d97706', tc: '#b45309' },
+            { x: 250, w: 90, lbl: '2. Dolap → B', sub: 'Kontrast bölüm', fill: '#ecfdf5', stroke: '#2f9e6e', tc: '#15803d' },
+            { x: 358, w: 98, lbl: 'D.C. al Fine', sub: 'Başa dön → Fine', fill: '#f5f3ff', stroke: '#7c3aed', tc: '#6d28d9' },
+            { x: 474, w: 94, lbl: '⊕ Coda', sub: 'Final bitişi', fill: '#fef2f2', stroke: '#dc2626', tc: '#b91c1c' },
+          ].map((b, i) => (
+            <g key={b.lbl}>
+              <rect x={b.x} y="143" width={b.w} height="33" rx="6" fill={b.fill} stroke={b.stroke} strokeWidth="1.2" />
+              <text x={b.x + b.w / 2} y="157" textAnchor="middle" fontSize="9.6" fontWeight="800" fill={b.tc}>{b.lbl}</text>
+              <text x={b.x + b.w / 2} y="170" textAnchor="middle" fontSize="8.3" fill="#475569">{b.sub}</text>
+              {i < 4 && (
+                <text x={b.x + b.w + 9} y="163" textAnchor="middle" fontSize="11" fontWeight="800" fill="#94a3b8">→</text>
+              )}
+            </g>
+          ))}
         </svg>
       </div>
     );

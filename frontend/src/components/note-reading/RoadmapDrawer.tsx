@@ -8,18 +8,24 @@ interface RoadmapDrawerProps {
   currentLessonId: string;
   progressMap: Record<string, number>;
   weakLessons: string[];
+  conceptAnswers?: Record<string, number>;
   completedSteps: number;
   roadmapFilter: RoadmapFilter;
   onSetRoadmapFilter: (filter: RoadmapFilter) => void;
   onSelectLesson: (stepId: string) => void;
   onClose: () => void;
-  onImportProgress?: (impMap: Record<string, number>, impWeak: string[]) => void;
+  onImportProgress?: (
+    impMap: Record<string, number>,
+    impWeak: string[],
+    impConceptAnswers?: Record<string, number>
+  ) => void;
 }
 
 export const RoadmapDrawer: React.FC<RoadmapDrawerProps> = ({
   currentLessonId,
   progressMap,
   weakLessons,
+  conceptAnswers,
   completedSteps,
   roadmapFilter,
   onSetRoadmapFilter,
@@ -155,8 +161,11 @@ export const RoadmapDrawer: React.FC<RoadmapDrawerProps> = ({
         <ProgressBackupToolbar
           completedSteps={completedSteps}
           totalSteps={ACADEMIC_CURRICULUM.length}
+          coreDone={coreDone}
+          coreTotal={coreSteps.length}
           progressMap={progressMap}
           weakLessons={weakLessons}
+          conceptAnswers={conceptAnswers}
           onImportProgress={onImportProgress}
         />
       </div>
