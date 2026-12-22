@@ -1,6 +1,6 @@
 import React from 'react';
 import { Download, ExternalLink, FileText, X } from 'lucide-react';
-import { ACADEMIC_BOOKS, AcademicBook } from '../../data/academicCurriculum';
+import { ACADEMIC_BOOKS, AcademicBook, resolveBookUrl } from '../../data/academicCurriculum';
 import { FAST_PDF_MAX_PAGES } from './noteReadingConfig';
 
 interface AcademicLibraryViewProps {
@@ -74,7 +74,7 @@ export const AcademicLibraryView: React.FC<AcademicLibraryViewProps> = ({
               <a className="btn btn-sm" href={activePdfUrl} target="_blank" rel="noopener noreferrer">
                 <ExternalLink size={12} /> Yeni Sekme
               </a>
-              <a className="btn btn-sm btn-ok" href={`./books/${activePdfBook.filename}`} download>
+              <a className="btn btn-sm btn-ok" href={resolveBookUrl(activePdfBook.filename)} download>
                 <Download size={12} /> İndir (Yerel)
               </a>
               <button
@@ -159,7 +159,7 @@ export const AcademicLibraryView: React.FC<AcademicLibraryViewProps> = ({
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                   <a
                     className="btn btn-sm"
-                    href={`./books/${book.fastFilename ?? book.filename}`}
+                    href={resolveBookUrl(book.fastFilename ?? book.filename)}
                     target="_blank"
                     rel="noopener noreferrer"
                   >
@@ -167,7 +167,7 @@ export const AcademicLibraryView: React.FC<AcademicLibraryViewProps> = ({
                   </a>
                   <a
                     className="btn btn-sm"
-                    href={`./books/${book.filename}`}
+                    href={resolveBookUrl(book.filename)}
                     download
                     title={`Tam kitabı indir (${book.fullSizeLabel})`}
                   >

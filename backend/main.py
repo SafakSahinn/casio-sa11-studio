@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import logging
 import math
+import os
 import wave
 from typing import Optional
 
@@ -34,14 +35,26 @@ app = FastAPI(
     description="Python + SciPy Active Filter Design & Audio Signal Processing Engine for Casio SA-11",
 )
 
+DEFAULT_CORS_ORIGINS = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost:4173",
+    "http://127.0.0.1:4173",
+]
+
+
+def get_cors_origins() -> list[str]:
+    """Read comma-separated CORS_ORIGINS env var, falling back to local dev origins."""
+    raw = os.getenv("CORS_ORIGINS", "").strip()
+    if not raw:
+        return list(DEFAULT_CORS_ORIGINS)
+    parsed = [origin.strip() for origin in raw.split(",") if origin.strip()]
+    return parsed or list(DEFAULT_CORS_ORIGINS)
+
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-        "http://localhost:4173",
-        "http://127.0.0.1:4173",
-    ],
+    allow_origins=get_cors_origins(),
     allow_credentials=False,
     allow_methods=["GET", "POST"],
     allow_headers=["Content-Type"],

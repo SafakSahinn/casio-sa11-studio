@@ -8,17 +8,14 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  Ear,
   Eye,
   EyeOff,
-  Flame,
   Gauge,
   GraduationCap,
   ListChecks,
   Maximize2,
   Minimize2,
   Play,
-  RefreshCw,
   RotateCcw,
   Sparkles,
   Square,
@@ -29,16 +26,16 @@ import {
   ACADEMIC_BOOKS,
   ACADEMIC_CURRICULUM,
   AcademicBook,
+  resolveBookUrl,
   VisualDemoCard,
 } from '../data/academicCurriculum';
 import { BEGINNER_STUDY_GUIDES } from '../data/beginnerStudyGuides';
 import { audioEngine } from '../audio/audioEngine';
-import { AccidentalStyle, KeySignatureId, MusicStaffSVG, GrandStaffSVG, formatStaffNoteLabel } from './MusicStaffSVG';
+import { AccidentalStyle, KeySignatureId, MusicStaffSVG, formatStaffNoteLabel } from './MusicStaffSVG';
 import { IncomingCapstoneComposition } from './MusicMakerPanel';
 import { CapstoneComposerWorkshop, TheoryFlashcardsModal } from './CapstoneAndTools';
 import {
   CONCEPT_ANSWERS_STORAGE_KEY,
-  DICTATION_POOLS,
   DictationLevel,
   EAR_CHORD_TIERS,
   EAR_CHORDS,
@@ -57,7 +54,6 @@ import {
   loadConceptAnswers,
   loadLastLessonId,
   loadWeakLessons,
-  NOTE_DURATIONS,
   pickNextRandom,
   playMetronomeClick,
   QUIZ_POOLS,
@@ -72,6 +68,9 @@ import { ConceptCheckSection } from './note-reading/ConceptCheckSection';
 import { AcademicLibraryView } from './note-reading/AcademicLibraryView';
 import { RoadmapDrawer, RoadmapFilter } from './note-reading/RoadmapDrawer';
 import { LessonTheorySection } from './note-reading/LessonTheorySection';
+import { RhythmTappingSection } from './note-reading/RhythmTappingSection';
+import { LessonDemosSection } from './note-reading/LessonDemosSection';
+import { ExamAndEarLabSection } from './note-reading/ExamAndEarLabSection';
 
 interface NoteReadingLabProps {
   selectedToneCode: string;
@@ -1190,9 +1189,9 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
   const accuracy = correctCount + wrongCount > 0 ? Math.round((correctCount / (correctCount + wrongCount)) * 100) : 100;
   const quizTargetKey = SA11_KEYS.find((k) => k.midi === quizTargetMidi);
   const activePdfUrl = activePdfBook
-    ? `./books/${activePdfUseFull || !activePdfBook.fastFilename ? activePdfBook.filename : activePdfBook.fastFilename}${
-        activePdfPage ? `#page=${activePdfPage}&view=FitH` : ''
-      }`
+    ? `${resolveBookUrl(
+        activePdfUseFull || !activePdfBook.fastFilename ? activePdfBook.filename : activePdfBook.fastFilename
+      )}${activePdfPage ? `#page=${activePdfPage}&view=FitH` : ''}`
     : '';
 
   const showTheorySection = studyTab === 'all' || studyTab === 'theory';
@@ -1523,249 +1522,61 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
             {/* SECTION 2: INTERACTIVE DEMOS + STAFF + KEYBOARD DRILLS          */}
             {/* =============================================================== */}
             {showPracticeSection && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                {/* Interactive Acoustic & Visual Demo Cards */}
-                {currentLesson.visualCards && currentLesson.visualCards.length > 0 && (
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: 10 }}>
-                    {currentLesson.visualCards.map((vc, i) => (
-                      <button
-                        key={i}
-                        onClick={() => {
-                          if (vc.demoAction) runDemoAction(vc.demoAction);
-                          else if (vc.midi) playNoteWithVisual(vc.midi, 480);
-                        }}
-                        style={{
-                          textAlign: 'center',
-                          padding: '14px 12px',
-                          borderRadius: 12,
-                          border: '1px solid var(--border)',
-                          background: '#fff',
-                          cursor: vc.demoAction || vc.midi ? 'pointer' : 'default',
-                          transition: 'all 0.14s ease',
-                        }}
-                      >
-                        <div style={{ fontSize: 24, fontWeight: 800, color: 'var(--accent)', lineHeight: 1.2 }}>{vc.big}</div>
-                        <div style={{ fontWeight: 700, fontSize: 13.5, color: 'var(--text-h)', marginTop: 6 }}>{vc.title}</div>
-                        <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 3 }}>{vc.sub}</div>
-                      </button>
-                    ))}
-                  </div>
-                )}
+              <div className="flex-col-gap-16">
+                <LessonDemosSection
+                  currentLesson={currentLesson}
+                  isDemoPlaying={isDemoPlaying}
+                  showNames={showNames}
+                  showFingerings={showFingerings}
+                  userPlayedMidis={userPlayedMidis}
+                  grandActive={grandActive}
+                  grandFinished={grandFinished}
+                  grandColIdx={grandColIdx}
+                  grandTotalCols={grandTotalCols}
+                  onRunDemoAction={runDemoAction}
+                  onPlayNoteWithVisual={playNoteWithVisual}
+                  onPlayChordWithVisual={playChordWithVisual}
+                  onPlayLessonDemo={(seq, durs) => playLessonDemo(seq, durs)}
+                  onPlayGrandStaffDemo={playGrandStaffDemo}
+                  onToggleGrandActive={() => {
+                    stopLessonDemo();
+                    if (!grandActive) {
+                      setIsDrilling(false);
+                      setRhythmActive(false);
+                      if (grandFinished) setGrandColIdx(0);
+                      setGrandJustMatched(false);
+                      if (onEnsureKeyboardVisible) onEnsureKeyboardVisible();
+                    }
+                    setGrandActive((v) => !v);
+                  }}
+                />
 
-                {/* Step 16 Note Durations Reference */}
-                {currentLesson.kind === 'durations' && (
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 10 }}>
-                    {NOTE_DURATIONS.map((item) => (
-                      <div
-                        key={item.name}
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          gap: 10,
-                          padding: '11px 12px',
-                          borderRadius: 10,
-                          border: '1px solid var(--border)',
-                          background: 'var(--panel)',
-                        }}
-                      >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                          <div
-                            style={{
-                              width: 38,
-                              height: 38,
-                              borderRadius: 9,
-                              background: '#fff',
-                              border: '1px solid var(--border)',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              fontSize: 24,
-                              color: 'var(--accent)',
-                              flexShrink: 0,
-                            }}
-                          >
-                            {item.symbol}
-                          </div>
-                          <div>
-                            <div style={{ fontWeight: 700, fontSize: 13.5, color: 'var(--text-h)' }}>{item.name}</div>
-                            <div className="mono" style={{ fontSize: 11.5, color: 'var(--accent)', fontWeight: 700 }}>{item.beats}</div>
-                            <div style={{ fontSize: 11.8, color: 'var(--muted)' }}>{item.desc}</div>
-                          </div>
-                        </div>
-                        {item.durationMs > 0 && (
-                          <button className="btn btn-sm" onClick={() => playNoteWithVisual(60, item.durationMs)}>
-                            <Play size={12} />
-                          </button>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {/* Step 16 Rests (Es) Live Staff Reference */}
-                {currentLesson.restsDemo && (
-                  <div style={{ border: '1px solid var(--border)', borderRadius: 12, padding: '14px 16px', background: '#fff', display: 'flex', flexDirection: 'column', gap: 10 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-                      <div>
-                        <div style={{ fontWeight: 750, fontSize: 14, color: 'var(--text-h)' }}>
-                          🤫 Portede Es (Sus) İşaretleri — Gerçek Sessizlik Notasyonu
-                        </div>
-                        <div style={{ fontSize: 12.2, color: 'var(--muted)', marginTop: 2 }}>
-                          {currentLesson.restsDemo.caption}
-                        </div>
-                      </div>
-                      <button
-                        className={`btn btn-sm ${isDemoPlaying ? 'btn-danger' : ''}`}
-                        onClick={() => playLessonDemo(currentLesson.restsDemo!.sequence, currentLesson.restsDemo!.durations)}
-                      >
-                        {isDemoPlaying ? <><Square size={12} /> Durdur</> : <><Play size={13} /> Es’lerle Dinle</>}
-                      </button>
-                    </div>
-                    <MusicStaffSVG
-                      midiSequence={currentLesson.restsDemo.sequence}
-                      durations={currentLesson.restsDemo.durations}
-                      timeSignature={currentLesson.restsDemo.timeSignature}
-                      showNoteNames={showNames}
-                      onNoteClick={(midi) => playNoteWithVisual(midi)}
-                      compact
-                    />
-                  </div>
-                )}
-
-                {/* Embedded Interactive Rhythm Tapping Trainer (Steps 3, 16, 25) */}
                 {activeRhythm && (
-                  <div
-                    style={{
-                      border: '1px solid rgba(61, 90, 254, 0.25)',
-                      borderRadius: 12,
-                      padding: '16px 18px',
-                      background: 'linear-gradient(180deg, #f7f9ff 0%, #ffffff 100%)',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: 12,
+                  <RhythmTappingSection
+                    activeRhythm={activeRhythm}
+                    rhythmChoices={rhythmChoices}
+                    rhythmPatternIdx={rhythmPatternIdx}
+                    rhythmActive={rhythmActive}
+                    rhythmTickBeat={rhythmTickBeat}
+                    rhythmScores={rhythmScores}
+                    rhythmLastGrade={rhythmLastGrade}
+                    onSelectPattern={(rpIdx) => {
+                      setRhythmActive(false);
+                      setRhythmPatternIdx(rpIdx);
+                      setRhythmLastGrade(null);
+                      setRhythmScores([]);
                     }}
-                  >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
-                      <div>
-                        <div style={{ fontWeight: 800, fontSize: 15, color: 'var(--text-h)', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                          <span>🥁 Ders-İçi Ritim Vurma Pratiği</span>
-                          <span className="chip accent mono" style={{ fontSize: 11 }}>{activeRhythm.timeSig} · {activeRhythm.bpm} BPM</span>
-                        </div>
-                        <div style={{ fontSize: 12.8, color: 'var(--muted)', marginTop: 2 }}>
-                          {activeRhythm.name} — Başlat’a bas, ardından <strong>Boşluk (Space)</strong>, alttaki düğme veya herhangi bir <strong>Casio SA-11 tuşu</strong> ile ritmi yakala!
-                        </div>
-                        {rhythmChoices.length > 1 && (
-                          <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', marginTop: 8 }}>
-                            {rhythmChoices.map((rp, rpIdx) => {
-                              const hasDuplicateTimeSig =
-                                rhythmChoices.filter((x) => x.timeSig === rp.timeSig).length > 1;
-                              const shortLabel = hasDuplicateTimeSig
-                                ? rp.name.split('·')[0].trim()
-                                : rp.timeSig;
-                              return (
-                                <button
-                                  key={`${rp.timeSig}-${rpIdx}`}
-                                  className={`btn btn-sm ${rhythmPatternIdx === rpIdx ? 'btn-primary' : ''}`}
-                                  style={{ padding: '3px 9px', fontSize: 11.2 }}
-                                  onClick={() => {
-                                    setRhythmActive(false);
-                                    setRhythmPatternIdx(rpIdx);
-                                    setRhythmLastGrade(null);
-                                    setRhythmScores([]);
-                                  }}
-                                >
-                                  {shortLabel}
-                                </button>
-                              );
-                            })}
-                          </div>
-                        )}
-                      </div>
-                      <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-                        {rhythmScores.length > 0 && (
-                          <span className="chip ok mono">
-                            İsabet: %{Math.round(rhythmScores.reduce((a, b) => a + b, 0) / rhythmScores.length)}
-                          </span>
-                        )}
-                        <button
-                          className={`btn btn-sm ${rhythmActive ? 'btn-danger' : 'btn-primary'}`}
-                          onClick={(e) => {
-                            e.currentTarget.blur();
-                            if (!rhythmActive) {
-                              setMetroOn(false);
-                              setIsDrilling(false);
-                              setRhythmLastGrade(null);
-                              setRhythmScores([]);
-                            }
-                            setRhythmActive((v) => !v);
-                          }}
-                        >
-                          {rhythmActive ? <><Square size={12} /> Ritmi Durdur</> : <><Play size={13} /> Ritim Pratiğini Başlat</>}
-                        </button>
-                        {rhythmActive && (
-                          <button
-                            className="btn btn-sm btn-ok"
-                            onClick={(e) => {
-                              e.currentTarget.blur();
-                              handleRhythmTapRef.current();
-                            }}
-                          >
-                            Vur! (Boşluk)
-                          </button>
-                        )}
-                      </div>
-                    </div>
-
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(95px, 1fr))', gap: 8 }}>
-                      {activeRhythm.labels.map((lbl, idx) => {
-                        const isRestTile = lbl.toLowerCase().includes('es');
-                        const allSlots = [
-                          ...activeRhythm.beatOffsets.map((o) => ({ o, rest: false })),
-                          ...(activeRhythm.restOffsets ?? []).map((o) => ({ o, rest: true })),
-                        ].sort((a, b) => a.o - b.o);
-                        const slotObj = allSlots[idx];
-                        const targetHalfBeat = slotObj ? Math.round(slotObj.o * 2) : -99;
-                        const isLit = rhythmActive && rhythmTickBeat === targetHalfBeat;
-                        return (
-                          <div
-                            key={`${lbl}-${idx}`}
-                            style={{
-                              padding: '10px 8px',
-                              borderRadius: 9,
-                              textAlign: 'center',
-                              fontWeight: 700,
-                              fontSize: 12.5,
-                              border: `1.5px solid ${isLit ? (isRestTile ? 'var(--danger)' : 'var(--accent)') : isRestTile ? 'rgba(217,119,6,0.4)' : 'var(--border)'}`,
-                              background: isLit ? (isRestTile ? 'var(--danger)' : 'var(--accent)') : isRestTile ? '#fffaf2' : '#ffffff',
-                              color: isLit ? '#ffffff' : isRestTile ? 'var(--warn)' : 'var(--text-h)',
-                              transition: 'all 0.1s ease',
-                            }}
-                          >
-                            {lbl}
-                          </div>
-                        );
-                      })}
-                    </div>
-
-                    {rhythmLastGrade && (
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13 }}>
-                        <span
-                          className={`chip ${rhythmLastGrade.tone === 'ok' ? 'ok' : rhythmLastGrade.tone === 'danger' ? 'danger' : ''}`}
-                          style={
-                            rhythmLastGrade.tone === 'warn'
-                              ? { background: 'rgba(217,119,6,0.14)', color: 'var(--warn)', fontWeight: 700 }
-                              : { fontWeight: 700 }
-                          }
-                        >
-                          {rhythmLastGrade.label} ({rhythmLastGrade.deltaMs >= 0 ? `+${rhythmLastGrade.deltaMs}` : rhythmLastGrade.deltaMs} ms)
-                        </span>
-                        <span style={{ fontSize: 12, color: 'var(--muted)' }}>
-                          Hedef: ±45 ms içi "Mükemmel", ±95 ms içi "İyi".
-                        </span>
-                      </div>
-                    )}
-                  </div>
+                    onToggleActive={() => {
+                      if (!rhythmActive) {
+                        setMetroOn(false);
+                        setIsDrilling(false);
+                        setRhythmLastGrade(null);
+                        setRhythmScores([]);
+                      }
+                      setRhythmActive((v) => !v);
+                    }}
+                    onTap={() => handleRhythmTapRef.current()}
+                  />
                 )}
 
                 {/* Step 42: Interactive 8-Bar Capstone Composer -> Music Maker Bridge */}
@@ -1774,58 +1585,6 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
                     onPlayChord={(midis) => playChordWithVisual(midis, 780)}
                     onPlaySequence={(midis) => playLessonDemo(midis, undefined, true)}
                     onSendToMusicMaker={onSendToMusicMaker}
-                  />
-                )}
-
-                {/* Real Piano Grand Staff (Treble + Bass Combined) with Live Two-Hand Tracking on Steps 19, 35, 39, 42 */}
-                {currentLesson.grandStaffDemo && (
-                  <GrandStaffSVG
-                    trebleMidis={currentLesson.grandStaffDemo.trebleMidis}
-                    bassMidis={currentLesson.grandStaffDemo.bassMidis}
-                    trebleFingerings={currentLesson.grandStaffDemo.trebleFingerings}
-                    bassFingerings={currentLesson.grandStaffDemo.bassFingerings}
-                    showFingerings={showFingerings}
-                    accidentalStyle={currentLesson.accidentalStyle ?? 'sharp'}
-                    keySignature={currentLesson.keySignature}
-                    timeSignature={currentLesson.timeSignature}
-                    caption={currentLesson.grandStaffDemo.caption}
-                    activeCol={grandActive && !grandFinished ? grandColIdx : -1}
-                    completedCols={grandColIdx}
-                    heldMidis={grandActive ? userPlayedMidis : []}
-                    onPlayColumn={(midis) => playChordWithVisual(midis, 650)}
-                    headerAction={
-                      <>
-                        {grandColIdx > 0 && (
-                          <span className={`chip ${grandFinished ? 'ok' : 'accent'} mono`} style={{ fontSize: 11 }}>
-                            {grandFinished ? `✓ İki El Tamam (${grandTotalCols}/${grandTotalCols})` : `İki El: ${grandColIdx}/${grandTotalCols}`}
-                          </span>
-                        )}
-                        <button className={`btn btn-sm ${isDemoPlaying ? 'btn-danger' : ''}`} onClick={playGrandStaffDemo}>
-                          {isDemoPlaying ? <><Square size={12} /> Durdur</> : <><Play size={12} /> İki Eli Dinle</>}
-                        </button>
-                        <button
-                          className={`btn btn-sm ${grandActive ? 'btn-danger' : 'btn-primary'}`}
-                          onClick={() => {
-                            stopLessonDemo();
-                            if (!grandActive) {
-                              setIsDrilling(false);
-                              setRhythmActive(false);
-                              if (grandFinished) setGrandColIdx(0);
-                              setGrandJustMatched(false);
-                              if (onEnsureKeyboardVisible) onEnsureKeyboardVisible();
-                            }
-                            setGrandActive((v) => !v);
-                          }}
-                        >
-                          <Sparkles size={12} />
-                          {grandActive
-                            ? 'İki El Pratiğini Durdur'
-                            : grandFinished
-                            ? 'İki El Tekrarla'
-                            : 'İki El Canlı Pratik'}
-                        </button>
-                      </>
-                    }
                   />
                 )}
 
@@ -2336,571 +2095,71 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(({
                   </div>
                 )}
 
-                {/* STEP 17: 4-Note Measure Sight-Reading */}
-                {currentLesson.kind === 'measure' && (
-                  <div style={{ border: '1px solid var(--border)', borderRadius: 12, padding: '18px 20px', background: '#fff' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>
-                      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-                        <select
-                          className="select"
-                          aria-label="Ölçü deşifre seviyesi"
-                          style={{ width: 265 }}
-                          value={measureLevel}
-                          onChange={(e) => {
-                            clearMeasureAndQuizTimers();
-                            const lv = e.target.value as QuizLevel;
-                            setMeasureLevel(lv);
-                            setMeasureNotes(generateMeasure(QUIZ_POOLS[lv].midis));
-                            setMeasureIdx(0);
-                          }}
-                        >
-                          {(Object.keys(QUIZ_POOLS) as QuizLevel[]).map((k) => (
-                            <option key={k} value={k}>{QUIZ_POOLS[k].label}</option>
-                          ))}
-                        </select>
-                        <button
-                          className={`btn btn-sm ${measureActive ? 'btn-danger' : 'btn-primary'}`}
-                          onClick={() => {
-                            clearMeasureAndQuizTimers();
-                            if (!measureActive && onEnsureKeyboardVisible) onEnsureKeyboardVisible();
-                            setMeasureActive((v) => !v);
-                          }}
-                        >
-                          <Sparkles size={13} /> {measureActive ? 'Durdur' : 'Ölçü Deşifresini Başlat'}
-                        </button>
-                        <button className="btn btn-sm" onClick={() => setShowNames((v) => !v)}>
-                          {showNames ? <Eye size={13} /> : <EyeOff size={13} />}
-                          {showNames ? 'Adlar Açık' : 'Adlar Gizli'}
-                        </button>
-
-                        <button
-                          className="btn btn-sm"
-                          onClick={() => {
-                            clearMeasureAndQuizTimers();
-                            setMeasureNotes(generateMeasure(QUIZ_POOLS[measureLevel].midis));
-                            setMeasureIdx(0);
-                          }}
-                        >
-                          <RefreshCw size={13} /> Yeni Ölçü
-                        </button>
-                        <button
-                          className={`btn btn-sm ${isDemoPlaying ? 'btn-danger' : ''}`}
-                          onClick={() => playLessonDemo(measureNotes)}
-                        >
-                          {isDemoPlaying ? <><Square size={12} /> Durdur</> : <><Play size={13} /> Dinle</>}
-                        </button>
-                      </div>
-                      <span className="chip ok mono">Tamamlanan Ölçü: {measuresDone}</span>
-                    </div>
-
-                    <MusicStaffSVG
-                      midiSequence={measureNotes}
-                      clef={QUIZ_POOLS[measureLevel].clef ?? 'treble'}
-                      accidentalStyle={QUIZ_POOLS[measureLevel].accidentalStyle}
-                      keySignature={QUIZ_POOLS[measureLevel].keySignature}
-                      currentIndex={measureActive ? measureIdx : -1}
-                      completedCount={measureIdx}
-                      livePlayedMidi={userPlayedMidis[0] ?? null}
-                      showNoteNames={showNames}
-                      onNoteClick={(m) => playNoteWithVisual(m)}
-                    />
-                    {wrongKeyHint && measureActive && (
-                      <div
-                        style={{
-                          marginTop: 10,
-                          padding: '9px 13px',
-                          borderRadius: 9,
-                          background: 'rgba(217, 119, 6, 0.12)',
-                          border: '1px solid rgba(217, 119, 6, 0.35)',
-                          color: 'var(--warn)',
-                          fontSize: 13,
-                          fontWeight: 700,
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: 8,
-                        }}
-                      >
-                        <AlertTriangle size={15} />
-                        <span>{wrongKeyHint}</span>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {/* STEP 18: Sight-Reading Exam + Note / Interval / Chord Ear Training */}
-                {currentLesson.kind === 'quiz' && (
-                  <div style={{ border: '1px solid var(--border)', borderRadius: 12, padding: '18px 20px', background: '#fff' }}>
-                    <div style={{ display: 'flex', gap: 7, marginBottom: 12, flexWrap: 'wrap' }}>
-                      <button
-                        className={`btn btn-sm ${examMode === 'sight' ? 'btn-primary' : ''}`}
-                        onClick={() => {
-                          clearMeasureAndQuizTimers();
-                          setExamMode('sight');
-                          setEarPickedId(null);
-                          setQuizFeedback('idle');
-                        }}
-                      >
-                        <Eye size={13} /> Gözle Deşifre
-                      </button>
-                      <button
-                        className={`btn btn-sm ${examMode === 'ear' ? 'btn-primary' : ''}`}
-                        onClick={() => {
-                          clearMeasureAndQuizTimers();
-                          setExamMode('ear');
-                          setEarPickedId(null);
-                          setQuizFeedback('idle');
-                        }}
-                      >
-                        <Ear size={13} /> Tek Nota Kulak
-                      </button>
-                      <button
-                        className={`btn btn-sm ${examMode === 'interval' ? 'btn-primary' : ''}`}
-                        onClick={() => {
-                          clearMeasureAndQuizTimers();
-                          setExamMode('interval');
-                          setEarPickedId(null);
-                          setQuizFeedback('idle');
-                          const q = nextIntervalQuestion();
-                          setIntervalQuestion(q);
-                          if (quizActive) playIntervalQuestionAudio(q);
-                        }}
-                      >
-                        <Ear size={13} /> Aralık Kulak (m2–P8)
-                      </button>
-                      <button
-                        type="button"
-                        className={`btn btn-sm ${examMode === 'chord' ? 'btn-primary' : ''}`}
-                        onClick={() => {
-                          clearMeasureAndQuizTimers();
-                          setExamMode('chord');
-                          setEarPickedId(null);
-                          setQuizFeedback('idle');
-                          const q = nextChordQuestion();
-                          setChordQuestion(q);
-                          if (quizActive) playChordQuestionAudio(q);
-                        }}
-                      >
-                        <Ear size={13} /> Akor Rengi (Adım 22+)
-                      </button>
-                      <button
-                        type="button"
-                        className={`btn btn-sm ${examMode === 'dictation' ? 'btn-primary' : ''}`}
-                        onClick={() => {
-                          clearMeasureAndQuizTimers();
-                          setExamMode('dictation');
-                          setEarPickedId(null);
-                          setEarDirHint(null);
-                          setQuizFeedback('idle');
-                          const seq = generateMelodicDictation(dictationLevel);
-                          setDictationSeq(seq);
-                          setDictationIdx(0);
-                          if (quizActive) playDictationAudio(seq);
-                        }}
-                      >
-                        <Ear size={13} /> Melodik Dikte (Duy &amp; Çal)
-                      </button>
-                    </div>
-
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>
-                      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-                        {(examMode === 'sight' || examMode === 'ear') && (
-                          <select
-                            className="select"
-                            aria-label="Sınav zorluk seviyesi"
-                            style={{ width: 265 }}
-                            value={level}
-                            onChange={(e) => {
-                              clearMeasureAndQuizTimers();
-                              const nextLv = e.target.value as QuizLevel;
-                              setLevel(nextLv);
-                              setQuizTargetMidi(pickNextRandom(QUIZ_POOLS[nextLv].midis, null));
-                              setQuizFeedback('idle');
-                            }}
-                          >
-                            {(Object.keys(QUIZ_POOLS) as QuizLevel[]).map((k) => (
-                              <option key={k} value={k}>{QUIZ_POOLS[k].label}</option>
-                            ))}
-                          </select>
-                        )}
-
-                        {examMode === 'interval' && (
-                          <select
-                            className="select"
-                            aria-label="Aralık kulak sınavı seviyesi"
-                            style={{ width: 255 }}
-                            value={intervalTier}
-                            onChange={(e) => {
-                              clearMeasureAndQuizTimers();
-                              const nextTier = e.target.value as EarIntervalTier;
-                              setIntervalTier(nextTier);
-                              setEarPickedId(null);
-                              setQuizFeedback('idle');
-                              const q = nextIntervalQuestion(undefined, nextTier);
-                              setIntervalQuestion(q);
-                              if (quizActive) playIntervalQuestionAudio(q);
-                            }}
-                          >
-                            {(Object.keys(EAR_INTERVAL_TIERS) as EarIntervalTier[]).map((k) => (
-                              <option key={k} value={k}>{EAR_INTERVAL_TIERS[k].label}</option>
-                            ))}
-                          </select>
-                        )}
-
-                        {examMode === 'chord' && (
-                          <select
-                            className="select"
-                            aria-label="Akor kulak sınavı seviyesi"
-                            style={{ width: 265 }}
-                            value={chordTier}
-                            onChange={(e) => {
-                              clearMeasureAndQuizTimers();
-                              const nextTier = e.target.value as EarChordTier;
-                              setChordTier(nextTier);
-                              setEarPickedId(null);
-                              setQuizFeedback('idle');
-                              const q = nextChordQuestion(undefined, nextTier);
-                              setChordQuestion(q);
-                              if (quizActive) playChordQuestionAudio(q);
-                            }}
-                          >
-                            {(Object.keys(EAR_CHORD_TIERS) as EarChordTier[]).map((k) => (
-                              <option key={k} value={k}>{EAR_CHORD_TIERS[k].label}</option>
-                            ))}
-                          </select>
-                        )}
-
-                        {examMode === 'dictation' && (
-                          <select
-                            className="select"
-                            aria-label="Melodik dikte seviyesi"
-                            style={{ width: 265 }}
-                            value={dictationLevel}
-                            onChange={(e) => {
-                              clearMeasureAndQuizTimers();
-                              const nextLv = e.target.value as DictationLevel;
-                              setDictationLevel(nextLv);
-                              const seq = generateMelodicDictation(nextLv);
-                              setDictationSeq(seq);
-                              setDictationIdx(0);
-                              setQuizFeedback('idle');
-                              if (quizActive) playDictationAudio(seq);
-                            }}
-                          >
-                            {(Object.keys(DICTATION_POOLS) as DictationLevel[]).map((k) => (
-                              <option key={k} value={k}>{DICTATION_POOLS[k].label}</option>
-                            ))}
-                          </select>
-                        )}
-
-                        <button
-                          className={`btn btn-sm ${quizActive ? 'btn-danger' : 'btn-primary'}`}
-                          onClick={() => {
-                            clearMeasureAndQuizTimers();
-                            if (!quizActive) {
-                              if ((examMode === 'sight' || examMode === 'ear' || examMode === 'chord' || examMode === 'dictation') && onEnsureKeyboardVisible) {
-                                onEnsureKeyboardVisible();
-                              }
-                              setEarPickedId(null);
-                              setEarDirHint(null);
-                              setQuizFeedback('idle');
-                              if (examMode === 'interval') {
-                                const q = nextIntervalQuestion();
-                                setIntervalQuestion(q);
-                                playIntervalQuestionAudio(q);
-                              } else if (examMode === 'chord') {
-                                const q = nextChordQuestion();
-                                setChordQuestion(q);
-                                playChordQuestionAudio(q);
-                              } else if (examMode === 'dictation') {
-                                const seq = generateMelodicDictation(dictationLevel);
-                                setDictationSeq(seq);
-                                setDictationIdx(0);
-                                playDictationAudio(seq);
-                              } else {
-                                const nextM = pickNextRandom(QUIZ_POOLS[level].midis, null);
-                                setQuizTargetMidi(nextM);
-                              }
-                            }
-                            setQuizActive(!quizActive);
-                          }}
-                        >
-                          {quizActive ? 'Sınavı Durdur' : 'Sınavı Başlat'}
-                        </button>
-
-                        {examMode === 'sight' && (
-                          <button
-                            className={`btn btn-sm ${show3DHint ? 'btn-ok' : ''}`}
-                            onClick={() => setShow3DHint((h) => !h)}
-                          >
-                            {show3DHint ? <Eye size={13} /> : <EyeOff size={13} />}
-                            {show3DHint ? 'İpucu Açık' : 'İpucu Kapalı'}
-                          </button>
-                        )}
-
-                        {examMode === 'interval' && (
-                          <div className="segmented-control">
-                            <button
-                              className={`seg-btn ${!intervalDescending ? 'active' : ''}`}
-                              onClick={() => {
-                                setIntervalDescending(false);
-                                if (quizActive) playIntervalQuestionAudio(intervalQuestion, false);
-                              }}
-                            >
-                              ↗ Çıkıcı
-                            </button>
-                            <button
-                              className={`seg-btn ${intervalDescending ? 'active' : ''}`}
-                              onClick={() => {
-                                setIntervalDescending(true);
-                                if (quizActive) playIntervalQuestionAudio(intervalQuestion, true);
-                              }}
-                            >
-                              ↘ İnici
-                            </button>
-                          </div>
-                        )}
-
-                        <button
-                          className="btn btn-sm"
-                          onClick={() => {
-                            clearMeasureAndQuizTimers();
-                            setEarPickedId(null);
-                            setQuizFeedback('idle');
-                            if (examMode === 'interval') {
-                              const q = nextIntervalQuestion(intervalQuestion.item.id);
-                              setIntervalQuestion(q);
-                              playIntervalQuestionAudio(q);
-                            } else if (examMode === 'chord') {
-                              const q = nextChordQuestion(chordQuestion.item.id);
-                              setChordQuestion(q);
-                              playChordQuestionAudio(q);
-                            } else if (examMode === 'dictation') {
-                              const seq = generateMelodicDictation(dictationLevel);
-                              setDictationSeq(seq);
-                              setDictationIdx(0);
-                              playDictationAudio(seq);
-                            } else {
-                              const nextM = pickNextRandom(QUIZ_POOLS[level].midis, quizTargetMidi);
-                              setQuizTargetMidi(nextM);
-                              if (!quizActive && examMode === 'ear') audioEngine.playShortNote(nextM, selectedTone, 550);
-                            }
-                          }}
-                        >
-                          <RefreshCw size={13} /> Yeni Soru
-                        </button>
-
-                        <button
-                          className="btn btn-sm btn-ok"
-                          onClick={() => {
-                            if (examMode === 'interval') playIntervalQuestionAudio(intervalQuestion);
-                            else if (examMode === 'chord') playChordQuestionAudio(chordQuestion);
-                            else if (examMode === 'dictation') playDictationAudio(dictationSeq);
-                            else audioEngine.playShortNote(quizTargetMidi, selectedTone, 550);
-                          }}
-                        >
-                          <Volume2 size={13} /> Sesi Tekrar Çal
-                        </button>
-                      </div>
-
-                      <div style={{ display: 'flex', gap: 6 }}>
-                        <span className="chip ok mono"><Flame size={13} /> Seri: {streak} (Rekor: {bestStreak})</span>
-                        <span className="chip mono">Doğruluk: %{accuracy}</span>
-                      </div>
-                    </div>
-
-                    {examMode === 'interval' ? (
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                        <div style={{ fontSize: 13, color: 'var(--muted)', background: 'var(--side)', padding: '10px 12px', borderRadius: 9, border: '1px solid var(--border)' }}>
-                          {quizActive ? (
-                            <>
-                              🎧 İki nota art arda çalınır — aradaki aralığı kulaktan seç! (Referans kök:{' '}
-                              <strong>{SA11_KEYS.find((k) => k.midi === intervalQuestion.root)?.solfege}</strong>)
-                            </>
-                          ) : (
-                            <>🎧 Aralık Kulak sınavını başlatmak için yukarıdaki <strong>Sınavı Başlat</strong> düğmesine tıklayın.</>
-                          )}
-                        </div>
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(175px, 1fr))', gap: 8 }}>
-                          {EAR_INTERVALS.filter((iv) => EAR_INTERVAL_TIERS[intervalTier].ids.includes(iv.id)).map((iv) => {
-                            const isCorrectAns = quizFeedback === 'ok' && iv.id === intervalQuestion.item.id;
-                            const isWrongPick = quizFeedback === 'wrong' && earPickedId === iv.id;
-                            return (
-                              <button
-                                key={iv.id}
-                                disabled={!quizActive}
-                                onClick={() => submitEarChoice(iv.id)}
-                                style={{
-                                  textAlign: 'left',
-                                  padding: '10px 12px',
-                                  borderRadius: 9,
-                                  cursor: quizActive ? 'pointer' : 'not-allowed',
-                                  opacity: quizActive ? 1 : 0.6,
-                                  border: `1.5px solid ${isCorrectAns ? 'var(--ok)' : isWrongPick ? 'var(--danger)' : 'var(--border)'}`,
-                                  background: isCorrectAns ? 'var(--ok-soft)' : isWrongPick ? 'var(--danger-soft)' : '#fff',
-                                  color: 'var(--text-h)',
-                                }}
-                              >
-                                <div style={{ fontWeight: 800, fontSize: 13.2 }}>{iv.label}</div>
-                                <div style={{ fontSize: 11.4, color: 'var(--muted)', marginTop: 2 }}>{iv.hint}</div>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    ) : examMode === 'chord' ? (
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                        <div style={{ fontSize: 13, color: 'var(--muted)', background: 'var(--side)', padding: '10px 12px', borderRadius: 9, border: '1px solid var(--border)' }}>
-                          {quizActive ? (
-                            <>
-                              🎹 Çalınan akorun rengini kulaktan seç veya Casio SA-11’de aynı akoru basarak yanıtla! (Kök:{' '}
-                              <strong>{SA11_KEYS.find((k) => k.midi === chordQuestion.root)?.solfege}</strong>)
-                            </>
-                          ) : (
-                            <>🎹 Akor Rengi sınavını başlatmak için yukarıdaki <strong>Sınavı Başlat</strong> düğmesine tıklayın.</>
-                          )}
-                        </div>
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(175px, 1fr))', gap: 8 }}>
-                          {EAR_CHORDS.filter((ch) => EAR_CHORD_TIERS[chordTier].ids.includes(ch.id)).map((ch) => {
-                            const isCorrectAns = quizFeedback === 'ok' && ch.id === chordQuestion.item.id;
-                            const isWrongPick = quizFeedback === 'wrong' && earPickedId === ch.id;
-                            return (
-                              <button
-                                key={ch.id}
-                                disabled={!quizActive}
-                                onClick={() => submitEarChoice(ch.id)}
-                                style={{
-                                  textAlign: 'left',
-                                  padding: '10px 12px',
-                                  borderRadius: 9,
-                                  cursor: quizActive ? 'pointer' : 'not-allowed',
-                                  opacity: quizActive ? 1 : 0.6,
-                                  border: `1.5px solid ${isCorrectAns ? 'var(--ok)' : isWrongPick ? 'var(--danger)' : 'var(--border)'}`,
-                                  background: isCorrectAns ? 'var(--ok-soft)' : isWrongPick ? 'var(--danger-soft)' : '#fff',
-                                  color: 'var(--text-h)',
-                                }}
-                              >
-                                <div style={{ fontWeight: 800, fontSize: 13.2 }}>{ch.label}</div>
-                                <div style={{ fontSize: 11.4, color: 'var(--muted)', marginTop: 2 }}>{ch.hint}</div>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    ) : examMode === 'dictation' ? (
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                        <div style={{ fontSize: 13, color: 'var(--muted)', background: 'var(--side)', padding: '10px 12px', borderRadius: 9, border: '1px solid var(--border)' }}>
-                          {quizActive ? (
-                            <>
-                              🎶 {dictationSeq.length} notalık kısa ezgiyi dinle ve klavyeden sırayla geri çal! (İlk nota ipucu:{' '}
-                              <strong>{SA11_KEYS.find((k) => k.midi === dictationSeq[0])?.solfege}</strong>)
-                            </>
-                          ) : (
-                            <>🎶 Melodik Dikte (Duy &amp; Çal) için yukarıdaki <strong>Sınavı Başlat</strong> düğmesine tıklayın.</>
-                          )}
-                        </div>
-                        <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', padding: '14px 16px', borderRadius: 10, border: '1px dashed var(--border-strong)', background: '#fff' }}>
-                          {dictationSeq.map((m, idx) => {
-                            const revealed = idx < dictationIdx || quizFeedback === 'ok';
-                            const isCurrent = quizActive && idx === dictationIdx && quizFeedback !== 'ok';
-                            const kObj = SA11_KEYS.find((k) => k.midi === m);
-                            return (
-                              <div
-                                key={`${m}-${idx}`}
-                                style={{
-                                  minWidth: 74,
-                                  padding: '10px 12px',
-                                  borderRadius: 9,
-                                  textAlign: 'center',
-                                  border: `2px solid ${revealed ? 'var(--ok)' : isCurrent ? 'var(--accent)' : 'var(--border)'}`,
-                                  background: revealed ? 'var(--ok-soft)' : isCurrent ? 'var(--accent-soft)' : 'var(--panel)',
-                                  fontWeight: 800,
-                                  color: revealed ? 'var(--ok)' : isCurrent ? 'var(--accent)' : 'var(--muted)',
-                                }}
-                              >
-                                <div style={{ fontSize: 11 }}>Nota {idx + 1}</div>
-                                <div className="mono" style={{ fontSize: 15, marginTop: 2 }}>
-                                  {revealed ? `${kObj?.solfege ?? ''}` : isCurrent ? '?' : '•'}
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
-                        {quizFeedback === 'ok' && (
-                          <MusicStaffSVG
-                            midiSequence={dictationSeq}
-                            clef="treble"
-                            currentIndex={-1}
-                            completedCount={dictationSeq.length}
-                            showNoteNames
-                            onNoteClick={(m) => playNoteWithVisual(m)}
-                          />
-                        )}
-                      </div>
-                    ) : examMode === 'ear' && quizFeedback !== 'ok' ? (
-                      <div
-                        style={{
-                          height: 154,
-                          borderRadius: 10,
-                          border: '1px dashed var(--border-strong)',
-                          background: 'var(--side)',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          gap: 8,
-                          color: 'var(--text)',
-                        }}
-                      >
-                        <Ear size={30} color="var(--accent)" />
-                        <div style={{ fontWeight: 700, fontSize: 15 }}>Kulak Eğitimi Aktif — Sesi Dinleyin ve Doğru Tuşa Basın</div>
-                        <div style={{ fontSize: 12.8, color: 'var(--muted)' }}>
-                          Doğru tuşu bulduğunuzda nota portede açılacaktır.
-                        </div>
-                      </div>
-                    ) : (
-                      <MusicStaffSVG
-                        midiSequence={[quizTargetMidi]}
-                        clef={QUIZ_POOLS[level].clef ?? 'treble'}
-                        accidentalStyle={QUIZ_POOLS[level].accidentalStyle}
-                        keySignature={QUIZ_POOLS[level].keySignature}
-                        currentIndex={0}
-                        completedCount={quizFeedback === 'ok' ? 1 : 0}
-                        livePlayedMidi={userPlayedMidis[0] ?? null}
-                        showNoteNames={show3DHint || quizFeedback === 'ok'}
-                        onNoteClick={(m) => playNoteWithVisual(m)}
-                      />
-                    )}
-
-                    <div style={{ marginTop: 10, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-                      <span style={{ fontSize: 13, color: 'var(--muted)' }}>
-                        {examMode === 'interval'
-                          ? `${EAR_INTERVAL_TIERS[intervalTier].label}`
-                          : examMode === 'chord'
-                          ? `${EAR_CHORD_TIERS[chordTier].label}`
-                          : examMode === 'dictation'
-                          ? `${DICTATION_POOLS[dictationLevel].label} — Ezgiyi dinleyip kulaktan geri çal!`
-                          : QUIZ_POOLS[level].desc}
-                      </span>
-                      {quizFeedback === 'ok' && (
-                        <span className="chip ok" style={{ fontWeight: 700 }}>
-                          <CheckCircle2 size={14} />{' '}
-                          {examMode === 'interval'
-                            ? `Doğru! ${intervalQuestion.item.label}`
-                            : examMode === 'chord'
-                            ? `Doğru! ${chordQuestion.item.label}`
-                            : examMode === 'dictation'
-                            ? 'Harika! Ezginin tamamını kulaktan doğru çaldın!'
-                            : `Doğru! ${quizTargetKey?.note} (${quizTargetKey?.solfege})`}
-                        </span>
-                      )}
-                      {quizFeedback === 'wrong' && (
-                        <span className="chip danger" style={{ fontWeight: 700 }}>
-                          {earDirHint ?? `Yanlış cevap — sesi tekrar dinleyip deneyin ${examMode === 'sight' && show3DHint && quizTargetKey ? `(Hedef: ${quizTargetKey.solfege})` : ''}`}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                )}
+                {/* STEPS 17 & 18: Measure Sight-Reading + Full Exam & Ear Lab */}
+                <ExamAndEarLabSection
+                  lessonKind={currentLesson.kind}
+                  selectedTone={selectedTone}
+                  userPlayedMidis={userPlayedMidis}
+                  showNames={showNames}
+                  setShowNames={setShowNames}
+                  show3DHint={show3DHint}
+                  setShow3DHint={setShow3DHint}
+                  isDemoPlaying={isDemoPlaying}
+                  wrongKeyHint={wrongKeyHint}
+                  earDirHint={earDirHint}
+                  setEarDirHint={setEarDirHint}
+                  onEnsureKeyboardVisible={onEnsureKeyboardVisible}
+                  clearMeasureAndQuizTimers={clearMeasureAndQuizTimers}
+                  playNoteWithVisual={playNoteWithVisual}
+                  playLessonDemo={(seq, durs) => playLessonDemo(seq, durs)}
+                  measureLevel={measureLevel}
+                  setMeasureLevel={setMeasureLevel}
+                  measureNotes={measureNotes}
+                  setMeasureNotes={setMeasureNotes}
+                  measureIdx={measureIdx}
+                  setMeasureIdx={setMeasureIdx}
+                  measureActive={measureActive}
+                  setMeasureActive={setMeasureActive}
+                  measuresDone={measuresDone}
+                  examMode={examMode}
+                  setExamMode={setExamMode}
+                  level={level}
+                  setLevel={setLevel}
+                  intervalTier={intervalTier}
+                  setIntervalTier={setIntervalTier}
+                  intervalDescending={intervalDescending}
+                  setIntervalDescending={setIntervalDescending}
+                  chordTier={chordTier}
+                  setChordTier={setChordTier}
+                  dictationLevel={dictationLevel}
+                  setDictationLevel={setDictationLevel}
+                  dictationSeq={dictationSeq}
+                  setDictationSeq={setDictationSeq}
+                  dictationIdx={dictationIdx}
+                  setDictationIdx={setDictationIdx}
+                  quizActive={quizActive}
+                  setQuizActive={setQuizActive}
+                  quizTargetMidi={quizTargetMidi}
+                  setQuizTargetMidi={setQuizTargetMidi}
+                  quizTargetKey={quizTargetKey}
+                  intervalQuestion={intervalQuestion}
+                  setIntervalQuestion={setIntervalQuestion}
+                  chordQuestion={chordQuestion}
+                  setChordQuestion={setChordQuestion}
+                  earPickedId={earPickedId}
+                  setEarPickedId={setEarPickedId}
+                  streak={streak}
+                  bestStreak={bestStreak}
+                  accuracy={accuracy}
+                  quizFeedback={quizFeedback}
+                  setQuizFeedback={setQuizFeedback}
+                  nextIntervalQuestion={nextIntervalQuestion}
+                  nextChordQuestion={nextChordQuestion}
+                  playIntervalQuestionAudio={playIntervalQuestionAudio}
+                  playChordQuestionAudio={playChordQuestionAudio}
+                  playDictationAudio={playDictationAudio}
+                  submitEarChoice={submitEarChoice}
+                />
               </div>
             )}
 

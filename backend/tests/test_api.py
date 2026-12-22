@@ -109,3 +109,11 @@ def test_process_wav_endpoint_valid_empty_and_oversized(monkeypatch) -> None:
         files={"file": ("big.wav", wav_bytes, "audio/wav")},
     )
     assert oversized.status_code == 413
+
+
+def test_cors_origins_env_parsing(monkeypatch) -> None:
+    monkeypatch.delenv("CORS_ORIGINS", raising=False)
+    assert main.get_cors_origins() == main.DEFAULT_CORS_ORIGINS
+
+    monkeypatch.setenv("CORS_ORIGINS", "https://example.com, http://127.0.0.1:5173 , ")
+    assert main.get_cors_origins() == ["https://example.com", "http://127.0.0.1:5173"]

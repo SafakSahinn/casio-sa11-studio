@@ -32,7 +32,11 @@ jobs:
         working-directory: frontend
         run: npm ci
 
-      - name: Run unit tests
+      - name: Lint frontend with ESLint
+        working-directory: frontend
+        run: npm run lint
+
+      - name: Run unit & UI tests
         working-directory: frontend
         run: npm test
 
@@ -63,6 +67,10 @@ jobs:
       - name: Install backend test dependencies
         working-directory: backend
         run: pip install -r requirements-dev.txt
+
+      - name: Lint Python backend with Ruff
+        working-directory: backend
+        run: ruff check .
 
       - name: Run Python DSP & API tests
         working-directory: backend

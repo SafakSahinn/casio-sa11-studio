@@ -10,12 +10,27 @@ export interface AcademicBook {
   license: string;
   focus: string;
   description: string;
-  filename: string; // Full PDF served from ./books/<filename>
+  filename: string; // Full PDF served from VITE_BOOKS_BASE_URL or ./books/<filename>
   fullSizeLabel: string;
-  fastFilename?: string; // Fast-loading Part I excerpt served from ./books/<fastFilename>
+  fastFilename?: string; // Fast-loading Part I excerpt served from VITE_BOOKS_BASE_URL or ./books/<fastFilename>
   fastSizeLabel?: string;
   fastLabel?: string;
   badge: string;
+}
+
+declare global {
+  // Injected at build time by vite.config.ts (defaults to './books')
+  var __SA11_BOOKS_BASE_URL__: string | undefined;
+}
+
+export function resolveBookUrl(filename: string): string {
+  const base = (
+    typeof globalThis.__SA11_BOOKS_BASE_URL__ === 'string' &&
+    globalThis.__SA11_BOOKS_BASE_URL__.trim().length > 0
+      ? globalThis.__SA11_BOOKS_BASE_URL__.trim()
+      : './books'
+  ).replace(/\/+$/, '');
+  return `${base}/${filename}`;
 }
 
 export const ACADEMIC_BOOKS: AcademicBook[] = [

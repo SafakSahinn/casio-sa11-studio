@@ -1,7 +1,7 @@
 /**
  * Lightweight subscription store for high-frequency (50 Hz) Line-In audio telemetry.
  * Isolates RMS meter & live pitch/cents updates from React's root <App /> tree
- * so heavy components (3D keyboard, 42-step curriculum, sequencer) never re-render at 50 Hz.
+ * so heavy components (3D keyboard, 44-step curriculum, sequencer) never re-render at 50 Hz.
  */
 
 export interface LivePitchSnapshot {

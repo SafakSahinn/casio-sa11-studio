@@ -207,7 +207,12 @@ function makeBiquadSOS(
   }
 
   const cosw = Math.cos(w0);
-  let b0 = 1, b1 = 0, b2 = 0, a0 = 1, a1 = 0, a2 = 0;
+  let b0: number;
+  let b1: number;
+  let b2: number;
+  let a0: number;
+  let a1: number;
+  let a2: number;
 
   if (type === 'lowpass') {
     b0 = (1 - cosw) / 2;
@@ -540,11 +545,10 @@ function computeSimpleSpectrum(samples: Float64Array, fs: number, nBins = 72): {
     const f = Math.pow(10, logMin + (b / (nBins - 1)) * (logMax - logMin));
     const w = (2 * Math.PI * f) / fs;
     const coeff = 2 * Math.cos(w);
-    let s0 = 0;
     let s1 = 0;
     let s2 = 0;
     for (let i = 0; i < N; i++) {
-      s0 = seg[i] + coeff * s1 - s2;
+      const s0 = seg[i] + coeff * s1 - s2;
       s2 = s1;
       s1 = s0;
     }

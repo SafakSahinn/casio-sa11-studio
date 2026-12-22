@@ -10,10 +10,11 @@ const __dirname = path.dirname(__filename);
 const frontendDir = path.resolve(__dirname, '..');
 const tscBin = path.join(frontendDir, 'node_modules', 'typescript', 'bin', 'tsc');
 const testEntry = path.join(frontendDir, 'src', 'audio', 'audioEngine.test.ts');
+const uiTestEntry = path.join(frontendDir, 'src', 'components', 'uiComponents.test.tsx');
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sa11-tests-'));
 
 try {
-  // 1. Compile TypeScript test entrypoint and its imported modules to CommonJS in tmpDir
+  // 1. Compile TypeScript test entrypoints and their imported modules to CommonJS in tmpDir
   const compile = spawnSync(
     process.execPath,
     [
@@ -21,6 +22,7 @@ try {
       '--preserve-symlinks-main',
       tscBin,
       testEntry,
+      uiTestEntry,
       '--outDir',
       tmpDir,
       '--module',
@@ -46,12 +48,14 @@ try {
 
   // 2. Write a tiny node:test driver script inside tmpDir and execute it with node --test
   const compiledTestPath = path.join(tmpDir, 'audio', 'audioEngine.test.js');
+  const compiledUiTestPath = path.join(tmpDir, 'components', 'uiComponents.test.js');
   const driverPath = path.join(tmpDir, 'driver.test.cjs');
   const driverSource = `
 const test = require('node:test');
 const { AUDIO_ENGINE_TEST_CASES } = require(${JSON.stringify(compiledTestPath)});
+const { UI_COMPONENT_TEST_CASES } = require(${JSON.stringify(compiledUiTestPath)});
 
-for (const tc of AUDIO_ENGINE_TEST_CASES) {
+for (const tc of [...AUDIO_ENGINE_TEST_CASES, ...UI_COMPONENT_TEST_CASES]) {
   test(tc.name, async () => {
     await tc.run();
   });

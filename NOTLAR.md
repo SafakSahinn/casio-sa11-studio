@@ -33,26 +33,19 @@ Music Maker/
 ├── NOTLAR.md                              # Bu devir dosyası
 ├── .github/workflows/deploy.yml           # GitHub Pages otomatik build & deploy
 ├── docs/
-│   ├── Casio_SA-11_Manual.pdf             # Resmi Casio SA-11 kullanım kılavuzu
-│   └── books/                             # 4 akademik/kamu malı PDF + 2 Hızlı Başlangıç (Part I) PDF
-│       ├── Andre_Mount_Fundamentals_Function_and_Form.pdf (21.2 MB, 820s, CC-BY-SA)
-│       ├── Andre_Mount_Part1_Fundamentals_Fast.pdf        (2.9 MB, ilk 148s — hızlı açılış)
-│       ├── Thomas_Fiore_Music_and_Mathematics.pdf         (0.24 MB, 36s, Univ. of Michigan)
-│       ├── Ferdinand_Beyer_Op101_Piano_Method.pdf         (9.8 MB, 88s, Public Domain)
-│       ├── Ferdinand_Beyer_Op101_Part1_Fast.pdf           (2.9 MB, ilk 28s — hızlı açılış)
-│       └── Hanon_Virtuoso_Pianist_Part1_Mutopia.pdf       (0.53 MB, 21s, Public Domain)
+│   └── HARDWARE_SETUP.md                  # Donanım bağlantı & kurulum rehberi
 ├── backend/
 │   ├── requirements.txt                   # fastapi, uvicorn, numpy, scipy, python-multipart
-│   ├── main.py                            # FastAPI REST API (/api/health, /api/dsp/*)
+│   ├── main.py                            # FastAPI REST API (/api/health, /api/dsp/*, CORS_ORIGINS env)
 │   └── dsp_engine.py                      # SciPy aktif filtre tasarımı & sıfır-fazlı sosfiltfilt WAV temizleme
 └── frontend/
     ├── package.json                       # Vite + React + Three.js bağımlılıkları ve scriptler (dev, build, preview, test)
-    ├── vite.config.ts                     # base: './', port 5173, manualChunks (three/react/icons), /api -> 127.0.0.1:8000 proxy
+    ├── vite.config.ts                     # base: './', port 5173, manualChunks, VITE_BOOKS_BASE_URL / VITE_EXCLUDE_BOOKS, /api proxy
     ├── scripts/
     │   └── run-tests.mjs                  # Sıfır dış bağımlılıklı test çalıştırıcı (yerel tsc + Node node:test)
     ├── public/
     │   ├── Casio_SA-11_Manual.pdf         # Canlı sitede ./Casio_SA-11_Manual.pdf olarak sunulur
-    │   └── books/                         # docs/books/ ile birebir senkronize PDF kopyaları
+    │   └── books/                         # 4 akademik/kamu malı PDF + 2 Hızlı Başlangıç (Part I) PDF (isteğe bağlı VITE_BOOKS_BASE_URL ile dış CDN/Releases'a yönlendirilebilir)
     └── src/
         ├── App.tsx                        # Ana uygulama kabuğu, sol menü, 50 Hz monofonik/polifonik algılama döngüsü (2-kare histerezis), Tam Ekran Modu
         ├── styles/theme.css               # Aydınlık, sakin modern tema (Notion/Apple tarzı), .segmented-control
@@ -131,7 +124,7 @@ npm.cmd test
 2. **44 Adımlı Eksiksiz Müzik Müfredatı (`academicCurriculum.ts` + `beginnerStudyGuides.ts`):**
    - 4 yerel akademik/metot kitabını (*Andre Mount*, *Thomas M. Fiore*, *Ferdinand Beyer Op. 101*, *Hanon Part I*) ve Türk müziği köprüsünü kapsayacak şekilde sıfırdan başlayıp 8 aşamada tamamlanır: (1) Ses & Ritim, (2) Klavye & Parmaklar, (3) Porte, Sol Anahtarı, Gam, Aralıklar & Süreler, (4) Ölçü Deşifresi & Kulak Sınavı (`Seviye 5` Fa Anahtarı + Aralık & Akor Rengi kulak modları dahil), (5) Bas/Fa Anahtarı, Minör Gamlar, Beşliler Çemberi, Üçlü/Yedili Akorlar, Fonksiyonel Armoni ve İfade/Form, (6) İleri Ritim (`6/8`, Üçleme, Senkop), Akor Çevrimleri, Diyatonik Akorlar, 5 Yedili Akor, Pentatonik/Blues ve 7 Kilise Modu, (7) Kadanslar, İkincil Dominant/Modülasyon, Melodi/Süspansiyon, `Z₁₂`/PLR Matematiği, İki El/Alberti Bası (*Beyer*) ve *Hanon* Tekniği, (8) Büyük Müzik Formları (`AB/ABA/Rondo/Sonat`), Caz/Pop `ii–V–I` + `add9/6` + Triton İkamesi, 1. Tür Kontrpuan (Çift Porte), Kromatik Armoni (`C♯°7`, Neapolitan `N6`), Türk Müziği Makam Köprüsü (53-TET Koma vs. 12-TET · Hicaz/Kürdi/Nihavend) ve 8 Ölçülük Bitirme Bestesi Atölyesi.
    - Her adımda: Günlük hayat analojisi, 3 bölümlü sade konu anlatımı, 3 adımlı çalışma planı, sık yapılan hata, SA-11 ipucu, 2 soruluk Mini Kavram Testi (yanlış cevaplanan adımları `Harita`'da `↻ Tekrar` rozetiyle takip eder), `#page=N` sayfa atlamalı kitap bağlantısı ve isteğe bağlı açılan 10 grafikli `Meraklısına` görsel laboratuvarı (`CuriosityVisualLab.tsx`).
-3. **Yerel PDF Kütüphanesi ve Hızlı Başlangıç Sürümleri (`docs/books/` & `frontend/public/books/`):**
+3. **Yerel PDF Kütüphanesi ve Hızlı Başlangıç Sürümleri (`frontend/public/books/`):**
    - Yalnızca yasal açık erişimli (CC-BY-SA / `.edu`) veya kamu malı (IMSLP / Mutopia) 4 akademik kitap eklendi.
    - `Andre Mount` (21.2 MB) ve `Beyer Op. 101` (9.8 MB) tarayıcıda yavaş açıldığı için **2.9 MB'lık Hızlı Başlangıç (Part I)** PDF'leri üretildi ve uygulama içi gömülü `76vh` PDF okuyucu + yerel indirme butonu eklendi.
 4. **Ses İşleme & Pitch Algılama Mimarisi (`audioEngine.ts` + `App.tsx`):**
@@ -225,7 +218,7 @@ npm.cmd test
 - **TUZAK 5 — `userPlayedMidis[0]` Yerine `newlyPressed` Kenar Algılaması Kullan:** Aynı notayı art arda basma (`[60, 60, 60]`) veya çakışan tuşlarda `userPlayedMidis[0]` yeni tuşu kaçırır; her zaman önceki `Set<number>` ile farkı (`newlyPressed`) kontrol et.
 - **TUZAK 6 — Kısmi Commit Yapma:** Tüm değişen frontend dosyalarını birlikte stage et; aksi halde GitHub Actions `tsc && vite build` adımı eksik dosya/export nedeniyle kırılır.
 - **TUZAK 7 — Dar 330px Sol Kolonun İçine Çok Sütunlu Açılır Form Koyma:** `RecordStudioPanel` gibi yerlerde açılır gelişmiş paneller ana 2 sütunlu grid'in dışına, tam genişlikli (`100%`) blok olarak yerleştirilmelidir ve tüm `<input>`/`<select>` elemanlarında `minWidth: 0` bulunmalıdır.
-- **TUZAK 8 — Windows'ta PDF İndirme & `archive.org` / `abdn.ac.uk`:** Bu ağda `abdn.ac.uk` ve bazı `archive.org` sunucuları zaman aşımına uğrayabiliyor; `curl.exe --ssl-no-revoke` gerekebilir. GitHub 100 MB tek dosya sınırına dikkat et (mevcut tüm PDF'ler `docs/books/` ve `frontend/public/books/` içinde senkronize tutulmalıdır).
+- **TUZAK 8 — Windows'ta PDF İndirme & `archive.org` / `abdn.ac.uk`:** Bu ağda `abdn.ac.uk` ve bazı `archive.org` sunucuları zaman aşımına uğrayabiliyor; `curl.exe --ssl-no-revoke` gerekebilir. GitHub 100 MB tek dosya sınırına dikkat et (mevcut tüm PDF'ler `frontend/public/books/` içindedir; istenirse `VITE_BOOKS_BASE_URL` + `VITE_EXCLUDE_BOOKS=1` ile harici CDN/GitHub Releases'tan sunulabilir).
 - **TUZAK 9 — PowerShell Yürütme Politikası & Git Sahiplik Uyarısı (`SAFAK2`):** PowerShell 5.1'de `npm.ps1` / `npx.ps1` engellenirse `npm.cmd` / `npx.cmd` kullanın. Proje `C:\Projeler\Music Maker` altına taşındığı için eski kullanıcı dizini `EPERM` sorunu kalmadı; git "dubious ownership" verirse `git config --global --add safe.directory "*"` yeterlidir.
 - **TUZAK 10 — `package.json` / `package-lock.json` Senkronizasyonu:** `.github/workflows/deploy.yml` içinde `npm ci` çalıştığından `package-lock.json` güncellenmeden `dependencies`/`devDependencies` değiştirilmemelidir (test runner bu yüzden sıfır dış bağımlılıklı `tsc` + `node:test` olarak kuruldu).
 

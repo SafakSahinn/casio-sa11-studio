@@ -36,9 +36,11 @@ import {
   Headphones,
   Keyboard,
   Mic,
+  Moon,
   PanelLeftClose,
   PanelLeftOpen,
   PlugZap,
+  Sun,
   Volume2,
   VolumeX,
   X,
@@ -140,6 +142,26 @@ export function App() {
   // Virtual clicks / PC keyboard / Sequencer active notes
   const [virtualMidiNotes, setVirtualMidiNotes] = useState<number[]>([]);
   const [seqMidiNotes, setSeqMidiNotes] = useState<number[]>([]);
+
+  // Optional Light / Dark Theme (defaults to calm Light theme)
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+    try {
+      const saved = localStorage.getItem('sa11_theme_v1');
+      if (saved === 'dark' || saved === 'light') return saved;
+    } catch {
+      // ignore storage errors
+    }
+    return 'light';
+  });
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    try {
+      localStorage.setItem('sa11_theme_v1', theme);
+    } catch {
+      // ignore storage errors
+    }
+  }, [theme]);
 
   // Background Active Filter DSP backend status
   const [backendOnline, setBackendOnline] = useState(false);
@@ -616,6 +638,16 @@ export function App() {
               />
             )}
 
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
+              title={theme === 'light' ? 'Karanlık temaya geç' : 'Aydınlık temaya geç'}
+              aria-label={theme === 'light' ? 'Karanlık temaya geç' : 'Aydınlık temaya geç'}
+            >
+              {theme === 'light' ? <Moon size={14} /> : <Sun size={14} />}
+            </button>
+
             {!isLineInConnected ? (
               <button type="button" className="btn btn-sm btn-primary" onClick={() => void handleConnectLineIn()}>
                 <PlugZap size={14} /> Line-In Bağlan
@@ -637,29 +669,18 @@ export function App() {
             <div
               role="region"
               aria-label="Hızlı Başlangıç Rehberi"
-              style={{
-                margin: '10px 20px 0',
-                padding: '11px 14px',
-                borderRadius: 10,
-                background: 'linear-gradient(135deg, rgba(61,90,254,0.08), rgba(16,185,129,0.08))',
-                border: '1px solid rgba(61,90,254,0.28)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                flexWrap: 'wrap',
-                gap: 10,
-              }}
+              className="onboarding-strip"
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: '1 1 300px', minWidth: 0 }}>
+              <div className="onboarding-strip-body">
                 <Keyboard size={18} color="var(--accent)" style={{ flexShrink: 0 }} aria-hidden="true" />
-                <div style={{ fontSize: 12.8, lineHeight: 1.45, color: 'var(--text)' }}>
+                <div>
                   <strong style={{ color: 'var(--text-h)' }}>Hoş geldin!</strong> Casio SA-11 klavyen yoksa bile{' '}
                   <strong>fare veya bilgisayar klavyesiyle</strong> (<span className="mono">A–S–D–F–G–H–J–K</span>) hemen başlayabilirsin.
                   Adım adım giriş için <strong>Temel Eğitim (25 Adım)</strong>, meşhur şarkılar ve 100 ton için{' '}
                   <strong>Repertuvar &amp; Ton</strong> sekmesini kullan.
                 </div>
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap' }}>
+              <div className="flex-wrap-gap-xs">
                 <button
                   type="button"
                   className="btn btn-sm btn-primary"
