@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { ACADEMIC_CURRICULUM } from '../../data/academicCurriculum';
 import { ProgressBackupToolbar } from '../CapstoneAndTools';
 
@@ -52,6 +52,14 @@ export const RoadmapDrawer: React.FC<RoadmapDrawerProps> = ({
     else phaseGroups.push({ phase: step.phase, steps: [step] });
   }
   const totalPhaseCount = new Set(ACADEMIC_CURRICULUM.map((s) => s.phase)).size;
+
+  useEffect(() => {
+    const onKeyDown = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
 
   const coreSteps = ACADEMIC_CURRICULUM.filter((s) => !isAdvancedPhase(s.phase));
   const advSteps = ACADEMIC_CURRICULUM.filter((s) => isAdvancedPhase(s.phase));

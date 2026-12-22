@@ -29,11 +29,13 @@ import {
   Sparkles,
   Square,
   Trophy,
+  X,
 } from 'lucide-react';
 
 interface EducationPanelProps {
   selectedToneCode: string;
   onSelectTone: (code: string) => void;
+  requestedSubTab?: { tab: 'theory' | 'songs' | 'coach' | 'tones'; nonce: number } | null;
   activePracticeKey: string | null;
   lessonStepIndex: number;
   progressMap: Record<string, number>;
@@ -76,6 +78,7 @@ export const EducationPanel: React.FC<EducationPanelProps> = React.memo(
   ({
     selectedToneCode,
     onSelectTone,
+    requestedSubTab,
     activePracticeKey,
     lessonStepIndex,
     progressMap,
@@ -108,10 +111,34 @@ export const EducationPanel: React.FC<EducationPanelProps> = React.memo(
     const initialEduPrefs = useMemo(() => loadEduPrefs(), []);
 
     const [subTab, setSubTab] = useState<'theory' | 'songs' | 'coach' | 'tones'>(
-      initialEduPrefs.subTab && ['theory', 'songs', 'coach', 'tones'].includes(initialEduPrefs.subTab)
-        ? initialEduPrefs.subTab
-        : 'songs'
+      requestedSubTab?.tab ??
+        (initialEduPrefs.subTab && ['theory', 'songs', 'coach', 'tones'].includes(initialEduPrefs.subTab)
+          ? initialEduPrefs.subTab
+          : 'songs')
     );
+
+    useEffect(() => {
+      if (requestedSubTab?.tab) {
+        setSubTab(requestedSubTab.tab);
+      }
+    }, [requestedSubTab]);
+
+    const [eduHintDismissed, setEduHintDismissed] = useState<boolean>(() => {
+      try {
+        return localStorage.getItem('sa11_edu_hint_dismissed_v1') === '1';
+      } catch {
+        return false;
+      }
+    });
+
+    const dismissEduHint = () => {
+      setEduHintDismissed(true);
+      try {
+        localStorage.setItem('sa11_edu_hint_dismissed_v1', '1');
+      } catch {
+        // ignore storage errors
+      }
+    };
     const [showStaffLabels, setShowStaffLabels] = useState<boolean>(true);
     const [selectedLesson, setSelectedLesson] = useState<MusicLesson>(
       () => MUSIC_LESSONS.find((l) => l.id === initialEduPrefs.lessonId) ?? MUSIC_LESSONS[0]
@@ -398,35 +425,55 @@ export const EducationPanel: React.FC<EducationPanelProps> = React.memo(
                     ) : null;
                   })()}
                 <button
+                  type="button"
                   className="btn btn-sm"
                   style={{ marginLeft: 6, padding: '2px 7px' }}
                   onClick={onResetLessonStep}
                   title="Baştan Başla"
+                  aria-label="Aktif alıştırmayı baştan başlat"
                 >
-                  <RotateCcw size={12} />
+                  <RotateCcw size={12} aria-hidden="true" />
                 </button>
               </div>
             )}
           </div>
         </div>
 
-        {/* Role Clarity Hint */}
-        <div
-          style={{
-            padding: '8px 12px',
-            borderRadius: 9,
-            background: 'var(--panel)',
-            border: '1px solid var(--border)',
-            fontSize: 12.2,
-            color: 'var(--muted)',
-            lineHeight: 1.45,
-          }}
-        >
-          💡 <strong style={{ color: 'var(--text-h)' }}>Hangi bölümden başlamalıyım?</strong> Sıfırdan nota
-          okuma ve kapsamlı müzik teorisi için sol menüdeki{' '}
-          <strong style={{ color: 'var(--accent)' }}>Temel Eğitim</strong> akademisini; Casio SA-11 hızlı
-          başlangıç, 20 meşhur eser, günlük 15 dk koç ve 100 ton için bu bölümü kullanabilirsin.
-        </div>
+        {/* Role Clarity Hint (Dismissible) */}
+        {!eduHintDismissed && (
+          <div
+            style={{
+              padding: '8px 12px',
+              borderRadius: 9,
+              background: 'var(--panel)',
+              border: '1px solid var(--border)',
+              fontSize: 12.2,
+              color: 'var(--muted)',
+              lineHeight: 1.45,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 10,
+            }}
+          >
+            <span>
+              💡 <strong style={{ color: 'var(--text-h)' }}>Hangi bölümden başlamalıyım?</strong> Sıfırdan
+              nota okuma ve kapsamlı müzik teorisi için sol menüdeki{' '}
+              <strong style={{ color: 'var(--accent)' }}>Temel Eğitim</strong> akademisini; Casio SA-11 hızlı
+              başlangıç, 20 meşhur eser, günlük 15 dk koç ve 100 ton için bu bölümü kullanabilirsin.
+            </span>
+            <button
+              type="button"
+              className="btn btn-sm"
+              style={{ padding: '3px 5px', flexShrink: 0 }}
+              onClick={dismissEduHint}
+              title="İpucunu gizle"
+              aria-label="Bölüm rehberi ipucunu gizle"
+            >
+              <X size={13} aria-hidden="true" />
+            </button>
+          </div>
+        )}
 
         {wrongKeyHint && activePracticeKey && (
           <div
@@ -461,7 +508,7 @@ export const EducationPanel: React.FC<EducationPanelProps> = React.memo(
                   width: '100%',
                   height: 7,
                   borderRadius: 99,
-                  background: '#eae9e5',
+                  background: 'var(--panel)',
                   overflow: 'hidden',
                 }}
               >
@@ -850,6 +897,7 @@ export const EducationPanel: React.FC<EducationPanelProps> = React.memo(
                 <Search size={13} style={{ position: 'absolute', left: 9, top: 10, color: 'var(--muted)' }} />
                 <input
                   className="input"
+                  aria-label="Eser veya besteci ara"
                   style={{ paddingLeft: 28, fontSize: 12.5 }}
                   placeholder="Eser veya besteci ara..."
                   value={songSearch}
@@ -858,6 +906,8 @@ export const EducationPanel: React.FC<EducationPanelProps> = React.memo(
               </div>
 
               <button
+                type="button"
+                aria-pressed={whiteKeysOnly}
                 className={`btn btn-sm ${whiteKeysOnly ? 'btn-primary' : ''}`}
                 style={{ justifyContent: 'center', fontSize: 12 }}
                 onClick={() => setWhiteKeysOnly((v) => !v)}
@@ -870,6 +920,7 @@ export const EducationPanel: React.FC<EducationPanelProps> = React.memo(
               <div style={{ display: 'flex', gap: 6 }}>
                 <select
                   className="select"
+                  aria-label="Eser türü filtresi"
                   style={{ fontSize: 12, padding: '5px 8px' }}
                   value={songGenre}
                   onChange={(e) => setSongGenre(e.target.value as 'Tümü' | SongGenre)}
@@ -881,6 +932,7 @@ export const EducationPanel: React.FC<EducationPanelProps> = React.memo(
                 </select>
                 <select
                   className="select"
+                  aria-label="Eser zorluk seviyesi filtresi"
                   style={{ fontSize: 12, padding: '5px 8px', width: 110 }}
                   value={songDiff}
                   onChange={(e) => setSongDiff(e.target.value as 'Tümü' | 'Kolay' | 'Orta' | 'İleri')}
@@ -1425,6 +1477,7 @@ export const EducationPanel: React.FC<EducationPanelProps> = React.memo(
                   />
                   <input
                     className="input"
+                    aria-label="Casio SA-11 ton ara"
                     style={{ paddingLeft: 32 }}
                     placeholder="Ton ara (örn: 06, Pipe Organ, Guitar, Synth, Split)..."
                     value={search}
@@ -1433,7 +1486,8 @@ export const EducationPanel: React.FC<EducationPanelProps> = React.memo(
                 </div>
                 <select
                   className="select"
-                  style={{ width: 190 }}
+                  aria-label="Ton kategorisi filtresi"
+                  style={{ width: 190, maxWidth: '100%' }}
                   value={category}
                   onChange={(e) => setCategory(e.target.value as 'Tümü' | ToneCategory)}
                 >

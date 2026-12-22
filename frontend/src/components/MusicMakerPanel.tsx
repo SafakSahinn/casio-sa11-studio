@@ -834,6 +834,46 @@ export const MusicMakerPanel: React.FC<MusicMakerPanelProps> = React.memo(
         ? currentStep
         : -1;
 
+    const [confirmDeleteProject, setConfirmDeleteProject] = useState(false);
+
+    useEffect(() => {
+      if (!confirmDeleteProject) return;
+      const tid = window.setTimeout(() => setConfirmDeleteProject(false), 3500);
+      return () => window.clearTimeout(tid);
+    }, [confirmDeleteProject]);
+
+    useEffect(() => {
+      setConfirmDeleteProject(false);
+    }, [selectedProjectId]);
+
+    // Spacebar play/stop shortcut for the 16-step sequencer
+    useEffect(() => {
+      const onKeyDown = (ev: KeyboardEvent) => {
+        if (ev.code !== 'Space' || ev.repeat || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+        const tgt = ev.target as HTMLElement | null;
+        if (
+          tgt instanceof HTMLInputElement ||
+          tgt instanceof HTMLSelectElement ||
+          tgt instanceof HTMLTextAreaElement ||
+          tgt instanceof HTMLButtonElement ||
+          tgt instanceof HTMLAnchorElement ||
+          tgt?.isContentEditable
+        ) {
+          return;
+        }
+        ev.preventDefault();
+        setIsPlaying((prev) => {
+          if (!prev) {
+            stepRef.current = 0;
+            chainIdxRef.current = 0;
+          }
+          return !prev;
+        });
+      };
+      window.addEventListener('keydown', onKeyDown);
+      return () => window.removeEventListener('keydown', onKeyDown);
+    }, []);
+
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
         {/* Transport Bar */}
@@ -1092,12 +1132,22 @@ export const MusicMakerPanel: React.FC<MusicMakerPanelProps> = React.memo(
                     <FolderOpen size={12} /> Yükle
                   </button>
                   <button
-                    className="btn btn-sm"
+                    type="button"
+                    className={`btn btn-sm ${confirmDeleteProject ? 'btn-danger' : ''}`}
                     disabled={!selectedProjectId}
-                    onClick={handleDeleteSelectedProject}
-                    title="Seçili projeyi sil"
+                    onClick={() => {
+                      if (!confirmDeleteProject) {
+                        setConfirmDeleteProject(true);
+                        return;
+                      }
+                      setConfirmDeleteProject(false);
+                      handleDeleteSelectedProject();
+                    }}
+                    title={confirmDeleteProject ? 'Silmek için tekrar tıklayın' : 'Seçili projeyi sil'}
+                    aria-label={confirmDeleteProject ? 'Seçili projeyi silmeyi onayla' : 'Seçili projeyi sil'}
                   >
-                    <Trash2 size={12} />
+                    <Trash2 size={12} aria-hidden="true" />
+                    {confirmDeleteProject && <span>Sil?</span>}
                   </button>
                 </>
               )}
@@ -1128,11 +1178,31 @@ export const MusicMakerPanel: React.FC<MusicMakerPanelProps> = React.memo(
 
         {/* 16-Step Drum Grid */}
         <div className="card">
-          <div className="card-header">
-            <span className="card-title">
-              <Disc3 size={15} /> 16-Adım Ritim & Davul Kanalı · Desen {activeSlot}
-            </span>
-            <span className="card-sub">Her kutucuğa tıklayarak ritim kalıbını düzenleyin</span>
+          <div className="card-header" style={{ flexWrap: 'wrap' }}>
+            <div>
+              <span className="card-title">
+                <Disc3 size={15} /> 16-Adım Ritim & Davul Kanalı · Desen {activeSlot}
+              </span>
+              <span className="card-sub">Her kutucuğa tıklayarak ritim kalıbını düzenleyin</span>
+            </div>
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={() =>
+                updateActivePattern((prev) => ({
+                  ...prev,
+                  drums: {
+                    kick: Array(16).fill(false),
+                    snare: Array(16).fill(false),
+                    hihat: Array(16).fill(false),
+                    clap: Array(16).fill(false),
+                  },
+                }))
+              }
+              title="Tüm davul adımlarını temizle"
+            >
+              <Trash2 size={13} aria-hidden="true" /> Temizle
+            </button>
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, overflowX: 'auto' }}>
@@ -1194,7 +1264,7 @@ export const MusicMakerPanel: React.FC<MusicMakerPanelProps> = React.memo(
                     style={{
                       height: 30,
                       borderRadius: 6,
-                      border: `1.5px solid ${visibleStepHighlight === idx ? '#191919' : active ? row.color : 'var(--border)'}`,
+                      border: `1.5px solid ${visibleStepHighlight === idx ? 'var(--text-h)' : active ? row.color : 'var(--border)'}`,
                       background: active ? row.color : idx % 4 === 0 ? 'var(--panel)' : 'var(--card-bg)',
                       opacity: visibleStepHighlight === idx ? 1 : active ? 0.88 : 1,
                       cursor: 'pointer',

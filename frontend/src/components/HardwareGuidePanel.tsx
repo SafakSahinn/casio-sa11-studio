@@ -54,10 +54,10 @@ export const HardwareGuidePanel: React.FC<HardwareGuidePanelProps> = React.memo(
               <g transform="translate(85, 52)">
                 <circle r="24" fill="#3b82f6" stroke="#1d4ed8" strokeWidth="3" />
                 <circle r="10" fill="#0f172a" />
-                <text y="-32" textAnchor="middle" fontSize="11" fontWeight="700" fill="#1d4ed8">
+                <text y="-32" textAnchor="middle" fontSize="11" fontWeight="700" fill="var(--accent)">
                   MAVİ — LINE-IN ✓
                 </text>
-                <text y="42" textAnchor="middle" fontSize="10.5" fill="#2f2e2b">
+                <text y="42" textAnchor="middle" fontSize="10.5" fill="var(--text-h)">
                   Casio SA-11 Buraya
                 </text>
               </g>
@@ -66,10 +66,10 @@ export const HardwareGuidePanel: React.FC<HardwareGuidePanelProps> = React.memo(
               <g transform="translate(260, 52)">
                 <circle r="22" fill="#22c55e" stroke="#15803d" strokeWidth="2.5" opacity="0.7" />
                 <circle r="9" fill="#0f172a" />
-                <text y="-30" textAnchor="middle" fontSize="10.5" fontWeight="600" fill="#787774">
+                <text y="-30" textAnchor="middle" fontSize="10.5" fontWeight="600" fill="var(--muted)">
                   YEŞİL — LINE-OUT
                 </text>
-                <text y="40" textAnchor="middle" fontSize="10" fill="#787774">
+                <text y="40" textAnchor="middle" fontSize="10" fill="var(--muted)">
                   Hoparlör / Kulaklık
                 </text>
               </g>
@@ -78,10 +78,10 @@ export const HardwareGuidePanel: React.FC<HardwareGuidePanelProps> = React.memo(
               <g transform="translate(435, 52)">
                 <circle r="22" fill="#ec4899" stroke="#be185d" strokeWidth="2.5" opacity="0.65" />
                 <circle r="9" fill="#0f172a" />
-                <text y="-30" textAnchor="middle" fontSize="10.5" fontWeight="600" fill="#eb5757">
+                <text y="-30" textAnchor="middle" fontSize="10.5" fontWeight="600" fill="var(--danger)">
                   PEMBE — MIC-IN ✕
                 </text>
-                <text y="40" textAnchor="middle" fontSize="10" fill="#eb5757">
+                <text y="40" textAnchor="middle" fontSize="10" fill="var(--danger)">
                   Kırpma (Clipping) Yapar
                 </text>
               </g>
@@ -132,9 +132,12 @@ export const HardwareGuidePanel: React.FC<HardwareGuidePanelProps> = React.memo(
             </div>
 
             <div className="field" style={{ marginBottom: 0 }}>
-              <label className="field-label">Bilgisayar Giriş Aygıtı (Line-In Seçin)</label>
+              <label className="field-label" htmlFor="line-in-device-select">
+                Bilgisayar Giriş Aygıtı (Line-In Seçin)
+              </label>
               <div style={{ display: 'flex', gap: 8 }}>
                 <select
+                  id="line-in-device-select"
                   className="select"
                   value={selectedDeviceId}
                   onChange={(e) => onSelectDevice(e.target.value)}

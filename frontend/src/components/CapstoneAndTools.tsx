@@ -1,7 +1,7 @@
 // Capstone 8-Bar Interactive Composer (Step 44 -> Music Maker bridge),
 // Quick 2-Min Theory Flashcards, Progress JSON Export/Import & SVG Graduation Certificate
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { IncomingCapstoneComposition } from './MusicMakerPanel';
 import { Award, CheckCircle2, Download, Play, RotateCcw, Send, Sparkles, Upload } from 'lucide-react';
 
@@ -111,7 +111,7 @@ export const CapstoneComposerWorkshop: React.FC<CapstoneComposerProps> = ({
         border: '1px solid rgba(61,90,254,0.28)',
         borderRadius: 12,
         padding: '16px 18px',
-        background: 'linear-gradient(180deg, #f7f9ff 0%, #ffffff 100%)',
+        background: 'var(--panel)',
         display: 'flex',
         flexDirection: 'column',
         gap: 12,
@@ -175,6 +175,7 @@ export const CapstoneComposerWorkshop: React.FC<CapstoneComposerProps> = ({
             </div>
             <select
               className="select"
+              aria-label={`Ölçü ${idx * 2 + 1}–${idx * 2 + 2} akor seçimi`}
               style={{ fontSize: 12.2, padding: '4px 6px' }}
               value={slots[idx]}
               onChange={(e) => {
@@ -451,6 +452,14 @@ export const TheoryFlashcardsModal: React.FC<{ onClose: () => void }> = ({ onClo
       setIdx(0);
     }
   };
+
+  useEffect(() => {
+    const onKeyDown = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
 
   return (
     <div

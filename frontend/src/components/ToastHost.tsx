@@ -7,6 +7,7 @@ interface ToastItem {
   id: number;
   message: string;
   kind: ToastKind;
+  durationMs: number;
 }
 
 type Listener = (items: ToastItem[]) => void;
@@ -14,21 +15,41 @@ type Listener = (items: ToastItem[]) => void;
 let nextToastId = 1;
 let toasts: ToastItem[] = [];
 const listeners = new Set<Listener>();
+const timers = new Map<number, number>();
 
 function emit() {
   for (const fn of listeners) fn(toasts);
 }
 
-export function showToast(message: string, kind: ToastKind = 'info', durationMs = 4500): void {
-  const id = nextToastId++;
-  toasts = [...toasts.slice(-3), { id, message, kind }];
-  emit();
-  if (typeof window !== 'undefined' && durationMs > 0) {
-    window.setTimeout(() => dismissToast(id), durationMs);
+function scheduleDismiss(id: number, durationMs: number): void {
+  if (typeof window === 'undefined' || durationMs <= 0) return;
+  const existing = timers.get(id);
+  if (existing !== undefined) window.clearTimeout(existing);
+  const tid = window.setTimeout(() => {
+    timers.delete(id);
+    dismissToast(id);
+  }, durationMs);
+  timers.set(id, tid);
+}
+
+function pauseToastTimer(id: number): void {
+  const existing = timers.get(id);
+  if (existing !== undefined) {
+    window.clearTimeout(existing);
+    timers.delete(id);
   }
 }
 
+export function showToast(message: string, kind: ToastKind = 'info', durationMs?: number): void {
+  const resolvedDuration = durationMs ?? (kind === 'error' ? 7500 : 4500);
+  const id = nextToastId++;
+  toasts = [...toasts.slice(-3), { id, message, kind, durationMs: resolvedDuration }];
+  emit();
+  scheduleDismiss(id, resolvedDuration);
+}
+
 export function dismissToast(id: number): void {
+  pauseToastTimer(id);
   const next = toasts.filter((t) => t.id !== id);
   if (next.length !== toasts.length) {
     toasts = next;
@@ -51,8 +72,6 @@ export const ToastHost: React.FC = React.memo(() => {
 
   return (
     <div
-      role="status"
-      aria-live="polite"
       style={{
         position: 'fixed',
         bottom: 18,
@@ -66,6 +85,7 @@ export const ToastHost: React.FC = React.memo(() => {
       }}
     >
       {items.map((t) => {
+        const isAlert = t.kind === 'error' || t.kind === 'warn';
         const borderColor =
           t.kind === 'error'
             ? 'var(--danger)'
@@ -77,6 +97,12 @@ export const ToastHost: React.FC = React.memo(() => {
         return (
           <div
             key={t.id}
+            role={isAlert ? 'alert' : 'status'}
+            aria-live={t.kind === 'error' ? 'assertive' : 'polite'}
+            onMouseEnter={() => pauseToastTimer(t.id)}
+            onMouseLeave={() => scheduleDismiss(t.id, Math.min(t.durationMs, 3500))}
+            onFocus={() => pauseToastTimer(t.id)}
+            onBlur={() => scheduleDismiss(t.id, Math.min(t.durationMs, 3500))}
             style={{
               pointerEvents: 'auto',
               background: 'var(--card-bg)',
@@ -93,7 +119,7 @@ export const ToastHost: React.FC = React.memo(() => {
               lineHeight: 1.45,
             }}
           >
-            {t.kind === 'error' || t.kind === 'warn' ? (
+            {isAlert ? (
               <AlertTriangle size={16} color={borderColor} style={{ flexShrink: 0, marginTop: 1 }} />
             ) : t.kind === 'ok' ? (
               <CheckCircle2 size={16} color={borderColor} style={{ flexShrink: 0, marginTop: 1 }} />
@@ -102,6 +128,7 @@ export const ToastHost: React.FC = React.memo(() => {
             )}
             <div style={{ flex: 1, whiteSpace: 'pre-line' }}>{t.message}</div>
             <button
+              type="button"
               onClick={() => dismissToast(t.id)}
               aria-label="Kapat"
               style={{

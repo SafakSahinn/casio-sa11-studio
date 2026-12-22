@@ -74,6 +74,10 @@ export function App() {
   } = useStudioPersistence();
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('basics');
+  const [requestedEduSubTab, setRequestedEduSubTab] = useState<{
+    tab: 'theory' | 'songs' | 'coach' | 'tones';
+    nonce: number;
+  } | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth > 768 : true
   );
@@ -82,6 +86,32 @@ export function App() {
   const [isStagePinned, setIsStagePinned] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth > 768 : true
   );
+
+  // Keep responsive drawer & pinned stage in sync on viewport resize / tablet rotation
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(max-width: 768px)');
+    const onChange = (ev: MediaQueryListEvent) => {
+      if (ev.matches) {
+        setSidebarOpen(false);
+        setIsStagePinned(false);
+      }
+    };
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  // Dismiss mobile sidebar drawer with Escape
+  useEffect(() => {
+    if (!sidebarOpen) return;
+    const onKeyDown = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape' && typeof window !== 'undefined' && window.innerWidth <= 768) {
+        setSidebarOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [sidebarOpen]);
   const workspaceBodyRef = useRef<HTMLDivElement | null>(null);
   const scrollContentRef = useRef<HTMLElement | null>(null);
 
@@ -465,7 +495,7 @@ export function App() {
         <div className="sidebar-backdrop" onClick={() => setSidebarOpen(false)} aria-hidden="true" />
       )}
       {/* Left Sidebar (Açılır / Kapanır) */}
-      <aside className={`sidebar ${sidebarOpen ? '' : 'collapsed'}`}>
+      <aside className={`sidebar ${sidebarOpen ? '' : 'collapsed'}`} aria-hidden={!sidebarOpen}>
         <div className="sidebar-header">
           <button
             type="button"
@@ -575,7 +605,10 @@ export function App() {
               textAlign: 'left',
             }}
             title="3D klavyedeki 0–9 tuşlarından veya Repertuvar > 100 Ton sekmesinden değiştirebilirsiniz"
-            onClick={() => selectTab('education')}
+            onClick={() => {
+              setRequestedEduSubTab((prev) => ({ tab: 'tones', nonce: (prev?.nonce ?? 0) + 1 }));
+              selectTab('education');
+            }}
           >
             <span className="dot accent" />
             <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.25 }}>
@@ -809,8 +842,9 @@ export function App() {
             <ErrorBoundary resetKey={activeTab} title="Modül Yüklenirken Hata Oluştu">
               <Suspense
                 fallback={
-                  <div className="card" style={{ padding: 24, textAlign: 'center', color: 'var(--muted)' }}>
-                    Modül yükleniyor…
+                  <div className="card loading-card" role="status" aria-live="polite">
+                    <span className="loading-spinner" aria-hidden="true" />
+                    <span>Modül yükleniyor…</span>
                   </div>
                 }
               >
@@ -850,6 +884,7 @@ export function App() {
                   <EducationPanel
                     selectedToneCode={selectedToneCode}
                     onSelectTone={setSelectedToneCode}
+                    requestedSubTab={requestedEduSubTab}
                     activePracticeKey={activePracticeKey}
                     lessonStepIndex={lessonStepIndex}
                     progressMap={progressMap}
@@ -884,6 +919,7 @@ export function App() {
                     isLineInConnected={isLineInConnected}
                     backendOnline={backendOnline}
                     takes={takes}
+                    onConnectLineIn={() => void handleConnectLineIn()}
                     onAddTake={(t) => setTakes((prev) => [t, ...prev])}
                     onUpdateTake={(id, patch) =>
                       setTakes((prev) => {

@@ -39,7 +39,7 @@ export const LessonTheorySection: React.FC<LessonTheorySectionProps> = ({
       {beginnerGuide && (
         <div
           style={{
-            background: 'linear-gradient(135deg, #f5f8ff 0%, #f9fbff 100%)',
+            background: 'var(--accent-soft)',
             border: '1px solid rgba(61, 90, 254, 0.22)',
             borderRadius: 12,
             padding: '18px 20px',
@@ -295,7 +295,7 @@ export const LessonTheorySection: React.FC<LessonTheorySectionProps> = ({
       {showTechFormula && (
         <div
           style={{
-            background: 'linear-gradient(180deg, #f5f7ff 0%, #fafbff 100%)',
+            background: 'var(--panel)',
             border: '1.5px solid rgba(61, 90, 254, 0.28)',
             borderRadius: 12,
             padding: '18px 20px',

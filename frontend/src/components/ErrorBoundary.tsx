@@ -57,18 +57,20 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
         style={{
           margin: '12px 0',
           padding: 20,
-          border: '1px solid rgba(220, 38, 38, 0.28)',
-          background: 'rgba(254, 242, 242, 0.72)',
+          border: '1px solid var(--danger)',
+          background: 'var(--danger-soft)',
           display: 'flex',
           flexDirection: 'column',
           gap: 10,
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, color: '#991b1b', fontWeight: 700 }}>
+        <div
+          style={{ display: 'flex', alignItems: 'center', gap: 10, color: 'var(--danger)', fontWeight: 700 }}
+        >
           <AlertTriangle size={18} aria-hidden="true" />
           <span>{title}</span>
         </div>
-        <p style={{ margin: 0, fontSize: 13, color: '#7f1d1d', lineHeight: 1.5 }}>{description}</p>
+        <p style={{ margin: 0, fontSize: 13, color: 'var(--text-h)', lineHeight: 1.5 }}>{description}</p>
         {this.state.errorMessage && (
           <code
             className="mono"
@@ -76,8 +78,9 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
               fontSize: 12,
               padding: '8px 10px',
               borderRadius: 8,
-              background: 'rgba(255, 255, 255, 0.85)',
-              color: '#991b1b',
+              background: 'var(--card-bg)',
+              border: '1px solid var(--border)',
+              color: 'var(--danger)',
               overflowX: 'auto',
             }}
           >

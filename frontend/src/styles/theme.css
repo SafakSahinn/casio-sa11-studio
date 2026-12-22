@@ -117,15 +117,23 @@ body,
     width 0.22s ease,
     min-width 0.22s ease,
     opacity 0.18s ease,
-    border-color 0.22s ease;
+    border-color 0.22s ease,
+    visibility 0s linear 0s;
 }
 
 .sidebar.collapsed {
   width: 0;
   min-width: 0;
   opacity: 0;
+  visibility: hidden;
   border-right-color: transparent;
   pointer-events: none;
+  transition:
+    width 0.22s ease,
+    min-width 0.22s ease,
+    opacity 0.18s ease,
+    border-color 0.22s ease,
+    visibility 0s linear 0.22s;
 }
 
 .sidebar-header {
@@ -370,6 +378,8 @@ body,
   border-bottom: 1px solid var(--border);
   background: var(--panel);
   z-index: 20;
+  max-height: 50vh;
+  overflow-y: auto;
 }
 
 .stage-slot .stage-card {
@@ -885,9 +895,79 @@ body,
 }
 .select-w-255 {
   width: 255px;
+  max-width: 100%;
 }
 .select-w-265 {
   width: 265px;
+  max-width: 100%;
+}
+
+.lesson-main-card {
+  padding: 22px 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+@media (max-width: 768px) {
+  .lesson-main-card {
+    padding: 14px 16px;
+    gap: 14px;
+  }
+}
+
+.loading-card {
+  padding: 28px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.loading-spinner {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid var(--border-strong);
+  border-top-color: var(--accent);
+  animation: sa11-spin 0.75s linear infinite;
+}
+
+.rec-pulse-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--danger);
+  animation: sa11-pulse 1.1s ease-in-out infinite;
+}
+
+@keyframes sa11-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes sa11-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(0.85);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading-spinner,
+  .rec-pulse-dot {
+    animation: none;
+  }
 }
 
 /* Onboarding Banner */

@@ -129,9 +129,40 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = React.memo(
     const [isHidden, setIsHidden] = useState<boolean>(false);
     const [showStageSettings, setShowStageSettings] = useState<boolean>(false);
     const [showShortcuts, setShowShortcuts] = useState<boolean>(false);
-    const [stageHeight, setStageHeight] = useState<number>(215);
+    const [stageHeight, setStageHeight] = useState<number>(() => {
+      try {
+        const raw = localStorage.getItem('sa11_stage_height_v1');
+        if (raw) {
+          const parsed = Number(raw);
+          if (Number.isFinite(parsed) && parsed >= 130 && parsed <= 580) return parsed;
+        }
+      } catch {
+        // ignore storage errors
+      }
+      return 215;
+    });
     const [isResizing, setIsResizing] = useState<boolean>(false);
     const resizeCleanupRef = useRef<(() => void) | null>(null);
+
+    useEffect(() => {
+      try {
+        localStorage.setItem('sa11_stage_height_v1', String(Math.round(stageHeight)));
+      } catch {
+        // ignore storage errors
+      }
+    }, [stageHeight]);
+
+    useEffect(() => {
+      if (!showShortcuts && !showStageSettings) return;
+      const onKeyDown = (ev: KeyboardEvent) => {
+        if (ev.key === 'Escape') {
+          setShowShortcuts(false);
+          setShowStageSettings(false);
+        }
+      };
+      window.addEventListener('keydown', onKeyDown);
+      return () => window.removeEventListener('keydown', onKeyDown);
+    }, [showShortcuts, showStageSettings]);
 
     useEffect(() => {
       return () => {
@@ -621,48 +652,58 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = React.memo(
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
             <button
+              type="button"
+              aria-pressed={showKeyLabels}
               className={`btn btn-sm ${showKeyLabels ? 'btn-primary' : ''}`}
               onClick={onToggleKeyLabels}
               title="Tuşların üstündeki Do-Re-Mi etiketlerini aç/kapa"
             >
-              <Tag size={13} /> Nota Adları
+              <Tag size={13} aria-hidden="true" /> Nota Adları
             </button>
             <button
+              type="button"
+              aria-expanded={showShortcuts}
               className={`btn btn-sm ${showShortcuts ? 'btn-primary' : ''}`}
               onClick={() => setShowShortcuts((v) => !v)}
               title="Bilgisayar klavyesi tuş haritasını göster/gizle"
             >
-              <Keyboard size={13} /> PC Tuşları
+              <Keyboard size={13} aria-hidden="true" /> PC Tuşları
             </button>
             <button
+              type="button"
+              aria-pressed={isPinned}
               className={`btn btn-sm ${isPinned ? 'btn-primary' : ''}`}
               onClick={handleTogglePin}
               title={isPinned ? 'Klavyeyi üstten çöz' : 'Klavyeyi üstte sabit tut'}
             >
-              {isPinned ? <Pin size={13} /> : <PinOff size={13} />}
+              {isPinned ? <Pin size={13} aria-hidden="true" /> : <PinOff size={13} aria-hidden="true" />}
               {isPinned ? 'Sabit' : 'Sabitle'}
             </button>
             <button
+              type="button"
+              aria-expanded={!isHidden}
               className="btn btn-sm"
               onClick={() => setIsHidden((h) => !h)}
               title={isHidden ? '3D klavyeyi göster' : '3D klavyeyi gizle'}
             >
               {isHidden ? (
                 <>
-                  <ChevronDown size={13} /> Göster
+                  <ChevronDown size={13} aria-hidden="true" /> Göster
                 </>
               ) : (
                 <>
-                  <ChevronUp size={13} /> Gizle
+                  <ChevronUp size={13} aria-hidden="true" /> Gizle
                 </>
               )}
             </button>
             <button
+              type="button"
+              aria-expanded={showStageSettings}
               className={`btn btn-sm ${showStageSettings ? 'btn-primary' : ''}`}
               onClick={() => setShowStageSettings((v) => !v)}
               title="Kamera açıları, oktav ve kalibrasyon ayarları"
             >
-              <SlidersHorizontal size={13} /> Ayarlar
+              <SlidersHorizontal size={13} aria-hidden="true" /> Ayarlar
             </button>
           </div>
         </div>
@@ -714,7 +755,7 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = React.memo(
                     gap: 4,
                     touchAction: 'none',
                     background: k.isBlack ? '#1f2937' : '#ffffff',
-                    color: k.isBlack ? '#f8fafc' : 'var(--text-h)',
+                    color: k.isBlack ? '#f8fafc' : '#0f172a',
                     borderColor: k.midi === 60 ? 'var(--accent)' : 'var(--border)',
                   }}
                   title={`${k.solfege} (${k.note}) — PC Tuşu: ${k.pcKey?.toUpperCase()}`}
@@ -884,11 +925,13 @@ export const CasioSA11_3D: React.FC<CasioSA11_3DProps> = React.memo(
                 Arka
               </button>
               <button
+                type="button"
                 className="btn btn-sm"
                 onClick={() => applyCameraPreset('iso')}
                 title="Kamerayı Sıfırla"
+                aria-label="Kamerayı Sıfırla"
               >
-                <RotateCcw size={12} />
+                <RotateCcw size={12} aria-hidden="true" />
               </button>
             </div>
           </div>

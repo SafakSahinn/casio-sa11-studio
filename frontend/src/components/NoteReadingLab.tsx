@@ -1459,13 +1459,15 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(
                 }}
               >
                 <button
+                  type="button"
                   className="btn btn-sm"
                   style={{ padding: '5px 8px' }}
                   disabled={!prevLesson}
                   onClick={() => prevLesson && selectLesson(prevLesson.id)}
                   title="Önceki Adım"
+                  aria-label="Önceki Adım"
                 >
-                  <ChevronLeft size={14} />
+                  <ChevronLeft size={14} aria-hidden="true" />
                 </button>
 
                 <select
@@ -1498,13 +1500,15 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(
                 </select>
 
                 <button
+                  type="button"
                   className="btn btn-sm btn-primary"
                   style={{ padding: '5px 8px' }}
                   disabled={!nextLesson}
                   onClick={() => nextLesson && selectLesson(nextLesson.id)}
                   title="Sonraki Adım"
+                  aria-label="Sonraki Adım"
                 >
-                  <ChevronRight size={14} />
+                  <ChevronRight size={14} aria-hidden="true" />
                 </button>
               </div>
             )}
@@ -1514,13 +1518,17 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(
             {viewMode === 'course' && (
               <>
                 <button
+                  type="button"
+                  aria-expanded={showFlashcards}
                   className={`btn btn-sm ${showFlashcards ? 'btn-primary' : ''}`}
                   onClick={() => setShowFlashcards((v) => !v)}
                   title="2 dakikalık hızlı teori ve donanım bilgi kartları"
                 >
-                  <Sparkles size={13} /> Bilgi Kartları
+                  <Sparkles size={13} aria-hidden="true" /> Bilgi Kartları
                 </button>
                 <button
+                  type="button"
+                  aria-expanded={showRoadmap}
                   className={`btn btn-sm ${showRoadmap ? 'btn-primary' : ''}`}
                   onClick={() => setShowRoadmap((v) => !v)}
                   title={`Tamamlanan ders sayısı: ${completedSteps} / ${ACADEMIC_CURRICULUM.length}`}
@@ -1656,10 +1664,7 @@ export const NoteReadingLab: React.FC<NoteReadingLabProps> = React.memo(
             )}
 
             {/* MAIN SPACIOUS LESSON CARD (Full 100% Width!) */}
-            <div
-              className="card"
-              style={{ padding: '22px 26px', display: 'flex', flexDirection: 'column', gap: 20 }}
-            >
+            <div className="card lesson-main-card">
               {/* Lesson Header + Section Sub-tabs */}
               <div style={{ borderBottom: '1px solid var(--border)', paddingBottom: 16 }}>
                 <div

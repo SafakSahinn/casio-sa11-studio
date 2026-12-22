@@ -684,7 +684,8 @@ export const DailyCoachPanel: React.FC<DailyCoachPanelProps> = ({
 
           <select
             className="select"
-            style={{ width: 265 }}
+            aria-label="Akor veya dizi formülü seç"
+            style={{ width: 265, maxWidth: '100%' }}
             value={formulaKey}
             onChange={(e) => setFormulaKey(e.target.value as FormulaKey)}
           >

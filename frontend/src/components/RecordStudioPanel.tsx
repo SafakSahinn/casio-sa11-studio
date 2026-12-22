@@ -9,7 +9,7 @@ import {
   requestFilterDesign,
   requestWavProcessing,
 } from '../audio/dspClient';
-import { Activity, Download, Mic, Sliders, Sparkles, Square, Trash2, Wand2, X } from 'lucide-react';
+import { Activity, Download, Mic, PlugZap, Sliders, Sparkles, Square, Trash2, Wand2, X } from 'lucide-react';
 import { showToast } from './ToastHost';
 
 export interface RecordedTake {
@@ -28,6 +28,7 @@ interface RecordStudioPanelProps {
   isLineInConnected: boolean;
   backendOnline: boolean;
   takes: RecordedTake[];
+  onConnectLineIn?: () => void;
   onAddTake: (take: RecordedTake) => void;
   onUpdateTake: (id: string, patch: Partial<RecordedTake>) => void;
   onDeleteTake?: (id: string) => void;
@@ -123,12 +124,32 @@ const STUDIO_PRESETS: StudioPreset[] = [
 ];
 
 export const RecordStudioPanel: React.FC<RecordStudioPanelProps> = React.memo(
-  ({ isLineInConnected, backendOnline, takes, onAddTake, onUpdateTake, onDeleteTake }) => {
+  ({ isLineInConnected, backendOnline, takes, onConnectLineIn, onAddTake, onUpdateTake, onDeleteTake }) => {
     const [isRecording, setIsRecording] = useState(false);
+    const [recordingElapsedSec, setRecordingElapsedSec] = useState(0);
+    const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
     const [processingId, setProcessingId] = useState<string | null>(null);
     const isRecordingRef = useRef(false);
     const isMountedRef = useRef(true);
     isRecordingRef.current = isRecording;
+
+    useEffect(() => {
+      if (!isRecording) {
+        setRecordingElapsedSec(0);
+        return;
+      }
+      const startTs = Date.now();
+      const iv = window.setInterval(() => {
+        setRecordingElapsedSec(Math.floor((Date.now() - startTs) / 1000));
+      }, 250);
+      return () => window.clearInterval(iv);
+    }, [isRecording]);
+
+    useEffect(() => {
+      if (!confirmDeleteId) return;
+      const tid = window.setTimeout(() => setConfirmDeleteId(null), 3500);
+      return () => window.clearTimeout(tid);
+    }, [confirmDeleteId]);
 
     // Stop any active recording on unmount to prevent unbounded PCM buffer leaks
     useEffect(() => {
@@ -551,13 +572,29 @@ export const RecordStudioPanel: React.FC<RecordStudioPanelProps> = React.memo(
                 <span className="card-title">
                   <Mic size={15} /> Kayıt Kontrolü
                 </span>
-                <span className={`chip ${isRecording ? 'danger' : isLineInConnected ? 'ok' : ''}`}>
-                  {isRecording ? 'KAYITTA' : isLineInConnected ? 'Klavye Hazır' : 'Bağlı Değil'}
+                <span
+                  className={`chip ${isRecording ? 'danger' : isLineInConnected ? 'ok' : ''}`}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                >
+                  {isRecording ? (
+                    <>
+                      <span className="rec-pulse-dot" aria-hidden="true" />
+                      <span className="mono">
+                        KAYITTA · {String(Math.floor(recordingElapsedSec / 60)).padStart(2, '0')}:
+                        {String(recordingElapsedSec % 60).padStart(2, '0')}
+                      </span>
+                    </>
+                  ) : isLineInConnected ? (
+                    'Klavye Hazır'
+                  ) : (
+                    'Bağlı Değil'
+                  )}
                 </span>
               </div>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <button
+                  type="button"
                   className={`btn ${isRecording ? 'btn-danger' : 'btn-primary'}`}
                   disabled={!isLineInConnected && !isRecording}
                   onClick={handleStartStop}
@@ -573,7 +610,32 @@ export const RecordStudioPanel: React.FC<RecordStudioPanelProps> = React.memo(
                   )}
                 </button>
 
-                <button className="btn btn-sm" onClick={handleCreateDemoTake}>
+                {!isLineInConnected && !isRecording && (
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 8,
+                      flexWrap: 'wrap',
+                      padding: '7px 10px',
+                      borderRadius: 8,
+                      background: 'var(--panel)',
+                      border: '1px solid var(--border)',
+                      fontSize: 12,
+                      color: 'var(--muted)',
+                    }}
+                  >
+                    <span>Gerçek Casio SA-11 kaydı için Line-In girişini bağlayın.</span>
+                    {onConnectLineIn && (
+                      <button type="button" className="btn btn-sm btn-primary" onClick={onConnectLineIn}>
+                        <PlugZap size={12} aria-hidden="true" /> Line-In Bağlan
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                <button type="button" className="btn btn-sm" onClick={handleCreateDemoTake}>
                   <Sparkles size={13} /> Örnek Demo Kaydı Oluştur (Dene)
                 </button>
               </div>
@@ -653,6 +715,7 @@ export const RecordStudioPanel: React.FC<RecordStudioPanelProps> = React.memo(
                     </div>
                     <input
                       type="range"
+                      aria-label="Ton Karakteri (Sıcak ile Parlak arası)"
                       min={2200}
                       max={12000}
                       step={200}
@@ -698,6 +761,7 @@ export const RecordStudioPanel: React.FC<RecordStudioPanelProps> = React.memo(
                   </div>
                   <input
                     type="range"
+                    aria-label="Sessizlik ve Dip Hışırtı Temizliği"
                     min={-64}
                     max={-34}
                     step={2}
@@ -791,102 +855,128 @@ export const RecordStudioPanel: React.FC<RecordStudioPanelProps> = React.memo(
                 </div>
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                  {takes.map((t) => (
-                    <div
-                      key={t.id}
-                      role="button"
-                      tabIndex={0}
-                      onClick={() => setSelectedTakeId(t.id)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          setSelectedTakeId(t.id);
-                        }
-                      }}
-                      style={{
-                        padding: 14,
-                        borderRadius: 10,
-                        border: `1.5px solid ${activeTake?.id === t.id ? 'var(--accent)' : 'var(--border)'}`,
-                        background: activeTake?.id === t.id ? 'var(--active-bg)' : 'var(--card-bg)',
-                        cursor: 'pointer',
-                      }}
-                    >
+                  {takes.map((t) => {
+                    const isSelected = activeTake?.id === t.id;
+                    const isConfirmingDelete = confirmDeleteId === t.id;
+                    return (
                       <div
+                        key={t.id}
                         style={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          alignItems: 'center',
-                          flexWrap: 'wrap',
-                          gap: 8,
+                          padding: 14,
+                          borderRadius: 10,
+                          border: `1.5px solid ${isSelected ? 'var(--accent)' : 'var(--border)'}`,
+                          background: isSelected ? 'var(--active-bg)' : 'var(--card-bg)',
                         }}
                       >
-                        <div>
-                          <div style={{ fontWeight: 750, color: 'var(--text-h)' }}>{t.name}</div>
-                          <div className="mono" style={{ fontSize: 11.5, color: 'var(--muted)' }}>
-                            {t.createdAt} • {t.durationSec.toFixed(2)} sn
-                          </div>
-                        </div>
-                        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                        <div
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            flexWrap: 'wrap',
+                            gap: 8,
+                          }}
+                        >
                           <button
-                            className="btn btn-sm btn-primary"
-                            disabled={processingId !== null}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              void handleCleanTake(t);
+                            type="button"
+                            aria-pressed={isSelected}
+                            onClick={() => setSelectedTakeId(t.id)}
+                            title="Analiz grafiğini görmek için kaydı seç"
+                            style={{
+                              background: 'transparent',
+                              border: 'none',
+                              padding: 0,
+                              textAlign: 'left',
+                              cursor: 'pointer',
+                              flex: '1 1 160px',
+                              minWidth: 0,
                             }}
                           >
-                            <Wand2 size={13} />{' '}
-                            {processingId === t.id ? 'Temizleniyor...' : 'Kaydı Temizle & Parlat'}
+                            <div style={{ fontWeight: 750, color: 'var(--text-h)' }}>{t.name}</div>
+                            <div className="mono" style={{ fontSize: 11.5, color: 'var(--muted)' }}>
+                              {t.createdAt} • {t.durationSec.toFixed(2)} sn
+                            </div>
                           </button>
-                          <a
-                            className="btn btn-sm"
-                            href={t.cleanedUrl ?? t.rawUrl}
-                            download={`${t.name.replace(/\s+/g, '_')}.wav`}
-                            onClick={(e) => e.stopPropagation()}
-                          >
-                            <Download size={13} /> WAV İndir
-                          </a>
-                          {onDeleteTake && (
+                          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
                             <button
+                              type="button"
+                              className="btn btn-sm btn-primary"
+                              disabled={processingId !== null}
+                              onClick={() => void handleCleanTake(t)}
+                            >
+                              <Wand2 size={13} />{' '}
+                              {processingId === t.id ? 'Temizleniyor...' : 'Kaydı Temizle & Parlat'}
+                            </button>
+                            <a
                               className="btn btn-sm"
-                              title="Kaydı Sil"
-                              aria-label={`${t.name} kaydını sil`}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                if (selectedTakeId === t.id) setSelectedTakeId(null);
-                                onDeleteTake(t.id);
+                              href={t.cleanedUrl ?? t.rawUrl}
+                              download={`${t.name.replace(/\s+/g, '_')}.wav`}
+                            >
+                              <Download size={13} /> WAV İndir
+                            </a>
+                            {onDeleteTake && (
+                              <button
+                                type="button"
+                                className={`btn btn-sm ${isConfirmingDelete ? 'btn-danger' : ''}`}
+                                title={
+                                  isConfirmingDelete
+                                    ? 'Kalıcı olarak silmek için tekrar tıklayın'
+                                    : 'Kaydı Sil'
+                                }
+                                aria-label={
+                                  isConfirmingDelete
+                                    ? `${t.name} kaydını silmeyi onayla`
+                                    : `${t.name} kaydını sil`
+                                }
+                                onClick={() => {
+                                  if (!isConfirmingDelete) {
+                                    setConfirmDeleteId(t.id);
+                                    return;
+                                  }
+                                  setConfirmDeleteId(null);
+                                  if (selectedTakeId === t.id) setSelectedTakeId(null);
+                                  onDeleteTake(t.id);
+                                }}
+                              >
+                                <Trash2 size={13} aria-hidden="true" />
+                                {isConfirmingDelete && <span>Sil?</span>}
+                              </button>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="grid-2" style={{ marginTop: 12, gap: 10 }}>
+                          <div style={{ minWidth: 0 }}>
+                            <div
+                              style={{
+                                fontSize: 12,
+                                fontWeight: 650,
+                                color: 'var(--danger)',
+                                marginBottom: 4,
                               }}
                             >
-                              <Trash2 size={13} />
-                            </button>
-                          )}
-                        </div>
-                      </div>
-
-                      <div className="grid-2" style={{ marginTop: 12, gap: 10 }}>
-                        <div style={{ minWidth: 0 }}>
-                          <div
-                            style={{ fontSize: 12, fontWeight: 650, color: 'var(--danger)', marginBottom: 4 }}
-                          >
-                            Orijinal Kayıt
-                          </div>
-                          <audio controls src={t.rawUrl} style={{ width: '100%', height: 32 }} />
-                        </div>
-                        <div style={{ minWidth: 0 }}>
-                          <div style={{ fontSize: 12, fontWeight: 650, color: 'var(--ok)', marginBottom: 4 }}>
-                            Temizlenmiş Stüdyo Kaydı
-                          </div>
-                          {t.cleanedUrl ? (
-                            <audio controls src={t.cleanedUrl} style={{ width: '100%', height: 32 }} />
-                          ) : (
-                            <div style={{ fontSize: 12, color: 'var(--muted)', paddingTop: 6 }}>
-                              Sol taraftan bir ses profili seçip "Kaydı Temizle & Parlat"a tıkla
+                              Orijinal Kayıt
                             </div>
-                          )}
+                            <audio controls src={t.rawUrl} style={{ width: '100%', height: 32 }} />
+                          </div>
+                          <div style={{ minWidth: 0 }}>
+                            <div
+                              style={{ fontSize: 12, fontWeight: 650, color: 'var(--ok)', marginBottom: 4 }}
+                            >
+                              Temizlenmiş Stüdyo Kaydı
+                            </div>
+                            {t.cleanedUrl ? (
+                              <audio controls src={t.cleanedUrl} style={{ width: '100%', height: 32 }} />
+                            ) : (
+                              <div style={{ fontSize: 12, color: 'var(--muted)', paddingTop: 6 }}>
+                                Sol taraftan bir ses profili seçip "Kaydı Temizle & Parlat"a tıkla
+                              </div>
+                            )}
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>
@@ -925,7 +1015,7 @@ export const RecordStudioPanel: React.FC<RecordStudioPanelProps> = React.memo(
             className="card"
             style={{
               border: '1.5px solid rgba(61, 90, 254, 0.28)',
-              background: 'linear-gradient(180deg, #f8faff 0%, #ffffff 100%)',
+              background: 'var(--panel)',
               padding: '20px 22px',
               display: 'flex',
               flexDirection: 'column',
