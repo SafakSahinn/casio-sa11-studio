@@ -128,8 +128,14 @@ export const UI_COMPONENT_TEST_CASES: UiTestCase[] = [
           onSelectAnswer: () => undefined,
         })
       );
-      assertOk(html.includes('Orta Do hangi MIDI numarasıdır?'), 'ConceptCheckSection should render question');
-      assertOk(html.includes('Orta Do (C4) MIDI 60 olarak tanımlanır.'), 'ConceptCheckSection should render explanation');
+      assertOk(
+        html.includes('Orta Do hangi MIDI numarasıdır?'),
+        'ConceptCheckSection should render question'
+      );
+      assertOk(
+        html.includes('Orta Do (C4) MIDI 60 olarak tanımlanır.'),
+        'ConceptCheckSection should render explanation'
+      );
     },
   },
   {

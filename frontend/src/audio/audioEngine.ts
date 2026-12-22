@@ -40,7 +40,7 @@ export interface LiveFilterConfig {
   enabled: boolean;
   notch50Hz: boolean;
   monitorOutput: boolean; // Listen to filtered Line-In through PC speakers
-  monitorGain: number;    // 0.0 .. 2.5 gain to balance real keyboard with site volume
+  monitorGain: number; // 0.0 .. 2.5 gain to balance real keyboard with site volume
   gateThresholdDb: number;
   autoGainEnabled?: boolean; // Adaptive low-volume pitch gate + smooth monitor AGC
 }
@@ -149,7 +149,7 @@ export function detectKeySpectralComb(
   let octaveShiftedFrom = -1;
   if (bestIdx >= 12) {
     const subIdx = bestIdx - 12;
-    if (m1Arr[subIdx] >= m1Arr[bestIdx] * 0.30 && m1Arr[subIdx] > winRms * 0.10) {
+    if (m1Arr[subIdx] >= m1Arr[bestIdx] * 0.3 && m1Arr[subIdx] > winRms * 0.1) {
       octaveShiftedFrom = bestIdx;
       bestIdx = subIdx;
       bestScore = scores[subIdx];
@@ -166,9 +166,13 @@ export function detectKeySpectralComb(
   const prominence = bestScore / (winRms + 1e-6);
   const separation = bestScore / (secondScore + 1e-6);
   // Allow slightly lower prominence on very clear high-key peaks (e.g. ±25 cents detune where separation >= 3x)
-  const minProminence = separation >= 3.0 ? 0.12 : 0.20;
+  const minProminence = separation >= 3.0 ? 0.12 : 0.2;
 
-  if (bestIdx === -1 || prominence < minProminence || (bestIdx < 12 ? separation < 1.09 : separation < 1.14)) {
+  if (
+    bestIdx === -1 ||
+    prominence < minProminence ||
+    (bestIdx < 12 ? separation < 1.09 : separation < 1.14)
+  ) {
     return { key: null, freqHz: null, confidence: 0 };
   }
 
@@ -239,10 +243,7 @@ export function detectChordSpectralComb(
 
     for (let k = 0; k < numKeys; k++) {
       if (selectedSet.has(k) || res[k] <= 0) continue;
-      const sc =
-        res[k] +
-        0.35 * Math.min(m2Arr[k], res[k] * 1.8) +
-        0.15 * Math.min(m3Arr[k], res[k] * 1.4);
+      const sc = res[k] + 0.35 * Math.min(m2Arr[k], res[k] * 1.8) + 0.15 * Math.min(m3Arr[k], res[k] * 1.4);
       if (sc > bestScore) {
         bestScore = sc;
         bestIdx = k;
@@ -255,7 +256,7 @@ export function detectChordSpectralComb(
     let wasOctaveGuarded = false;
     if (bestIdx >= 12 && !selectedSet.has(bestIdx - 12)) {
       const subIdx = bestIdx - 12;
-      if (res[subIdx] >= res[bestIdx] * 0.30 && res[subIdx] > winRms * 0.08) {
+      if (res[subIdx] >= res[bestIdx] * 0.3 && res[subIdx] > winRms * 0.08) {
         bestIdx = subIdx;
         bestScore =
           res[subIdx] +
@@ -276,7 +277,7 @@ export function detectChordSpectralComb(
       firstM1 = curM1;
       firstProminence = prominence;
     } else {
-      if (curM1 < firstM1 * 0.25 || curM1 < winRms * 0.10 || peakToMedian < 3.2) {
+      if (curM1 < firstM1 * 0.25 || curM1 < winRms * 0.1 || peakToMedian < 3.2) {
         break;
       }
     }
@@ -300,7 +301,7 @@ export function detectChordSpectralComb(
     const harmonicPeels: Array<{ offset: number; scale: number }> = [
       { offset: 12, scale: wasOctaveGuarded ? 2.6 : 1.05 },
       { offset: 19, scale: 0.72 },
-      { offset: 24, scale: 0.50 },
+      { offset: 24, scale: 0.5 },
     ];
     for (const hp of harmonicPeels) {
       const hk = bestIdx + hp.offset;
@@ -523,7 +524,12 @@ export function detectVolumeBeep(
   }
 
   // Path 1: User-learned exact beep frequency ("Bip Tanıt")
-  if (learnedBeepHz && Number.isFinite(learnedBeepHz) && learnedBeepHz >= 180 && learnedBeepHz < sampleRate * 0.44) {
+  if (
+    learnedBeepHz &&
+    Number.isFinite(learnedBeepHz) &&
+    learnedBeepHz >= 180 &&
+    learnedBeepHz < sampleRate * 0.44
+  ) {
     const targetMag = goertzelMag(xw, learnedBeepHz, sampleRate);
     const sideLo = goertzelMag(xw, Math.max(120, learnedBeepHz * 0.84), sampleRate);
     const sideHi = goertzelMag(xw, Math.min(sampleRate * 0.44, learnedBeepHz * 1.16), sampleRate);
@@ -544,7 +550,7 @@ export function detectVolumeBeep(
   // Path 2: Automatic high-band confirmation beep (cleanly above highest SA-11 key at current octaveShift)
   const pitchScale = Math.pow(2, octaveShift);
   const keyBandMin = Math.max(80, Math.round(175 * pitchScale));
-  const keyBandMaxHz = Math.min(sampleRate * 0.40, Math.round(1060 * pitchScale));
+  const keyBandMaxHz = Math.min(sampleRate * 0.4, Math.round(1060 * pitchScale));
   const keyBandStep = Math.max(30, Math.round((keyBandMaxHz - keyBandMin) / 16));
   let keyBandMax = 0;
   for (let f = keyBandMin; f <= keyBandMaxHz; f += keyBandStep) {
@@ -580,7 +586,11 @@ export function detectVolumeBeep(
   if (bestHighMag > keyBandMax * 1.55 && tonalRatio >= 4.0 && prominence >= 0.22) {
     let refinedF = bestHighF;
     let refinedMag = bestHighMag;
-    for (let f = Math.max(highBandStart - 20, bestHighF - 60); f <= Math.min(maxHighHz, bestHighF + 60); f += 10) {
+    for (
+      let f = Math.max(highBandStart - 20, bestHighF - 60);
+      f <= Math.min(maxHighHz, bestHighF + 60);
+      f += 10
+    ) {
       const m = goertzelMag(xw, f, sampleRate);
       if (m > refinedMag) {
         refinedMag = m;
@@ -616,8 +626,8 @@ export function encodeWavPCM16(chunks: Float32Array[], sampleRate: number): Blob
   writeStr(8, 'WAVE');
   writeStr(12, 'fmt ');
   view.setUint32(16, 16, true); // PCM chunk size
-  view.setUint16(20, 1, true);  // PCM format
-  view.setUint16(22, 1, true);  // Mono
+  view.setUint16(20, 1, true); // PCM format
+  view.setUint16(22, 1, true); // Mono
   view.setUint32(24, sampleRate, true);
   view.setUint32(28, sampleRate * 2, true);
   view.setUint16(32, 2, true);
@@ -651,12 +661,17 @@ class SA11PcmRecorderProcessor extends AudioWorkletProcessor {
         this.recording = true;
         this.offset = 0;
       } else if (msg.type === 'stop') {
+        let tail = null;
         if (this.recording && this.offset > 0) {
-          const tail = this.buf.slice(0, this.offset);
-          this.port.postMessage(tail, [tail.buffer]);
+          tail = this.buf.slice(0, this.offset);
         }
         this.recording = false;
         this.offset = 0;
+        if (tail) {
+          this.port.postMessage({ type: 'stopped', tail }, [tail.buffer]);
+        } else {
+          this.port.postMessage({ type: 'stopped', tail: null });
+        }
       }
     };
   }
@@ -695,6 +710,8 @@ export class SA11AudioEngine {
 
   private isRecording = false;
   private recordedChunks: Float32Array[] = [];
+  private stopFlushResolver: (() => void) | null = null;
+  private drumNoiseBuffer: AudioBuffer | null = null;
   private timeBuf = new Float32Array(4096);
   private rawTimeBuf = new Float32Array(2048);
   private noiseFloorDb = -62;
@@ -820,15 +837,32 @@ export class SA11AudioEngine {
           numberOfOutputs: 1,
           channelCount: 1,
         });
-        workletNode.port.onmessage = (ev: MessageEvent<Float32Array>) => {
+        workletNode.port.onmessage = (
+          ev: MessageEvent<Float32Array | { type?: string; tail?: Float32Array | null }>
+        ) => {
+          const data = ev.data;
+          if (
+            data &&
+            typeof data === 'object' &&
+            !(data instanceof Float32Array) &&
+            data.type === 'stopped'
+          ) {
+            if (data.tail instanceof Float32Array && this.recordedChunks.length < maxChunks) {
+              this.recordedChunks.push(data.tail);
+            }
+            const resolve = this.stopFlushResolver;
+            this.stopFlushResolver = null;
+            resolve?.();
+            return;
+          }
           if (!this.isRecording) return;
           if (this.recordedChunks.length >= maxChunks) {
             this.isRecording = false;
             workletNode.port.postMessage({ type: 'stop' });
             return;
           }
-          if (ev.data instanceof Float32Array) {
-            this.recordedChunks.push(ev.data);
+          if (data instanceof Float32Array) {
+            this.recordedChunks.push(data);
           }
         };
         this.recorderWorkletNode = workletNode;
@@ -885,23 +919,37 @@ export class SA11AudioEngine {
   }
 
   private teardownGraph(): void {
-    try { this.sourceNode?.disconnect(); } catch {}
-    try { this.rawAnalyser?.disconnect(); } catch {}
-    try { this.filteredAnalyser?.disconnect(); } catch {}
-    try { this.agcGainNode?.disconnect(); } catch {}
-    try { this.monitorGain?.disconnect(); } catch {}
-    try { this.recorderWorkletNode?.disconnect(); } catch {}
-    try { this.recorderFallbackNode?.disconnect(); } catch {}
+    try {
+      this.sourceNode?.disconnect();
+    } catch {}
+    try {
+      this.rawAnalyser?.disconnect();
+    } catch {}
+    try {
+      this.filteredAnalyser?.disconnect();
+    } catch {}
+    try {
+      this.agcGainNode?.disconnect();
+    } catch {}
+    try {
+      this.monitorGain?.disconnect();
+    } catch {}
+    try {
+      this.recorderWorkletNode?.disconnect();
+    } catch {}
+    try {
+      this.recorderFallbackNode?.disconnect();
+    } catch {}
     for (const n of this.filterNodes) {
-      try { n.disconnect(); } catch {}
+      try {
+        n.disconnect();
+      } catch {}
     }
     this.filterNodes = [];
   }
 
   public updateFilterConfig(partial: Partial<LiveFilterConfig>): void {
-    const needsRebuild =
-      partial.enabled !== undefined ||
-      partial.notch50Hz !== undefined;
+    const needsRebuild = partial.enabled !== undefined || partial.notch50Hz !== undefined;
 
     this.filterConfig = { ...this.filterConfig, ...partial };
 
@@ -925,7 +973,14 @@ export class SA11AudioEngine {
 
   private rebuildFilterGraph(): void {
     const activeRecorder: AudioNode | null = this.recorderWorkletNode ?? this.recorderFallbackNode;
-    if (!this.ctx || !this.sourceNode || !this.rawAnalyser || !this.filteredAnalyser || !this.monitorGain || !activeRecorder) {
+    if (
+      !this.ctx ||
+      !this.sourceNode ||
+      !this.rawAnalyser ||
+      !this.filteredAnalyser ||
+      !this.monitorGain ||
+      !activeRecorder
+    ) {
       return;
     }
     this.teardownGraph();
@@ -1096,7 +1151,13 @@ export class SA11AudioEngine {
       return { detected: false, freqHz: null, rmsDb: -96, confidence: 0, matchedLearned: false };
     }
     this.rawAnalyser.getFloatTimeDomainData(this.rawTimeBuf);
-    return detectVolumeBeep(this.rawTimeBuf, this.ctx.sampleRate, this.noiseFloorDb, learnedBeepHz, octaveShift);
+    return detectVolumeBeep(
+      this.rawTimeBuf,
+      this.ctx.sampleRate,
+      this.noiseFloorDb,
+      learnedBeepHz,
+      octaveShift
+    );
   }
 
   public measureBeepCandidateHz(): { freqHz: number | null; rmsDb: number } {
@@ -1205,13 +1266,19 @@ export class SA11AudioEngine {
     if (!this.analyserRawTimeBuf || this.analyserRawTimeBuf.length !== this.rawAnalyser.fftSize) {
       this.analyserRawTimeBuf = new Float32Array(this.rawAnalyser.fftSize);
     }
-    if (!this.analyserFilteredTimeBuf || this.analyserFilteredTimeBuf.length !== this.filteredAnalyser.fftSize) {
+    if (
+      !this.analyserFilteredTimeBuf ||
+      this.analyserFilteredTimeBuf.length !== this.filteredAnalyser.fftSize
+    ) {
       this.analyserFilteredTimeBuf = new Float32Array(this.filteredAnalyser.fftSize);
     }
     if (!this.analyserRawFreqBuf || this.analyserRawFreqBuf.length !== this.rawAnalyser.frequencyBinCount) {
       this.analyserRawFreqBuf = new Uint8Array(this.rawAnalyser.frequencyBinCount);
     }
-    if (!this.analyserFilteredFreqBuf || this.analyserFilteredFreqBuf.length !== this.filteredAnalyser.frequencyBinCount) {
+    if (
+      !this.analyserFilteredFreqBuf ||
+      this.analyserFilteredFreqBuf.length !== this.filteredAnalyser.frequencyBinCount
+    ) {
       this.analyserFilteredFreqBuf = new Uint8Array(this.filteredAnalyser.frequencyBinCount);
     }
     this.rawAnalyser.getFloatTimeDomainData(this.analyserRawTimeBuf);
@@ -1235,6 +1302,33 @@ export class SA11AudioEngine {
   public stopRecording(): { blob: Blob; durationSec: number } {
     this.isRecording = false;
     this.recorderWorkletNode?.port.postMessage({ type: 'stop' });
+    const resolve = this.stopFlushResolver;
+    this.stopFlushResolver = null;
+    resolve?.();
+    const sr = this.getSampleRate();
+    const total = this.recordedChunks.reduce((acc, c) => acc + c.length, 0);
+    const blob = encodeWavPCM16(this.recordedChunks, sr);
+    this.recordedChunks = [];
+    return { blob, durationSec: total / sr };
+  }
+
+  public async stopRecordingAsync(): Promise<{ blob: Blob; durationSec: number }> {
+    if (this.recorderWorkletNode && this.isRecording) {
+      await new Promise<void>((resolve) => {
+        let settled = false;
+        const finish = () => {
+          if (settled) return;
+          settled = true;
+          window.clearTimeout(timer);
+          this.stopFlushResolver = null;
+          resolve();
+        };
+        const timer = window.setTimeout(finish, 120);
+        this.stopFlushResolver = finish;
+        this.recorderWorkletNode?.port.postMessage({ type: 'stop' });
+      });
+    }
+    this.isRecording = false;
     const sr = this.getSampleRate();
     const total = this.recordedChunks.reduce((acc, c) => acc + c.length, 0);
     const blob = encodeWavPCM16(this.recordedChunks, sr);
@@ -1316,11 +1410,26 @@ export class SA11AudioEngine {
     osc.connect(gain);
     gain.connect(ctx.destination);
     osc.onended = () => {
-      try { osc.disconnect(); } catch {}
-      try { gain.disconnect(); } catch {}
+      try {
+        osc.disconnect();
+      } catch {}
+      try {
+        gain.disconnect();
+      } catch {}
     };
     osc.start(now);
     osc.stop(now + 0.05);
+  }
+
+  private getDrumNoiseBuffer(ctx: BaseAudioContext): AudioBuffer {
+    if (!this.drumNoiseBuffer || this.drumNoiseBuffer.sampleRate !== ctx.sampleRate) {
+      const len = Math.max(1, Math.floor(ctx.sampleRate * 0.25));
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      this.drumNoiseBuffer = buf;
+    }
+    return this.drumNoiseBuffer;
   }
 
   public scheduleDrumHit(
@@ -1342,18 +1451,18 @@ export class SA11AudioEngine {
       osc.connect(g);
       g.connect(out);
       osc.onended = () => {
-        try { osc.disconnect(); } catch {}
-        try { g.disconnect(); } catch {}
+        try {
+          osc.disconnect();
+        } catch {}
+        try {
+          g.disconnect();
+        } catch {}
       };
       osc.start(now);
       osc.stop(now + 0.2);
     } else if (kind === 'snare' || kind === 'clap') {
-      const bufSize = Math.floor(ctx.sampleRate * 0.12);
-      const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
-      const d = buf.getChannelData(0);
-      for (let i = 0; i < bufSize; i++) d[i] = Math.random() * 2 - 1;
       const src = ctx.createBufferSource();
-      src.buffer = buf;
+      src.buffer = this.getDrumNoiseBuffer(ctx);
       const hp = ctx.createBiquadFilter();
       hp.type = 'bandpass';
       hp.frequency.value = kind === 'snare' ? 1800 : 1200;
@@ -1364,20 +1473,22 @@ export class SA11AudioEngine {
       hp.connect(g);
       g.connect(out);
       src.onended = () => {
-        try { src.disconnect(); } catch {}
-        try { hp.disconnect(); } catch {}
-        try { g.disconnect(); } catch {}
+        try {
+          src.disconnect();
+        } catch {}
+        try {
+          hp.disconnect();
+        } catch {}
+        try {
+          g.disconnect();
+        } catch {}
       };
       src.start(now);
       src.stop(now + 0.13);
     } else {
       // hihat
-      const bufSize = Math.floor(ctx.sampleRate * 0.045);
-      const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
-      const d = buf.getChannelData(0);
-      for (let i = 0; i < bufSize; i++) d[i] = Math.random() * 2 - 1;
       const src = ctx.createBufferSource();
-      src.buffer = buf;
+      src.buffer = this.getDrumNoiseBuffer(ctx);
       const hp = ctx.createBiquadFilter();
       hp.type = 'highpass';
       hp.frequency.value = 7500;
@@ -1388,9 +1499,15 @@ export class SA11AudioEngine {
       hp.connect(g);
       g.connect(out);
       src.onended = () => {
-        try { src.disconnect(); } catch {}
-        try { hp.disconnect(); } catch {}
-        try { g.disconnect(); } catch {}
+        try {
+          src.disconnect();
+        } catch {}
+        try {
+          hp.disconnect();
+        } catch {}
+        try {
+          g.disconnect();
+        } catch {}
       };
       src.start(now);
       src.stop(now + 0.05);

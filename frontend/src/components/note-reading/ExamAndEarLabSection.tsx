@@ -88,9 +88,7 @@ interface ExamAndEarLabSectionProps {
     React.SetStateAction<{ root: number; item: (typeof EAR_INTERVALS)[number] }>
   >;
   chordQuestion: { root: number; item: (typeof EAR_CHORDS)[number] };
-  setChordQuestion: React.Dispatch<
-    React.SetStateAction<{ root: number; item: (typeof EAR_CHORDS)[number] }>
-  >;
+  setChordQuestion: React.Dispatch<React.SetStateAction<{ root: number; item: (typeof EAR_CHORDS)[number] }>>;
   earPickedId: string | null;
   setEarPickedId: React.Dispatch<React.SetStateAction<string | null>>;
   streak: number;
@@ -591,7 +589,8 @@ export const ExamAndEarLabSection: React.FC<ExamAndEarLabSectionProps> = ({
               </>
             ) : (
               <>
-                🎧 Aralık Kulak sınavını başlatmak için yukarıdaki <strong>Sınavı Başlat</strong> düğmesine tıklayın.
+                🎧 Aralık Kulak sınavını başlatmak için yukarıdaki <strong>Sınavı Başlat</strong> düğmesine
+                tıklayın.
               </>
             )}
           </div>
@@ -623,7 +622,8 @@ export const ExamAndEarLabSection: React.FC<ExamAndEarLabSectionProps> = ({
               </>
             ) : (
               <>
-                🎹 Akor Rengi sınavını başlatmak için yukarıdaki <strong>Sınavı Başlat</strong> düğmesine tıklayın.
+                🎹 Akor Rengi sınavını başlatmak için yukarıdaki <strong>Sınavı Başlat</strong> düğmesine
+                tıklayın.
               </>
             )}
           </div>
@@ -650,12 +650,13 @@ export const ExamAndEarLabSection: React.FC<ExamAndEarLabSectionProps> = ({
           <div className="exam-hint-box">
             {quizActive ? (
               <>
-                🎶 {dictationSeq.length} notalık kısa ezgiyi dinle ve klavyeden sırayla geri çal! (İlk nota ipucu:{' '}
-                <strong>{SA11_KEYS.find((k) => k.midi === dictationSeq[0])?.solfege}</strong>)
+                🎶 {dictationSeq.length} notalık kısa ezgiyi dinle ve klavyeden sırayla geri çal! (İlk nota
+                ipucu: <strong>{SA11_KEYS.find((k) => k.midi === dictationSeq[0])?.solfege}</strong>)
               </>
             ) : (
               <>
-                🎶 Melodik Dikte (Duy &amp; Çal) için yukarıdaki <strong>Sınavı Başlat</strong> düğmesine tıklayın.
+                🎶 Melodik Dikte (Duy &amp; Çal) için yukarıdaki <strong>Sınavı Başlat</strong> düğmesine
+                tıklayın.
               </>
             )}
           </div>

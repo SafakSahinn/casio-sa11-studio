@@ -4,16 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { SA11_TONES } from '../data/sa11Data';
 import { audioEngine } from '../audio/audioEngine';
 import { AccidentalStyle, formatStaffNoteLabel, MusicStaffSVG } from './MusicStaffSVG';
-import {
-  Activity,
-  BookMarked,
-  Clock,
-  Flame,
-  Play,
-  Sparkles,
-  Square,
-  Target,
-} from 'lucide-react';
+import { Activity, BookMarked, Clock, Flame, Play, Sparkles, Square, Target } from 'lucide-react';
 
 export interface DailyStats {
   date: string;
@@ -74,25 +65,115 @@ const FORMULAS: Record<
   FormulaKey,
   { label: string; desc: string; intervals: number[]; styleHint?: AccidentalStyle }
 > = {
-  maj_chord:      { label: 'Majör Akor (Triad)', desc: 'Mutlu, parlak temel 3 sesli akor (1 – 3 – 5)', intervals: [0, 4, 7] },
-  min_chord:      { label: 'Minör Akor (Triad)', desc: 'Duygusal, hüzünlü temel 3 sesli akor (1 – ♭3 – 5)', intervals: [0, 3, 7], styleHint: 'flat' },
-  dim_chord:      { label: 'Eksik Akor (dim)', desc: 'Gergin, dramatik 3 sesli akor (1 – ♭3 – ♭5)', intervals: [0, 3, 6], styleHint: 'flat' },
-  aug_chord:      { label: 'Artık Akor (aug)', desc: 'Rüya gibi, asılı kalan simetrik akor (1 – 3 – ♯5)', intervals: [0, 4, 8], styleHint: 'sharp' },
-  sus4_chord:     { label: 'Sus4 Akor (4–3 Süspansiyon)', desc: '3’lü yerine 4’lü basıp tatlı gerilim kurar (1 – 4 – 5)', intervals: [0, 5, 7] },
-  maj7_chord:     { label: 'Maj7 Akor (4 Sesli)', desc: 'Caz ve lo-fi sıcaklığı (1 – 3 – 5 – 7)', intervals: [0, 4, 7, 11] },
-  dom7_chord:     { label: 'Dominant 7 (7 · Blues)', desc: 'Tritonlu güçlü çekim & blues rengi (1 – 3 – 5 – ♭7)', intervals: [0, 4, 7, 10], styleHint: 'flat' },
-  min7_chord:     { label: 'Minör 7 (m7 · Caz/R&B)', desc: 'Yumuşak caz & soul akoru (1 – ♭3 – 5 – ♭7)', intervals: [0, 3, 7, 10], styleHint: 'flat' },
-  maj_scale:      { label: 'Majör Gam (İyonya)', desc: 'Parlak 8 notalık temel dizi (T-T-Y-T-T-T-Y)', intervals: [0, 2, 4, 5, 7, 9, 11, 12] },
-  min_scale:      { label: 'Doğal Minör Gam (Aeolian)', desc: 'Klasik 8 notalık hüzünlü minör dizi', intervals: [0, 2, 3, 5, 7, 8, 10, 12], styleHint: 'flat' },
-  harm_minor:     { label: 'Armonik Minör Gam', desc: 'Tizleşmiş 7. yeden sesle dramatik 3 ys sıçrama', intervals: [0, 2, 3, 5, 7, 8, 11, 12], styleHint: 'mixed' },
-  mel_minor:      { label: 'Melodik Minör (Çıkış)', desc: 'Caz ve klasikte akıcı ♯6–♯7 çıkışı', intervals: [0, 2, 3, 5, 7, 9, 11, 12], styleHint: 'mixed' },
-  pentatonic:     { label: 'Majör Pentatonik (5 Nota)', desc: 'Doğaçlama solo için en uyumlu 5 nota', intervals: [0, 2, 4, 7, 9, 12] },
-  min_pentatonic: { label: 'Minör Pentatonik (5 Nota)', desc: 'Rock, pop ve caz doğaçlama motoru', intervals: [0, 3, 5, 7, 10, 12], styleHint: 'flat' },
-  blues:          { label: 'Blues Gamı (6 Nota · ♭5)', desc: 'Blue Note (♭5) eklenmiş duygusal solo gamı', intervals: [0, 3, 5, 6, 7, 10, 12], styleHint: 'flat' },
-  dorian:         { label: 'Dorian Modu (Caz Minör)', desc: 'Doğal 6’lı parlak, modern caz/folk minörü', intervals: [0, 2, 3, 5, 7, 9, 10, 12], styleHint: 'flat' },
-  phrygian:       { label: 'Phrygian / Kürdi Modu', desc: '♭2 yarım sesle Flamenko ve Anadolu Kürdi rengi', intervals: [0, 1, 3, 5, 7, 8, 10, 12], styleHint: 'flat' },
-  lydian:         { label: 'Lydian Modu (Sinematik ♯4)', desc: 'Rüya gibi film müziği parlaklığı (♯4)', intervals: [0, 2, 4, 6, 7, 9, 11, 12], styleHint: 'sharp' },
-  hicaz:          { label: 'Hicaz Makamı Dizisi (12-TET)', desc: 'Karakteristik [1, 3, 1, 2] Türk müziği köprüsü', intervals: [0, 1, 4, 5, 7, 8, 10, 12], styleHint: 'mixed' },
+  maj_chord: {
+    label: 'Majör Akor (Triad)',
+    desc: 'Mutlu, parlak temel 3 sesli akor (1 – 3 – 5)',
+    intervals: [0, 4, 7],
+  },
+  min_chord: {
+    label: 'Minör Akor (Triad)',
+    desc: 'Duygusal, hüzünlü temel 3 sesli akor (1 – ♭3 – 5)',
+    intervals: [0, 3, 7],
+    styleHint: 'flat',
+  },
+  dim_chord: {
+    label: 'Eksik Akor (dim)',
+    desc: 'Gergin, dramatik 3 sesli akor (1 – ♭3 – ♭5)',
+    intervals: [0, 3, 6],
+    styleHint: 'flat',
+  },
+  aug_chord: {
+    label: 'Artık Akor (aug)',
+    desc: 'Rüya gibi, asılı kalan simetrik akor (1 – 3 – ♯5)',
+    intervals: [0, 4, 8],
+    styleHint: 'sharp',
+  },
+  sus4_chord: {
+    label: 'Sus4 Akor (4–3 Süspansiyon)',
+    desc: '3’lü yerine 4’lü basıp tatlı gerilim kurar (1 – 4 – 5)',
+    intervals: [0, 5, 7],
+  },
+  maj7_chord: {
+    label: 'Maj7 Akor (4 Sesli)',
+    desc: 'Caz ve lo-fi sıcaklığı (1 – 3 – 5 – 7)',
+    intervals: [0, 4, 7, 11],
+  },
+  dom7_chord: {
+    label: 'Dominant 7 (7 · Blues)',
+    desc: 'Tritonlu güçlü çekim & blues rengi (1 – 3 – 5 – ♭7)',
+    intervals: [0, 4, 7, 10],
+    styleHint: 'flat',
+  },
+  min7_chord: {
+    label: 'Minör 7 (m7 · Caz/R&B)',
+    desc: 'Yumuşak caz & soul akoru (1 – ♭3 – 5 – ♭7)',
+    intervals: [0, 3, 7, 10],
+    styleHint: 'flat',
+  },
+  maj_scale: {
+    label: 'Majör Gam (İyonya)',
+    desc: 'Parlak 8 notalık temel dizi (T-T-Y-T-T-T-Y)',
+    intervals: [0, 2, 4, 5, 7, 9, 11, 12],
+  },
+  min_scale: {
+    label: 'Doğal Minör Gam (Aeolian)',
+    desc: 'Klasik 8 notalık hüzünlü minör dizi',
+    intervals: [0, 2, 3, 5, 7, 8, 10, 12],
+    styleHint: 'flat',
+  },
+  harm_minor: {
+    label: 'Armonik Minör Gam',
+    desc: 'Tizleşmiş 7. yeden sesle dramatik 3 ys sıçrama',
+    intervals: [0, 2, 3, 5, 7, 8, 11, 12],
+    styleHint: 'mixed',
+  },
+  mel_minor: {
+    label: 'Melodik Minör (Çıkış)',
+    desc: 'Caz ve klasikte akıcı ♯6–♯7 çıkışı',
+    intervals: [0, 2, 3, 5, 7, 9, 11, 12],
+    styleHint: 'mixed',
+  },
+  pentatonic: {
+    label: 'Majör Pentatonik (5 Nota)',
+    desc: 'Doğaçlama solo için en uyumlu 5 nota',
+    intervals: [0, 2, 4, 7, 9, 12],
+  },
+  min_pentatonic: {
+    label: 'Minör Pentatonik (5 Nota)',
+    desc: 'Rock, pop ve caz doğaçlama motoru',
+    intervals: [0, 3, 5, 7, 10, 12],
+    styleHint: 'flat',
+  },
+  blues: {
+    label: 'Blues Gamı (6 Nota · ♭5)',
+    desc: 'Blue Note (♭5) eklenmiş duygusal solo gamı',
+    intervals: [0, 3, 5, 6, 7, 10, 12],
+    styleHint: 'flat',
+  },
+  dorian: {
+    label: 'Dorian Modu (Caz Minör)',
+    desc: 'Doğal 6’lı parlak, modern caz/folk minörü',
+    intervals: [0, 2, 3, 5, 7, 9, 10, 12],
+    styleHint: 'flat',
+  },
+  phrygian: {
+    label: 'Phrygian / Kürdi Modu',
+    desc: '♭2 yarım sesle Flamenko ve Anadolu Kürdi rengi',
+    intervals: [0, 1, 3, 5, 7, 8, 10, 12],
+    styleHint: 'flat',
+  },
+  lydian: {
+    label: 'Lydian Modu (Sinematik ♯4)',
+    desc: 'Rüya gibi film müziği parlaklığı (♯4)',
+    intervals: [0, 2, 4, 6, 7, 9, 11, 12],
+    styleHint: 'sharp',
+  },
+  hicaz: {
+    label: 'Hicaz Makamı Dizisi (12-TET)',
+    desc: 'Karakteristik [1, 3, 1, 2] Türk müziği köprüsü',
+    intervals: [0, 1, 4, 5, 7, 8, 10, 12],
+    styleHint: 'mixed',
+  },
 };
 
 const PRACTICE_ROUTINES = [
@@ -143,7 +224,9 @@ export const DailyCoachPanel: React.FC<DailyCoachPanelProps> = ({
   const [rhythmOn, setRhythmOn] = useState(false);
   const [rhythmBpm, setRhythmBpm] = useState(80);
   const [rhythmBeat, setRhythmBeat] = useState(0);
-  const [timingMsg, setTimingMsg] = useState<string>('Metronomu başlatın ve her vuruşta klavyeden herhangi bir tuşa (veya Boşluk tuşuna) basın.');
+  const [timingMsg, setTimingMsg] = useState<string>(
+    'Metronomu başlatın ve her vuruşta klavyeden herhangi bir tuşa (veya Boşluk tuşuna) basın.'
+  );
   const [timingQuality, setTimingQuality] = useState<'idle' | 'ok' | 'warn'>('idle');
   const lastBeatTimeRef = useRef<number>(0);
   const prevPlayedSetRef = useRef<Set<number>>(new Set());
@@ -213,9 +296,15 @@ export const DailyCoachPanel: React.FC<DailyCoachPanelProps> = ({
       setTimingMsg(`İyi! (${isEarly ? 'Hafif erken' : 'Hafif geç'}: ${Math.round(errMs)} ms)`);
     } else {
       setTimingQuality('warn');
-      setTimingMsg(`${isEarly ? 'Biraz erken' : 'Biraz geç'} bastınız (${Math.round(errMs)} ms). Metronomu dinleyip tekrar deneyin.`);
+      setTimingMsg(
+        `${isEarly ? 'Biraz erken' : 'Biraz geç'} bastınız (${Math.round(errMs)} ms). Metronomu dinleyip tekrar deneyin.`
+      );
     }
   };
+
+  // Keep latest tap evaluator in a ref for both piano-key and Spacebar listeners
+  const evaluateTapRef = useRef(evaluateTapTiming);
+  evaluateTapRef.current = evaluateTapTiming;
 
   // Detect any newly pressed piano key during Rhythm Trainer
   useEffect(() => {
@@ -223,13 +312,11 @@ export const DailyCoachPanel: React.FC<DailyCoachPanelProps> = ({
     const newlyPressed = userPlayedMidis.filter((m) => !prevSet.has(m));
     prevPlayedSetRef.current = new Set(userPlayedMidis);
     if (rhythmOn && newlyPressed.length > 0) {
-      evaluateTapTiming();
+      evaluateTapRef.current();
     }
   }, [userPlayedMidis, rhythmOn]);
 
   // Allow Spacebar tap in Rhythm Trainer (capture-phase prevents page scroll)
-  const evaluateTapRef = useRef(evaluateTapTiming);
-  evaluateTapRef.current = evaluateTapTiming;
   useEffect(() => {
     if (!rhythmOn) return;
     const onKey = (e: KeyboardEvent) => {
@@ -256,16 +343,11 @@ export const DailyCoachPanel: React.FC<DailyCoachPanelProps> = ({
   }, [rhythmOn]);
 
   // Compute chord / scale MIDI notes strictly inside Casio SA-11 range (53..84)
-  const rootMeta = useMemo(
-    () => ROOTS.find((r) => r.midi === rootMidi) ?? ROOTS[0],
-    [rootMidi]
-  );
+  const rootMeta = useMemo(() => ROOTS.find((r) => r.midi === rootMidi) ?? ROOTS[0], [rootMidi]);
 
   const formulaNotes = useMemo(() => {
     const f = FORMULAS[formulaKey];
-    return f.intervals
-      .map((iv) => rootMidi + iv)
-      .filter((m) => m >= 53 && m <= 84);
+    return f.intervals.map((iv) => rootMidi + iv).filter((m) => m >= 53 && m <= 84);
   }, [rootMidi, formulaKey]);
 
   const dictAccidentalStyle: AccidentalStyle = useMemo(() => {
@@ -286,7 +368,7 @@ export const DailyCoachPanel: React.FC<DailyCoachPanelProps> = ({
       return;
     }
     clearPreviewTimers();
-    const toneObj = toneCode ? SA11_TONES.find((t) => t.code === toneCode) ?? selectedTone : selectedTone;
+    const toneObj = toneCode ? (SA11_TONES.find((t) => t.code === toneCode) ?? selectedTone) : selectedTone;
     setPlayingPreviewId(previewId);
     notes.forEach((m, i) => {
       const startId = window.setTimeout(() => {
@@ -297,11 +379,14 @@ export const DailyCoachPanel: React.FC<DailyCoachPanelProps> = ({
       }, i * 260);
       previewTimersRef.current.push(startId);
     });
-    const endId = window.setTimeout(() => {
-      previewTimersRef.current = [];
-      setPlayingPreviewId(null);
-      onPreviewNote(null);
-    }, notes.length * 260 + 260);
+    const endId = window.setTimeout(
+      () => {
+        previewTimersRef.current = [];
+        setPlayingPreviewId(null);
+        onPreviewNote(null);
+      },
+      notes.length * 260 + 260
+    );
     previewTimersRef.current.push(endId);
   };
 
@@ -322,7 +407,9 @@ export const DailyCoachPanel: React.FC<DailyCoachPanelProps> = ({
         {/* Daily Practice Goal Card */}
         <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div className="card-header" style={{ marginBottom: 0 }}>
-            <span className="card-title"><Clock size={16} color="var(--accent)" /> Günlük Çalışma Sayacı</span>
+            <span className="card-title">
+              <Clock size={16} color="var(--accent)" /> Günlük Çalışma Sayacı
+            </span>
             <span className={`chip ${dailyStats.streakDays > 0 ? 'ok' : ''} mono`}>
               <Flame size={13} /> {dailyStats.streakDays} Gün Seri
             </span>
@@ -330,30 +417,55 @@ export const DailyCoachPanel: React.FC<DailyCoachPanelProps> = ({
 
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
             <div>
-              <div className="mono" style={{ fontSize: 28, fontWeight: 800, color: 'var(--text-h)', lineHeight: 1.1 }}>
+              <div
+                className="mono"
+                style={{ fontSize: 28, fontWeight: 800, color: 'var(--text-h)', lineHeight: 1.1 }}
+              >
                 {String(mins).padStart(2, '0')}:{String(secs).padStart(2, '0')}
               </div>
               <div style={{ fontSize: 12, color: 'var(--muted)' }}>
                 Günlük Hedef: 15:00 (%{goalPct}) {timerRunning ? '· Sekme değiştirsen de sayar!' : ''}
               </div>
             </div>
-            <button
-              className={`btn ${timerRunning ? 'btn-danger' : 'btn-primary'}`}
-              onClick={onToggleTimer}
-            >
-              {timerRunning ? <><Square size={14} /> Duraklat</> : <><Play size={14} /> Çalışmayı Başlat</>}
+            <button className={`btn ${timerRunning ? 'btn-danger' : 'btn-primary'}`} onClick={onToggleTimer}>
+              {timerRunning ? (
+                <>
+                  <Square size={14} /> Duraklat
+                </>
+              ) : (
+                <>
+                  <Play size={14} /> Çalışmayı Başlat
+                </>
+              )}
             </button>
           </div>
 
-          <div style={{ width: '100%', height: 8, borderRadius: 99, background: '#eae9e5', overflow: 'hidden' }}>
-            <div style={{ width: `${goalPct}%`, height: '100%', background: 'var(--ok)', transition: 'width 0.3s ease' }} />
+          <div
+            style={{
+              width: '100%',
+              height: 8,
+              borderRadius: 99,
+              background: 'var(--border-strong)',
+              overflow: 'hidden',
+            }}
+          >
+            <div
+              style={{
+                width: `${goalPct}%`,
+                height: '100%',
+                background: 'var(--ok)',
+                transition: 'width 0.3s ease',
+              }}
+            />
           </div>
         </div>
 
         {/* Rhythm Timing Accuracy Trainer */}
         <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <div className="card-header" style={{ marginBottom: 0 }}>
-            <span className="card-title"><Activity size={16} color="var(--accent)" /> Ritim & Vuruş Zamanlama Testi</span>
+            <span className="card-title">
+              <Activity size={16} color="var(--accent)" /> Ritim & Vuruş Zamanlama Testi
+            </span>
             <span className="chip mono">{rhythmBpm} BPM</span>
           </div>
 
@@ -365,7 +477,15 @@ export const DailyCoachPanel: React.FC<DailyCoachPanelProps> = ({
                 setRhythmOn((v) => !v);
               }}
             >
-              {rhythmOn ? <><Square size={12} /> Durdur</> : <><Play size={12} /> Başlat</>}
+              {rhythmOn ? (
+                <>
+                  <Square size={12} /> Durdur
+                </>
+              ) : (
+                <>
+                  <Play size={12} /> Başlat
+                </>
+              )}
             </button>
             <input
               type="range"
@@ -374,6 +494,7 @@ export const DailyCoachPanel: React.FC<DailyCoachPanelProps> = ({
               step={5}
               value={rhythmBpm}
               onChange={(e) => setRhythmBpm(Number(e.target.value))}
+              aria-label="Ritim hızı (BPM)"
               style={{ width: 96 }}
             />
             <div style={{ display: 'flex', gap: 5 }}>
@@ -390,7 +511,8 @@ export const DailyCoachPanel: React.FC<DailyCoachPanelProps> = ({
                     justifyContent: 'center',
                     fontSize: 11.5,
                     fontWeight: 700,
-                    background: rhythmBeat === b ? (b === 1 ? 'var(--danger)' : 'var(--accent)') : 'var(--side)',
+                    background:
+                      rhythmBeat === b ? (b === 1 ? 'var(--danger)' : 'var(--accent)') : 'var(--side)',
                     color: rhythmBeat === b ? '#fff' : 'var(--muted)',
                   }}
                 >
@@ -413,14 +535,14 @@ export const DailyCoachPanel: React.FC<DailyCoachPanelProps> = ({
                 timingQuality === 'ok'
                   ? 'var(--ok-soft)'
                   : timingQuality === 'warn'
-                  ? 'var(--warn-soft)'
-                  : 'var(--side)',
+                    ? 'var(--warn-soft)'
+                    : 'var(--side)',
               color:
                 timingQuality === 'ok'
                   ? 'var(--ok)'
                   : timingQuality === 'warn'
-                  ? 'var(--warn)'
-                  : 'var(--muted)',
+                    ? 'var(--warn)'
+                    : 'var(--muted)',
             }}
           >
             {timingMsg}
@@ -431,7 +553,9 @@ export const DailyCoachPanel: React.FC<DailyCoachPanelProps> = ({
       {/* Middle Row: 3 Curated Daily Practice Routines */}
       <div className="card">
         <div className="card-header">
-          <span className="card-title"><Sparkles size={16} color="var(--accent)" /> Hazır Günlük Antrenman Rutinleri</span>
+          <span className="card-title">
+            <Sparkles size={16} color="var(--accent)" /> Hazır Günlük Antrenman Rutinleri
+          </span>
           <span className="card-sub">Her gün 10–20 dakika parmak tekniği ve akıcılık çalışması</span>
         </div>
         <div className="grid-3">
@@ -464,7 +588,15 @@ export const DailyCoachPanel: React.FC<DailyCoachPanelProps> = ({
                     className={`btn btn-sm ${isThisPlaying ? 'btn-danger' : ''}`}
                     onClick={() => playArpeggio(rt.seq, rt.id, rt.tone)}
                   >
-                    {isThisPlaying ? <><Square size={12} /> Durdur</> : <><Play size={12} /> Dinle</>}
+                    {isThisPlaying ? (
+                      <>
+                        <Square size={12} /> Durdur
+                      </>
+                    ) : (
+                      <>
+                        <Play size={12} /> Dinle
+                      </>
+                    )}
                   </button>
                   <button
                     className="btn btn-sm btn-primary"
@@ -489,15 +621,29 @@ export const DailyCoachPanel: React.FC<DailyCoachPanelProps> = ({
       <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
         <div className="card-header" style={{ marginBottom: 0, flexWrap: 'wrap' }}>
           <div>
-            <div className="card-title"><BookMarked size={16} color="var(--accent)" /> İnteraktif Akor & Gam Sözlüğü (12 Kök × 19 Formül)</div>
-            <div className="card-sub">Kök nota ve akor/gam/makam türünü seçin — gerçek bemol/diyezle dizekte görün, dinleyin ve canlı çalışın.</div>
+            <div className="card-title">
+              <BookMarked size={16} color="var(--accent)" /> İnteraktif Akor & Gam Sözlüğü (12 Kök × 19
+              Formül)
+            </div>
+            <div className="card-sub">
+              Kök nota ve akor/gam/makam türünü seçin — gerçek bemol/diyezle dizekte görün, dinleyin ve canlı
+              çalışın.
+            </div>
           </div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <button
               className={`btn btn-sm ${playingPreviewId === 'dict' ? 'btn-danger' : ''}`}
               onClick={() => playArpeggio(formulaNotes, 'dict')}
             >
-              {playingPreviewId === 'dict' ? <><Square size={13} /> Durdur</> : <><Play size={13} /> Sırayla Çal (Arpej)</>}
+              {playingPreviewId === 'dict' ? (
+                <>
+                  <Square size={13} /> Durdur
+                </>
+              ) : (
+                <>
+                  <Play size={13} /> Sırayla Çal (Arpej)
+                </>
+              )}
             </button>
             {formulaNotes.length <= 4 && (
               <button className="btn btn-sm btn-ok" onClick={() => playTogether(formulaNotes)}>
@@ -543,7 +689,9 @@ export const DailyCoachPanel: React.FC<DailyCoachPanelProps> = ({
             onChange={(e) => setFormulaKey(e.target.value as FormulaKey)}
           >
             {(Object.keys(FORMULAS) as FormulaKey[]).map((k) => (
-              <option key={k} value={k}>{FORMULAS[k].label}</option>
+              <option key={k} value={k}>
+                {FORMULAS[k].label}
+              </option>
             ))}
           </select>
 
@@ -553,7 +701,9 @@ export const DailyCoachPanel: React.FC<DailyCoachPanelProps> = ({
         <MusicStaffSVG
           midiSequence={formulaNotes}
           accidentalStyle={dictAccidentalStyle}
-          currentIndex={activePracticeKey === dictPracticeKey && dictCompleted < formulaNotes.length ? dictCompleted : -1}
+          currentIndex={
+            activePracticeKey === dictPracticeKey && dictCompleted < formulaNotes.length ? dictCompleted : -1
+          }
           completedCount={dictCompleted}
           livePlayedMidi={userPlayedMidis[0] ?? null}
           showNoteNames={true}

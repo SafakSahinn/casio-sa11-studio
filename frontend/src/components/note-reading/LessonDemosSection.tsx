@@ -143,7 +143,9 @@ export const LessonDemosSection: React.FC<LessonDemosSectionProps> = ({
           headerAction={
             <>
               {(grandColIdx > 0 || grandEverCompleted) && (
-                <span className={`chip ${grandFinished || grandEverCompleted ? 'ok' : 'accent'} mono text-xs`}>
+                <span
+                  className={`chip ${grandFinished || grandEverCompleted ? 'ok' : 'accent'} mono text-xs`}
+                >
                   {grandFinished || grandEverCompleted
                     ? `✓ İki El Tamam (${grandTotalCols}/${grandTotalCols})`
                     : `İki El: ${grandColIdx}/${grandTotalCols}`}

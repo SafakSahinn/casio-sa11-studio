@@ -434,10 +434,8 @@ def process_wav_audio(
 
     if sampwidth == 2:
         data = np.frombuffer(raw, dtype=np.int16).astype(np.float64) / 32768.0
-    elif sampwidth == 4:
-        data = np.frombuffer(raw, dtype=np.int32).astype(np.float64) / 2147483648.0
     else:
-        raise ValueError(f"Unsupported WAV sample width: {sampwidth} bytes (use 16-bit or 32-bit PCM)")
+        data = np.frombuffer(raw, dtype=np.int32).astype(np.float64) / 2147483648.0
 
     if len(data) == 0:
         raise ValueError("WAV file contains no audio samples.")

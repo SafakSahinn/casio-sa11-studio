@@ -70,16 +70,16 @@ export const ToastHost: React.FC = React.memo(() => {
           t.kind === 'error'
             ? 'var(--danger)'
             : t.kind === 'warn'
-            ? 'var(--warn)'
-            : t.kind === 'ok'
-            ? 'var(--ok)'
-            : 'var(--accent)';
+              ? 'var(--warn)'
+              : t.kind === 'ok'
+                ? 'var(--ok)'
+                : 'var(--accent)';
         return (
           <div
             key={t.id}
             style={{
               pointerEvents: 'auto',
-              background: '#ffffff',
+              background: 'var(--card-bg)',
               color: 'var(--text-h)',
               border: `1.5px solid ${borderColor}`,
               borderLeftWidth: 4,

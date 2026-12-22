@@ -48,7 +48,16 @@ export const LessonTheorySection: React.FC<LessonTheorySectionProps> = ({
             gap: 14,
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 800, fontSize: 15, color: 'var(--accent)' }}>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 8,
+              fontWeight: 800,
+              fontSize: 15,
+              color: 'var(--accent)',
+            }}
+          >
             <Lightbulb size={18} /> Sıfırdan Başlayanlar İçin: Sezgisel Anlatım & Nasıl Çalışmalısın?
           </div>
 
@@ -58,11 +67,28 @@ export const LessonTheorySection: React.FC<LessonTheorySectionProps> = ({
 
           <div className="grid-2" style={{ gap: 14 }}>
             {/* 3-Step Practice Plan */}
-            <div style={{ background: '#ffffff', borderRadius: 10, padding: '14px 16px', border: '1px solid var(--border)' }}>
+            <div
+              style={{
+                background: 'var(--card-bg)',
+                borderRadius: 10,
+                padding: '14px 16px',
+                border: '1px solid var(--border)',
+              }}
+            >
               <div style={{ fontWeight: 750, fontSize: 13.5, color: 'var(--text-h)', marginBottom: 8 }}>
                 🎯 Adım Adım Çalışma Planı (3 Mikro Adım)
               </div>
-              <ol style={{ paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 13.8, color: 'var(--text)', lineHeight: 1.6 }}>
+              <ol
+                style={{
+                  paddingLeft: 18,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 6,
+                  fontSize: 13.8,
+                  color: 'var(--text)',
+                  lineHeight: 1.6,
+                }}
+              >
                 {beginnerGuide.howToStudy.map((stepText, idx) => (
                   <li key={idx}>{stepText}</li>
                 ))}
@@ -71,17 +97,45 @@ export const LessonTheorySection: React.FC<LessonTheorySectionProps> = ({
 
             {/* Common Mistake + SA-11 Practical Tip */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <div style={{ background: '#fffaf2', borderRadius: 10, padding: '12px 14px', border: '1px solid rgba(217, 119, 6, 0.28)' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 750, fontSize: 13, color: 'var(--warn)', marginBottom: 4 }}>
+              <div
+                style={{
+                  background: 'var(--warn-soft)',
+                  borderRadius: 10,
+                  padding: '12px 14px',
+                  border: '1px solid rgba(217, 119, 6, 0.28)',
+                }}
+              >
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    fontWeight: 750,
+                    fontSize: 13,
+                    color: 'var(--warn)',
+                    marginBottom: 4,
+                  }}
+                >
                   <AlertTriangle size={14} /> Yeni Başlayanların Sık Yaptığı Hata
                 </div>
-                <div style={{ fontSize: 13.4, color: 'var(--text)', lineHeight: 1.55 }}>{beginnerGuide.commonMistake}</div>
+                <div style={{ fontSize: 13.4, color: 'var(--text)', lineHeight: 1.55 }}>
+                  {beginnerGuide.commonMistake}
+                </div>
               </div>
-              <div style={{ background: '#f2fbf7', borderRadius: 10, padding: '12px 14px', border: '1px solid rgba(47, 158, 110, 0.28)' }}>
+              <div
+                style={{
+                  background: 'var(--ok-soft)',
+                  borderRadius: 10,
+                  padding: '12px 14px',
+                  border: '1px solid rgba(47, 158, 110, 0.28)',
+                }}
+              >
                 <div style={{ fontWeight: 750, fontSize: 13, color: 'var(--ok)', marginBottom: 4 }}>
                   🎹 Casio SA-11 Pratik İpucu
                 </div>
-                <div style={{ fontSize: 13.4, color: 'var(--text)', lineHeight: 1.55 }}>{beginnerGuide.sa11Tip}</div>
+                <div style={{ fontSize: 13.4, color: 'var(--text)', lineHeight: 1.55 }}>
+                  {beginnerGuide.sa11Tip}
+                </div>
               </div>
             </div>
           </div>
@@ -91,45 +145,95 @@ export const LessonTheorySection: React.FC<LessonTheorySectionProps> = ({
       {/* Rich, Accessible Music Lesson Explanation + Compact Optional Physics/Math Sidebar */}
       <div className="grid-study-split">
         {/* Left (Wider): Collapsible 3-Part Lesson Narrative */}
-        <div style={{ background: '#ffffff', borderRadius: 12, padding: '18px 20px', border: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
-            <div style={{ fontWeight: 800, fontSize: 15.5, color: 'var(--text-h)', display: 'flex', alignItems: 'center', gap: 8 }}>
-              <BookOpen size={17} color="var(--accent)" /> Detaylı Konu Anlatımı ({beginnerGuide ? `${beginnerGuide.lessonSections.length} Bölüm` : 'Teori'})
+        <div
+          style={{
+            background: 'var(--card-bg)',
+            borderRadius: 12,
+            padding: '18px 20px',
+            border: '1px solid var(--border)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 14,
+          }}
+        >
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 10,
+              flexWrap: 'wrap',
+            }}
+          >
+            <div
+              style={{
+                fontWeight: 800,
+                fontSize: 15.5,
+                color: 'var(--text-h)',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 8,
+              }}
+            >
+              <BookOpen size={17} color="var(--accent)" /> Detaylı Konu Anlatımı (
+              {beginnerGuide ? `${beginnerGuide.lessonSections.length} Bölüm` : 'Teori'})
             </div>
             <button className="btn btn-sm" onClick={onToggleDetailedReading}>
               {showDetailedReading ? 'Özete Daralt ▲' : 'Tüm Bölümleri Oku ▼'}
             </button>
           </div>
-          {beginnerGuide ? (
-            (showDetailedReading ? beginnerGuide.lessonSections : beginnerGuide.lessonSections.slice(0, 1)).map((sec, i) => (
-              <div key={i} style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-                <h3 style={{ fontSize: 14.5, fontWeight: 750, color: 'var(--text-h)' }}>{sec.heading}</h3>
-                <p style={{ fontSize: 14.4, color: 'var(--text)', lineHeight: 1.72, whiteSpace: 'pre-line' }}>
-                  {sec.body}
-                </p>
-              </div>
-            ))
-          ) : (
-            (showDetailedReading ? currentLesson.deepTheory : currentLesson.deepTheory.slice(0, 1)).map((para, i) => (
-              <p key={i} style={{ fontSize: 14.4, color: 'var(--text)', lineHeight: 1.72 }}>
-                {para}
-              </p>
-            ))
-          )}
+          {beginnerGuide
+            ? (showDetailedReading
+                ? beginnerGuide.lessonSections
+                : beginnerGuide.lessonSections.slice(0, 1)
+              ).map((sec, i) => (
+                <div key={i} style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+                  <h3 style={{ fontSize: 14.5, fontWeight: 750, color: 'var(--text-h)' }}>{sec.heading}</h3>
+                  <p
+                    style={{ fontSize: 14.4, color: 'var(--text)', lineHeight: 1.72, whiteSpace: 'pre-line' }}
+                  >
+                    {sec.body}
+                  </p>
+                </div>
+              ))
+            : (showDetailedReading ? currentLesson.deepTheory : currentLesson.deepTheory.slice(0, 1)).map(
+                (para, i) => (
+                  <p key={i} style={{ fontSize: 14.4, color: 'var(--text)', lineHeight: 1.72 }}>
+                    {para}
+                  </p>
+                )
+              )}
           {!showDetailedReading && beginnerGuide && beginnerGuide.lessonSections.length > 1 && (
             <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>
-              +{beginnerGuide.lessonSections.length - 1} alt başlık daha var — istersen yukarıdan genişlet ya da doğrudan aşağıdaki pratiğe geç!
+              +{beginnerGuide.lessonSections.length - 1} alt başlık daha var — istersen yukarıdan genişlet ya
+              da doğrudan aşağıdaki pratiğe geç!
             </div>
           )}
         </div>
 
         {/* Right: Key Summary Rules + Light Optional Physics & Math Box */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <div style={{ background: 'var(--side)', borderRadius: 12, padding: '16px 18px', border: '1px solid var(--border)' }}>
+          <div
+            style={{
+              background: 'var(--side)',
+              borderRadius: 12,
+              padding: '16px 18px',
+              border: '1px solid var(--border)',
+            }}
+          >
             <div style={{ fontWeight: 800, fontSize: 14, marginBottom: 8, color: 'var(--text-h)' }}>
               📌 Akılda Kalacak Özet Kurallar
             </div>
-            <ul style={{ paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 7, fontSize: 13.8, lineHeight: 1.65 }}>
+            <ul
+              style={{
+                paddingLeft: 18,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 7,
+                fontSize: 13.8,
+                lineHeight: 1.65,
+              }}
+            >
               {currentLesson.rules.map((r, i) => (
                 <li key={i}>{r}</li>
               ))}
@@ -139,7 +243,7 @@ export const LessonTheorySection: React.FC<LessonTheorySectionProps> = ({
           {/* Light, Non-Intimidating Engineering / Math Side Note with Expand Trigger */}
           <div
             style={{
-              background: '#f7f8ff',
+              background: 'var(--accent-soft)',
               border: '1px solid rgba(61, 90, 254, 0.22)',
               borderRadius: 12,
               padding: '15px 17px',
@@ -148,8 +252,25 @@ export const LessonTheorySection: React.FC<LessonTheorySectionProps> = ({
               gap: 10,
             }}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13.2, fontWeight: 800, color: 'var(--accent)' }}>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: 8,
+                flexWrap: 'wrap',
+              }}
+            >
+              <span
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  fontSize: 13.2,
+                  fontWeight: 800,
+                  color: 'var(--accent)',
+                }}
+              >
                 <Sigma size={15} /> Meraklısına: Fizik, Dalga & Matematik
               </span>
               <button
@@ -183,8 +304,25 @@ export const LessonTheorySection: React.FC<LessonTheorySectionProps> = ({
             gap: 16,
           }}
         >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-            <div style={{ fontWeight: 800, fontSize: 15, color: 'var(--accent)', display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: 8,
+            }}
+          >
+            <div
+              style={{
+                fontWeight: 800,
+                fontSize: 15,
+                color: 'var(--accent)',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 8,
+              }}
+            >
               <Sigma size={17} /> Meraklısına Laboratuvarı — İnteraktif Grafik, Akustik & Matematiksel Analiz
             </div>
             <button className="btn btn-sm" onClick={onCloseTechFormula}>
@@ -209,19 +347,42 @@ export const LessonTheorySection: React.FC<LessonTheorySectionProps> = ({
 
           {/* Deep Physics / Music-Math Analysis + Formula Box */}
           <div className={currentLesson.formulaBox ? 'grid-2' : ''} style={{ gap: 14, alignItems: 'start' }}>
-            <div style={{ background: '#ffffff', borderRadius: 10, padding: '14px 16px', border: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div
+              style={{
+                background: 'var(--card-bg)',
+                borderRadius: 10,
+                padding: '14px 16px',
+                border: '1px solid var(--border)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 8,
+              }}
+            >
               <div style={{ fontWeight: 750, fontSize: 13.5, color: 'var(--text-h)' }}>
                 🔬 Derin Akademik & Akustik Analiz
               </div>
               {currentLesson.deepTheory.map((para, i) => (
-                <p key={i} style={{ fontSize: 13.5, color: 'var(--text)', lineHeight: 1.68, whiteSpace: 'pre-line' }}>
+                <p
+                  key={i}
+                  style={{ fontSize: 13.5, color: 'var(--text)', lineHeight: 1.68, whiteSpace: 'pre-line' }}
+                >
                   {para}
                 </p>
               ))}
             </div>
 
             {currentLesson.formulaBox && (
-              <div style={{ background: '#ffffff', borderRadius: 10, padding: '14px 16px', border: '1px solid rgba(61, 90, 254, 0.22)', display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <div
+                style={{
+                  background: 'var(--card-bg)',
+                  borderRadius: 10,
+                  padding: '14px 16px',
+                  border: '1px solid rgba(61, 90, 254, 0.22)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 8,
+                }}
+              >
                 <div style={{ fontWeight: 750, fontSize: 13.5, color: 'var(--accent)' }}>
                   📐 {currentLesson.formulaBox.title}
                 </div>
@@ -231,7 +392,7 @@ export const LessonTheorySection: React.FC<LessonTheorySectionProps> = ({
                     fontSize: 13.8,
                     fontWeight: 700,
                     color: 'var(--text-h)',
-                    background: '#f4f6ff',
+                    background: 'var(--accent-soft)',
                     padding: '10px 12px',
                     borderRadius: 8,
                     border: '1px solid rgba(61, 90, 254, 0.16)',

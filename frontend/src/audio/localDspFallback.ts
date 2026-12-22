@@ -104,7 +104,7 @@ interface PrototypePoleStage {
 interface PrototypeSpec {
   pairs: PrototypePoleStage[];
   realPoleScale: number | null; // For odd orders: ratio of real pole |p_real| to wc
-  dcGain: number;               // Even-order Chebyshev I passband normalization 1 / sqrt(1 + eps^2)
+  dcGain: number; // Even-order Chebyshev I passband normalization 1 / sqrt(1 + eps^2)
 }
 
 // Exact classical analog lowpass prototype pole radii & Q factors (normalized to cutoff wc = 1)
@@ -116,13 +116,44 @@ function getPrototypeSpec(approx: ApproximationType, order: number, rp: number):
     // Exact Bessel-Thomson poles normalized so -3 dB magnitude occurs at wc = 1 rad/s
     const besselTable: Record<number, { pairs: Array<[number, number]>; real?: number }> = {
       1: { pairs: [], real: 1.0 },
-      2: { pairs: [[0.5774, 1.2720]] },
-      3: { pairs: [[0.6910, 1.4476]], real: 1.3227 },
-      4: { pairs: [[0.5219, 1.4302], [0.8055, 1.6034]] },
-      5: { pairs: [[0.5635, 1.5563], [0.9165, 1.7554]], real: 1.5023 },
-      6: { pairs: [[0.5103, 1.6040], [0.6112, 1.6892], [1.0233, 1.9047]] },
-      7: { pairs: [[0.5324, 1.7164], [0.6608, 1.8224], [1.1262, 2.0494]], real: 1.6844 },
-      8: { pairs: [[0.5060, 1.7785], [0.5596, 1.8321], [0.7109, 1.9532], [1.2257, 2.1887]] },
+      2: { pairs: [[0.5774, 1.272]] },
+      3: { pairs: [[0.691, 1.4476]], real: 1.3227 },
+      4: {
+        pairs: [
+          [0.5219, 1.4302],
+          [0.8055, 1.6034],
+        ],
+      },
+      5: {
+        pairs: [
+          [0.5635, 1.5563],
+          [0.9165, 1.7554],
+        ],
+        real: 1.5023,
+      },
+      6: {
+        pairs: [
+          [0.5103, 1.604],
+          [0.6112, 1.6892],
+          [1.0233, 1.9047],
+        ],
+      },
+      7: {
+        pairs: [
+          [0.5324, 1.7164],
+          [0.6608, 1.8224],
+          [1.1262, 2.0494],
+        ],
+        real: 1.6844,
+      },
+      8: {
+        pairs: [
+          [0.506, 1.7785],
+          [0.5596, 1.8321],
+          [0.7109, 1.9532],
+          [1.2257, 2.1887],
+        ],
+      },
     };
     const entry = besselTable[order] ?? besselTable[4];
     return {
@@ -159,10 +190,7 @@ function getPrototypeSpec(approx: ApproximationType, order: number, rp: number):
       ? Math.max(0.05, Math.sinh(mu))
       : 1.0
     : null;
-  const dcGain =
-    (approx === 'cheby1' || approx === 'ellip') && !hasReal
-      ? 1 / Math.sqrt(1 + eps * eps)
-      : 1.0;
+  const dcGain = (approx === 'cheby1' || approx === 'ellip') && !hasReal ? 1 / Math.sqrt(1 + eps * eps) : 1.0;
 
   return { pairs, realPoleScale, dcGain };
 }
@@ -248,10 +276,16 @@ function makeBiquadSOS(
   return [b0 / a0, b1 / a0, b2 / a0, 1.0, a1 / a0, a2 / a0];
 }
 
-function evalSosFreqResponse(sos: number[][], freqHz: number, fs: number): { magDb: number; phaseRad: number } {
+function evalSosFreqResponse(
+  sos: number[][],
+  freqHz: number,
+  fs: number
+): { magDb: number; phaseRad: number } {
   const w = (2 * Math.PI * freqHz) / fs;
-  const c1 = Math.cos(-w), s1 = Math.sin(-w);
-  const c2 = Math.cos(-2 * w), s2 = Math.sin(-2 * w);
+  const c1 = Math.cos(-w),
+    s1 = Math.sin(-w);
+  const c2 = Math.cos(-2 * w),
+    s2 = Math.sin(-2 * w);
 
   let reTot = 1;
   let imTot = 0;
@@ -332,22 +366,22 @@ export function designActiveFilterLocal(params: FilterDesignParams): FilterDesig
   }
 
   // Apply even-order Chebyshev I passband gain normalization (1 / sqrt(1 + eps^2)) cleanly to first SOS section
-  if (sos.length > 0 && Math.abs(proto.dcGain - 1.0) > 1e-6 && (ftype === 'lowpass' || ftype === 'highpass')) {
+  if (
+    sos.length > 0 &&
+    Math.abs(proto.dcGain - 1.0) > 1e-6 &&
+    (ftype === 'lowpass' || ftype === 'highpass')
+  ) {
     sos[0][0] *= proto.dcGain;
     sos[0][1] *= proto.dcGain;
     sos[0][2] *= proto.dcGain;
   }
 
   const f0Ref =
-    (ftype === 'bandpass' || ftype === 'bandstop') && fcHigh && fcHigh > fc
-      ? Math.sqrt(fc * fcHigh)
-      : fc;
+    (ftype === 'bandpass' || ftype === 'bandstop') && fcHigh && fcHigh > fc ? Math.sqrt(fc * fcHigh) : fc;
 
   if (hasRealPole && proto.realPoleScale !== null) {
     const fReal =
-      ftype === 'highpass'
-        ? f0Ref / Math.max(0.05, proto.realPoleScale)
-        : f0Ref * proto.realPoleScale;
+      ftype === 'highpass' ? f0Ref / Math.max(0.05, proto.realPoleScale) : f0Ref * proto.realPoleScale;
     const wReal = 2 * Math.PI * fReal;
     const rVal = 1 / (Math.max(wReal, 1e-6) * cBase);
     poles.push({ re: Number((-wReal).toFixed(2)), im: 0 });
@@ -366,8 +400,7 @@ export function designActiveFilterLocal(params: FilterDesignParams): FilterDesig
   }
 
   proto.pairs.forEach(({ q, freqScale }) => {
-    const fStage =
-      ftype === 'highpass' ? f0Ref / Math.max(0.05, freqScale) : f0Ref * freqScale;
+    const fStage = ftype === 'highpass' ? f0Ref / Math.max(0.05, freqScale) : f0Ref * freqScale;
     const wStage = 2 * Math.PI * fStage;
     const sigma = -wStage / (2 * q);
     const omega = wStage * Math.sqrt(Math.max(0, 1 - 1 / (4 * q * q)));
@@ -521,7 +554,11 @@ export function sosFiltFilt(x: Float64Array, sos: number[][]): Float64Array {
   return bwd.subarray(padLen, padLen + N);
 }
 
-function computeSimpleSpectrum(samples: Float64Array, fs: number, nBins = 72): { freqs: number[]; mag_db: number[] } {
+function computeSimpleSpectrum(
+  samples: Float64Array,
+  fs: number,
+  nBins = 72
+): { freqs: number[]; mag_db: number[] } {
   if (samples.length < 64 || nBins < 2 || !Number.isFinite(fs) || fs <= 100) {
     return { freqs: [], mag_db: [] };
   }
@@ -599,9 +636,11 @@ function parseWavBuffer(arr: ArrayBuffer): { data: Float64Array; fs: number } {
       numChannels = view.getUint16(payloadStart + 2, true);
       fs = view.getUint32(payloadStart + 4, true);
       bitsPerSample = view.getUint16(payloadStart + 14, true);
-    } else if (chunkId === 'data') {
+    } else if (chunkId === 'data' && dataOffset < 0) {
       dataOffset = payloadStart;
       dataSize = clampedSize;
+    }
+    if (audioFormat !== 0 && dataOffset >= 0) {
       break;
     }
     // RIFF chunks are word-aligned (even byte boundary)
@@ -609,7 +648,9 @@ function parseWavBuffer(arr: ArrayBuffer): { data: Float64Array; fs: number } {
   }
 
   if (audioFormat !== 1 || (bitsPerSample !== 16 && bitsPerSample !== 32)) {
-    throw new Error(`Desteklenmeyen WAV formatı (PCM 16/32-bit bekleniyor, gelen: format=${audioFormat}, ${bitsPerSample}-bit).`);
+    throw new Error(
+      `Desteklenmeyen WAV formatı (PCM 16/32-bit bekleniyor, gelen: format=${audioFormat}, ${bitsPerSample}-bit).`
+    );
   }
   if (numChannels < 1 || numChannels > 8) {
     throw new Error(`Desteklenmeyen kanal sayısı: ${numChannels}`);

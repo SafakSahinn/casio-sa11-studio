@@ -428,7 +428,10 @@ export function useLineInPitchEngine({
             const ratio = medianFreq / f3;
             const oct = Math.max(-1, Math.min(1, Math.round(Math.log2(ratio))));
             const expectedF = f3 * Math.pow(2, oct);
-            const centsOffset = Math.max(-50, Math.min(50, Math.round(1200 * Math.log2(medianFreq / expectedF))));
+            const centsOffset = Math.max(
+              -50,
+              Math.min(50, Math.round(1200 * Math.log2(medianFreq / expectedF)))
+            );
 
             octaveShiftRef.current = oct;
             tuningCentsRef.current = centsOffset;
@@ -513,7 +516,15 @@ export function useLineInPitchEngine({
       setDetectedMidi(null);
       setDetectedChordMidis([]);
     };
-  }, [isLineInConnected, effectivePolyphonicMode]);
+  }, [
+    isLineInConnected,
+    effectivePolyphonicMode,
+    setDetectedNoteLabel,
+    setLearnedBeepHz,
+    setOctaveShift,
+    setTuningCents,
+    setVolRefMaxDb,
+  ]);
 
   const resetOnDisconnect = () => {
     setIsCalibrating(false);

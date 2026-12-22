@@ -1,15 +1,15 @@
 // Casio SA-11 Authentic Specifications, 32-Key Map (F3–C6), 100-Tone Bank & Music Theory Curriculum
 
 export interface SA11Key {
-  index: number;       // 0..31
-  midi: number;        // 53 (F3) .. 84 (C6)
-  note: string;        // e.g. "F3", "F#3", "C4"
-  solfege: string;     // e.g. "Fa", "Fa♯", "Do"
-  freq: number;        // Hz
+  index: number; // 0..31
+  midi: number; // 53 (F3) .. 84 (C6)
+  note: string; // e.g. "F3", "F#3", "C4"
+  solfege: string; // e.g. "Fa", "Fa♯", "Do"
+  freq: number; // Hz
   isBlack: boolean;
-  whiteIndex: number;  // 0..18 for white keys, or preceding white key index for black keys
+  whiteIndex: number; // 0..18 for white keys, or preceding white key index for black keys
   rhythmOrAccomp: string; // Authentic SA-11 printed label above key
-  pcKey?: string;      // Optional PC keyboard shortcut for quick testing
+  pcKey?: string; // Optional PC keyboard shortcut for quick testing
 }
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
@@ -17,20 +17,66 @@ const SOLFEGE_TR = ['Do', 'Do♯', 'Re', 'Re♯', 'Mi', 'Fa', 'Fa♯', 'Sol', 'S
 
 // Authentic 19 Auto-Rhythms (white keys) & 13 Super Accompaniment Patterns (black keys) from Casio SA-11 Manual p.4
 export const SA11_AUTO_RHYTHMS = [
-  'ROCK 1', 'ROCK 2', '16 BEAT 1', '16 BEAT 2', 'DISCO 1', 'DISCO 2', 'DISCO 3',
-  'POPS 1', 'POPS 2', 'POPS 3', 'SLOW ROCK', 'SWING', 'MARCH', 'REGGAE',
-  'TANGO', 'SAMBA', 'BOSSA NOVA', 'BEGUINE', 'WALTZ',
+  'ROCK 1',
+  'ROCK 2',
+  '16 BEAT 1',
+  '16 BEAT 2',
+  'DISCO 1',
+  'DISCO 2',
+  'DISCO 3',
+  'POPS 1',
+  'POPS 2',
+  'POPS 3',
+  'SLOW ROCK',
+  'SWING',
+  'MARCH',
+  'REGGAE',
+  'TANGO',
+  'SAMBA',
+  'BOSSA NOVA',
+  'BEGUINE',
+  'WALTZ',
 ];
 
 export const SA11_SUPER_ACCOMP = [
-  'ROCK', 'POPS', 'FUNK', 'SLOW ROCK', 'LATIN', 'JUNGLE', 'ORIENT',
-  'BAGPIPER', 'FANFARE', "CHILD'S PLAY", 'CLASSICAL', 'COMPUTER', 'NEW AGE MUSIC',
+  'ROCK',
+  'POPS',
+  'FUNK',
+  'SLOW ROCK',
+  'LATIN',
+  'JUNGLE',
+  'ORIENT',
+  'BAGPIPER',
+  'FANFARE',
+  "CHILD'S PLAY",
+  'CLASSICAL',
+  'COMPUTER',
+  'NEW AGE MUSIC',
 ];
 
 const PC_SHORTCUTS: Record<number, string> = {
-  53: 'z', 54: '1', 55: 'x', 56: '2', 57: 'c', 58: '3', 59: 'v',
-  60: 'a', 61: 'w', 62: 's', 63: 'e', 64: 'd', 65: 'f', 66: 't',
-  67: 'g', 68: 'y', 69: 'h', 70: 'u', 71: 'j', 72: 'k', 73: 'o', 74: 'l',
+  53: 'z',
+  54: '1',
+  55: 'x',
+  56: '2',
+  57: 'c',
+  58: '3',
+  59: 'v',
+  60: 'a',
+  61: 'w',
+  62: 's',
+  63: 'e',
+  64: 'd',
+  65: 'f',
+  66: 't',
+  67: 'g',
+  68: 'y',
+  69: 'h',
+  70: 'u',
+  71: 'j',
+  72: 'k',
+  73: 'o',
+  74: 'l',
 };
 
 export function midiToFreq(midi: number): number {
@@ -53,9 +99,7 @@ export const SA11_KEYS: SA11Key[] = (() => {
       whiteIdx += 1;
     }
 
-    const label = isBlack
-      ? SA11_SUPER_ACCOMP[blackCount++] ?? ''
-      : SA11_AUTO_RHYTHMS[whiteIdx] ?? '';
+    const label = isBlack ? (SA11_SUPER_ACCOMP[blackCount++] ?? '') : (SA11_AUTO_RHYTHMS[whiteIdx] ?? '');
 
     keys.push({
       index: i,
@@ -116,35 +160,115 @@ export interface SA11Tone {
 
 const RAW_TONE_NAMES: string[] = [
   // 00-09
-  'Piano', 'Elec Piano', 'Honky-Tonk Piano', 'Harpsichord', 'Jazz Organ',
-  'Elec Organ', 'Pipe Organ', 'Church Organ', 'Street Organ', 'Accordion',
+  'Piano',
+  'Elec Piano',
+  'Honky-Tonk Piano',
+  'Harpsichord',
+  'Jazz Organ',
+  'Elec Organ',
+  'Pipe Organ',
+  'Church Organ',
+  'Street Organ',
+  'Accordion',
   // 10-19
-  'Brass Ens', 'Warm Brass', 'Trumpet', 'Tuba', 'Brass Hit',
-  'Wind Ens', 'English Horn', 'Oboe', 'Bassoon', 'Clarinet',
+  'Brass Ens',
+  'Warm Brass',
+  'Trumpet',
+  'Tuba',
+  'Brass Hit',
+  'Wind Ens',
+  'English Horn',
+  'Oboe',
+  'Bassoon',
+  'Clarinet',
   // 20-29
-  'Samba Whistle', 'Whistle', 'Quena', 'Flute', 'Flute-Vib',
-  'Ocarina', 'Bagpipe', 'Harmonica', 'Chorus', 'Brass-Strings',
+  'Samba Whistle',
+  'Whistle',
+  'Quena',
+  'Flute',
+  'Flute-Vib',
+  'Ocarina',
+  'Bagpipe',
+  'Harmonica',
+  'Chorus',
+  'Brass-Strings',
   // 30-39
-  'Strings', 'Warm Strings', 'Violin', 'Violin-Piano', 'Cello',
-  'Elec Guitar', 'Jazz Guitar', 'Mute Guitar', 'Metal Guitar', 'Slap Bass',
+  'Strings',
+  'Warm Strings',
+  'Violin',
+  'Violin-Piano',
+  'Cello',
+  'Elec Guitar',
+  'Jazz Guitar',
+  'Mute Guitar',
+  'Metal Guitar',
+  'Slap Bass',
   // 40-49
-  'Elec Bass', 'Wood Bass', 'Snare Bass', 'Ukulele', 'Banjo',
-  'Sitar', 'Mandolin', 'Harp', 'Taishokoto', 'Shamisen',
+  'Elec Bass',
+  'Wood Bass',
+  'Snare Bass',
+  'Ukulele',
+  'Banjo',
+  'Sitar',
+  'Mandolin',
+  'Harp',
+  'Taishokoto',
+  'Shamisen',
   // 50-59
-  'Synth-Piano', 'Synth-Celesta', 'Synth-Clavi', 'Synth-Accordion', 'Synth-Brass',
-  'Synth-Reed', 'Synth-Lead', 'Synth-Strings', 'Synth-Guitar', 'Synth-Bass',
+  'Synth-Piano',
+  'Synth-Celesta',
+  'Synth-Clavi',
+  'Synth-Accordion',
+  'Synth-Brass',
+  'Synth-Reed',
+  'Synth-Lead',
+  'Synth-Strings',
+  'Synth-Guitar',
+  'Synth-Bass',
   // 60-69
-  'Glass Harmonica', 'Fantasy', 'Waw Voice', 'Twinkle Echo', 'Metal Lead',
-  'Cathedral', 'Cosmic Dance', 'Plunk Extend', 'Pop Lead', 'Pearl Drop',
+  'Glass Harmonica',
+  'Fantasy',
+  'Waw Voice',
+  'Twinkle Echo',
+  'Metal Lead',
+  'Cathedral',
+  'Cosmic Dance',
+  'Plunk Extend',
+  'Pop Lead',
+  'Pearl Drop',
   // 70-79
-  'Airplane', 'Ambulance', 'Insect', 'Emergency Alarm', 'Laser Beam',
-  'Cosmic Sound', 'Telephone', 'Car Horn', 'Computer Sound', 'Typewriter',
+  'Airplane',
+  'Ambulance',
+  'Insect',
+  'Emergency Alarm',
+  'Laser Beam',
+  'Cosmic Sound',
+  'Telephone',
+  'Car Horn',
+  'Computer Sound',
+  'Typewriter',
   // 80-89
-  'Vibraphone', 'Marimba', 'Church Bells', 'Bells', 'Gamelan',
-  'Afro Percussion', 'Ethnic Percussion', 'Sample Percussion', 'Matsuri', 'Wadaiko',
+  'Vibraphone',
+  'Marimba',
+  'Church Bells',
+  'Bells',
+  'Gamelan',
+  'Afro Percussion',
+  'Ethnic Percussion',
+  'Sample Percussion',
+  'Matsuri',
+  'Wadaiko',
   // 90-99
-  'Triangle', 'Conga/Agogo', 'Cowbell/Clave', 'Tom', 'Rock Drum',
-  'Swing Drum', 'Bass/Piano (Split)', 'Bass/Trumpet (Split)', 'Piano/Flute (Split)', 'Strings/Oboe (Split)',
+  'Triangle',
+  'Conga/Agogo',
+  'Cowbell/Clave',
+  'Tom',
+  'Rock Drum',
+  'Swing Drum',
+  'Bass/Piano (Split)',
+  'Bass/Trumpet (Split)',
+  'Piano/Flute (Split)',
+  'Strings/Oboe (Split)',
 ];
 
 function classifyTone(idx: number): {
@@ -159,9 +283,16 @@ function classifyTone(idx: number): {
   if (idx <= 9) {
     return {
       category: 'Piyano & Org',
-      description: 'Klasik tuşlu çalgı PCM tonu. Akor eşlikleri ve temel melodi eğitimi için dengeli harmonik yapı sunar.',
-      playingTip: 'SA-11 4 nota polifoniktir; sol elde 1 bas nota + sağ elde 3 sesli akor (triad) ile temiz sonuç alırsınız.',
-      recommendedFilter: { approx: 'bessel', ftype: 'lowpass', fc: 6200, reason: '8-bit piyano/org ataklarını bozmadan üst frekans tıslamasını yumuşatır.' },
+      description:
+        'Klasik tuşlu çalgı PCM tonu. Akor eşlikleri ve temel melodi eğitimi için dengeli harmonik yapı sunar.',
+      playingTip:
+        'SA-11 4 nota polifoniktir; sol elde 1 bas nota + sağ elde 3 sesli akor (triad) ile temiz sonuç alırsınız.',
+      recommendedFilter: {
+        approx: 'bessel',
+        ftype: 'lowpass',
+        fc: 6200,
+        reason: '8-bit piyano/org ataklarını bozmadan üst frekans tıslamasını yumuşatır.',
+      },
       practiceMidi: [60, 64, 67, 72, 67, 64, 60],
       synthWave: idx >= 4 ? 'sawtooth' : 'triangle',
       synthDecay: idx >= 4 ? 0.65 : 0.45,
@@ -171,8 +302,15 @@ function classifyTone(idx: number): {
     return {
       category: 'Bakır & Üflemeli',
       description: 'Nefesli ve bakır üflemeli karakterli ton. Belirgin orta-yüksek harmoniklere sahiptir.',
-      playingTip: 'Legato (notaları birbirine bağlayarak) çalmak nefesli hissiyatını güçlendirir; kısa nefes boşlukları bırakın.',
-      recommendedFilter: { approx: 'butterworth', ftype: 'bandpass', fc: 150, fcHigh: 4800, reason: 'Üflemeli formant bandını korurken 50 Hz uğultuyu ve dijital parlaklığı dengeler.' },
+      playingTip:
+        'Legato (notaları birbirine bağlayarak) çalmak nefesli hissiyatını güçlendirir; kısa nefes boşlukları bırakın.',
+      recommendedFilter: {
+        approx: 'butterworth',
+        ftype: 'bandpass',
+        fc: 150,
+        fcHigh: 4800,
+        reason: 'Üflemeli formant bandını korurken 50 Hz uğultuyu ve dijital parlaklığı dengeler.',
+      },
       practiceMidi: [65, 67, 69, 72, 74, 72, 69, 65],
       synthWave: idx <= 14 ? 'sawtooth' : 'sine',
       synthDecay: 0.55,
@@ -181,9 +319,16 @@ function classifyTone(idx: number): {
   if (idx <= 38) {
     return {
       category: 'Yaylı & Gitar',
-      description: 'Yaylı enstrüman veya elektro/caz gitar PCM tınısı. Melodik solo ve arka plan padleri için uygundur.',
-      playingTip: 'Yaylılarda uzun basılı notalar, gitarlarda ise staccato (kısa vuruşlu) ritmik kalıplar deneyin.',
-      recommendedFilter: { approx: 'cheby1', ftype: 'lowpass', fc: 5200, reason: 'Yaylı ve gitar gövdesine sıcak analog karakter kazandırır.' },
+      description:
+        'Yaylı enstrüman veya elektro/caz gitar PCM tınısı. Melodik solo ve arka plan padleri için uygundur.',
+      playingTip:
+        'Yaylılarda uzun basılı notalar, gitarlarda ise staccato (kısa vuruşlu) ritmik kalıplar deneyin.',
+      recommendedFilter: {
+        approx: 'cheby1',
+        ftype: 'lowpass',
+        fc: 5200,
+        reason: 'Yaylı ve gitar gövdesine sıcak analog karakter kazandırır.',
+      },
       practiceMidi: [60, 62, 64, 67, 69, 67, 64, 62],
       synthWave: 'sawtooth',
       synthDecay: 0.5,
@@ -192,9 +337,19 @@ function classifyTone(idx: number): {
   if (idx <= 49) {
     return {
       category: 'Bas & Etnik',
-      description: 'Alt frekans basları ve geleneksel telli/etnik enstrümanlar (Sitar, Shamisen, Banjo, Harp).',
-      playingTip: 'Bas tonlarını klavyenin sol yarısında (F3–C4), etnik tellileri orta-üst oktavlarda arpej şeklinde çalın.',
-      recommendedFilter: { approx: 'butterworth', ftype: 'lowpass', fc: idx <= 42 ? 1800 : 5800, reason: idx <= 42 ? 'Bas temel frekansını güçlendirir, üst parazitleri temizler.' : 'Telli tınısının parlaklığını koruyarak gürültüyü azaltır.' },
+      description:
+        'Alt frekans basları ve geleneksel telli/etnik enstrümanlar (Sitar, Shamisen, Banjo, Harp).',
+      playingTip:
+        'Bas tonlarını klavyenin sol yarısında (F3–C4), etnik tellileri orta-üst oktavlarda arpej şeklinde çalın.',
+      recommendedFilter: {
+        approx: 'butterworth',
+        ftype: 'lowpass',
+        fc: idx <= 42 ? 1800 : 5800,
+        reason:
+          idx <= 42
+            ? 'Bas temel frekansını güçlendirir, üst parazitleri temizler.'
+            : 'Telli tınısının parlaklığını koruyarak gürültüyü azaltır.',
+      },
       practiceMidi: idx <= 42 ? [53, 55, 57, 60, 57, 55, 53] : [62, 65, 67, 69, 74, 69, 67],
       synthWave: 'triangle',
       synthDecay: 0.35,
@@ -204,8 +359,14 @@ function classifyTone(idx: number): {
     return {
       category: 'Synth & Pad',
       description: '1990 dönemi Casio lo-fi dijital sentezleyici, atmosferik pad ve retro lead tonları.',
-      playingTip: 'Kayıt Stüdyosu ve Music Maker modlarında davul ritmi üzerine melodi/arpej katmanı olarak harika çalışır.',
-      recommendedFilter: { approx: 'cheby1', ftype: 'lowpass', fc: 4200, reason: 'Klasik analog synth filtresi gibi keskin geçiş ve sıcak rezonans etkisi verir.' },
+      playingTip:
+        'Kayıt Stüdyosu ve Music Maker modlarında davul ritmi üzerine melodi/arpej katmanı olarak harika çalışır.',
+      recommendedFilter: {
+        approx: 'cheby1',
+        ftype: 'lowpass',
+        fc: 4200,
+        reason: 'Klasik analog synth filtresi gibi keskin geçiş ve sıcak rezonans etkisi verir.',
+      },
       practiceMidi: [60, 67, 72, 71, 67, 64, 60],
       synthWave: 'square',
       synthDecay: 0.55,
@@ -215,8 +376,14 @@ function classifyTone(idx: number): {
     return {
       category: 'Efekt & SFX',
       description: 'Ses efektleri ve deneysel 8-bit sesler (79 Typewriter, SA-11 düğme tık sesidir!).',
-      playingTip: 'Music Maker projelerinde geçiş efekti (transition) veya lo-fi beat içinde vurgu olarak kullanabilirsiniz.',
-      recommendedFilter: { approx: 'butterworth', ftype: 'highpass', fc: 120, reason: 'Efekt kayıtlarındaki alt frekans gürültüsünü ve DC ofseti temizler.' },
+      playingTip:
+        'Music Maker projelerinde geçiş efekti (transition) veya lo-fi beat içinde vurgu olarak kullanabilirsiniz.',
+      recommendedFilter: {
+        approx: 'butterworth',
+        ftype: 'highpass',
+        fc: 120,
+        reason: 'Efekt kayıtlarındaki alt frekans gürültüsünü ve DC ofseti temizler.',
+      },
       practiceMidi: [60, 64, 67, 70, 72],
       synthWave: 'square',
       synthDecay: 0.25,
@@ -226,8 +393,14 @@ function classifyTone(idx: number): {
     return {
       category: 'Perküsyon & Davul',
       description: 'Tonal perküsyon (Vibraphone, Marimba, Gamelan) ve davul kitleri (Rock/Swing Drum).',
-      playingTip: 'Kısa ve net vuruşlarla ritim kalıpları çalın; Bessel filtre vuruş keskinliğini (transient) en iyi koruyan filtredir.',
-      recommendedFilter: { approx: 'bessel', ftype: 'lowpass', fc: 7800, reason: 'Doğrusal faz karakteri ile davul/perküsyon vuruşlarının netliğini bozmaz.' },
+      playingTip:
+        'Kısa ve net vuruşlarla ritim kalıpları çalın; Bessel filtre vuruş keskinliğini (transient) en iyi koruyan filtredir.',
+      recommendedFilter: {
+        approx: 'bessel',
+        ftype: 'lowpass',
+        fc: 7800,
+        reason: 'Doğrusal faz karakteri ile davul/perküsyon vuruşlarının netliğini bozmaz.',
+      },
       practiceMidi: [60, 62, 64, 67, 69, 72],
       synthWave: 'triangle',
       synthDecay: 0.22,
@@ -235,9 +408,17 @@ function classifyTone(idx: number): {
   }
   return {
     category: 'Split & Kombine',
-    description: 'Klavyeyi sol ve sağ bölgelere ayıran çift enstrümanlı (Split) performans tonu (Kılavuz s.1).',
-    playingTip: 'Sol elinizle bas/eşlik bölgesini (F3–B3), sağ elinizle melodi bölgesini (C4–C6) aynı anda çalın.',
-    recommendedFilter: { approx: 'butterworth', ftype: 'bandpass', fc: 80, fcHigh: 7200, reason: 'Hem sol el bas hem sağ el melodi bandını temiz şekilde geçirir.' },
+    description:
+      'Klavyeyi sol ve sağ bölgelere ayıran çift enstrümanlı (Split) performans tonu (Kılavuz s.1).',
+    playingTip:
+      'Sol elinizle bas/eşlik bölgesini (F3–B3), sağ elinizle melodi bölgesini (C4–C6) aynı anda çalın.',
+    recommendedFilter: {
+      approx: 'butterworth',
+      ftype: 'bandpass',
+      fc: 80,
+      fcHigh: 7200,
+      reason: 'Hem sol el bas hem sağ el melodi bandını temiz şekilde geçirir.',
+    },
     practiceMidi: [53, 60, 64, 67, 55, 62, 67, 71],
     synthWave: 'triangle',
     synthDecay: 0.45,
@@ -285,7 +466,8 @@ export const MUSIC_LESSONS: MusicLesson[] = [
     title: '1. İlk Notamız: Orta Do (C4)',
     subtitle: 'Ek çizgili Do notası ve 1. parmak (başparmak)',
     newNotesLabel: 'Yeni Nota: Do (C4)',
-    summary: 'Klasik piyano eğitimi her zaman Orta Do (C4) ile başlar. İkili siyah tuş grubunun hemen solundaki beyaz tuş Do notasıdır ve dizeğin altında kendi kısa ek çizgisi üzerinde oturur.',
+    summary:
+      'Klasik piyano eğitimi her zaman Orta Do (C4) ile başlar. İkili siyah tuş grubunun hemen solundaki beyaz tuş Do notasıdır ve dizeğin altında kendi kısa ek çizgisi üzerinde oturur.',
     theoryPoints: [
       'Casio SA-11 üzerinde soldan 5. beyaz tuş Orta Do (C4 = 261.63 Hz) notasıdır.',
       'Sağ elin 1. parmağını (başparmak) Orta Do tuşunun üzerine rahatça yerleştirin.',
@@ -303,7 +485,8 @@ export const MUSIC_LESSONS: MusicLesson[] = [
     title: '2. Do ve Re (C4 – D4)',
     subtitle: '1. ve 2. parmak ile komşu nota geçişi',
     newNotesLabel: 'Yeni Nota: Re (D4)',
-    summary: 'Orta Do’nun hemen sağındaki beyaz tuş Re (D4) notasıdır (ikili siyah tuşların tam ortasındadır). Dizekte en alt çizginin hemen altında durur.',
+    summary:
+      'Orta Do’nun hemen sağındaki beyaz tuş Re (D4) notasıdır (ikili siyah tuşların tam ortasındadır). Dizekte en alt çizginin hemen altında durur.',
     theoryPoints: [
       'Do (C4) → 1. parmak (başparmak), Re (D4) → 2. parmak (işaret parmağı).',
       'Elinizi kaydırmadan yalnızca parmaklarınızı sırayla kaldırıp indirin.',
@@ -321,7 +504,8 @@ export const MUSIC_LESSONS: MusicLesson[] = [
     title: '3. Do – Re – Mi (İlk Çizgi & İlk Şarkı)',
     subtitle: '3 nota ile "Mary Had a Little Lamb"',
     newNotesLabel: 'Yeni Nota: Mi (E4)',
-    summary: 'Mi (E4) notası, Sol Anahtarı dizeğinin en altındaki 1. çizginin tam üzerine oturur. Sadece Do–Re–Mi kullanarak ilk gerçek melodimizi çalacağız!',
+    summary:
+      'Mi (E4) notası, Sol Anahtarı dizeğinin en altındaki 1. çizginin tam üzerine oturur. Sadece Do–Re–Mi kullanarak ilk gerçek melodimizi çalacağız!',
     theoryPoints: [
       'Mi (E4) ikili siyah tuş grubunun hemen sağındaki beyaz tuştur → 3. parmak (orta parmak).',
       'Artık 3 notayı portede ayırt edebilirsiniz: Do (ek çizgi), Re (çizgi altı), Mi (1. çizgi).',
@@ -339,7 +523,8 @@ export const MUSIC_LESSONS: MusicLesson[] = [
     title: '4. Fa Notası (F4) — İlk Aralık',
     subtitle: '4. parmak (yüzük parmağı) kontrolü',
     newNotesLabel: 'Yeni Nota: Fa (F4)',
-    summary: 'Fa (F4), üçlü siyah tuş grubunun hemen solundaki beyaz tuştur ve dizekte 1. ile 2. çizgi arasındaki 1. boşluğa (aralığa) oturur.',
+    summary:
+      'Fa (F4), üçlü siyah tuş grubunun hemen solundaki beyaz tuştur ve dizekte 1. ile 2. çizgi arasındaki 1. boşluğa (aralığa) oturur.',
     theoryPoints: [
       'Mi (E4) ile Fa (F4) arasında siyah tuş yoktur; araları yarım sestir.',
       '4. parmak (yüzük parmağı) doğal olarak daha zayıftır; yavaş ve net basarak güçlendirin.',
@@ -357,7 +542,8 @@ export const MUSIC_LESSONS: MusicLesson[] = [
     title: '5. Sol Notası (G4) & 5 Parmak Pozisyonu',
     subtitle: 'Sol Anahtarı’na adını veren 2. çizgi + Neşeye Övgü',
     newNotesLabel: 'Yeni Nota: Sol (G4)',
-    summary: 'Sol (G4) notası dizekte alttan 2. çizgide bulunur — Sol Anahtarı (𝄞) kıvrımı tam bu çizgiden başlar! Artık 5 parmağınızla Beethoven’ın Neşeye Övgü temasını çalabilirsiniz.',
+    summary:
+      'Sol (G4) notası dizekte alttan 2. çizgide bulunur — Sol Anahtarı (𝄞) kıvrımı tam bu çizgiden başlar! Artık 5 parmağınızla Beethoven’ın Neşeye Övgü temasını çalabilirsiniz.',
     theoryPoints: [
       'C Pozisyonu: 1=Do, 2=Re, 3=Mi, 4=Fa, 5=Sol (serçe parmak).',
       'Elinizi hiç kaydırmadan tüm melodiyi sadece 5 parmakla çalın.',
@@ -377,7 +563,8 @@ export const MUSIC_LESSONS: MusicLesson[] = [
     title: '6. La (A4) ve Si (B4) — Dizeğin Ortası',
     subtitle: '2. aralık (La = 440 Hz) ve 3. çizgi (Si)',
     newNotesLabel: 'Yeni Notalar: La (A4), Si (B4)',
-    summary: 'La4 (440 Hz) tüm müzik dünyasının referans akort notasıdır ve 2. aralıkta yer alır. Si4 ise tam ortadaki 3. çizgidedir (bu çizgiden itibaren nota sapları aşağı bakar).',
+    summary:
+      'La4 (440 Hz) tüm müzik dünyasının referans akort notasıdır ve 2. aralıkta yer alır. Si4 ise tam ortadaki 3. çizgidedir (bu çizgiden itibaren nota sapları aşağı bakar).',
     theoryPoints: [
       'Sol → La geçişinde elinizi hafifçe sağa açın (veya parmak geçişi yapın).',
       'Twinkle Twinkle melodisi Do–Sol tam beşli sıçraması ve La notası için en klasik etüttür.',
@@ -394,7 +581,8 @@ export const MUSIC_LESSONS: MusicLesson[] = [
     title: '7. İnce Do (C5) & Do Majör Gamı',
     subtitle: 'Klasik piyano başparmak altından geçiş tekniği (1-2-3 → 1-2-3-4-5)',
     newNotesLabel: 'Yeni Nota: İnce Do (C5)',
-    summary: 'İnce Do (C5 = 523.25 Hz) 3. aralıkta oturur ve Orta Do’nun tam 2 katı frekansındadır. 8 notalık gamı 5 parmakla çalmak için Mi’den sonra başparmağı alttan Fa’ya geçiririz.',
+    summary:
+      'İnce Do (C5 = 523.25 Hz) 3. aralıkta oturur ve Orta Do’nun tam 2 katı frekansındadır. 8 notalık gamı 5 parmakla çalmak için Mi’den sonra başparmağı alttan Fa’ya geçiririz.',
     theoryPoints: [
       'Çıkış parmak numaraları: Do(1) – Re(2) – Mi(3) → [başparmak alttan] → Fa(1) – Sol(2) – La(3) – Si(4) – Do(5).',
       'İniş parmak numaraları: 5 – 4 – 3 – 2 – 1 → [3. parmak üstten Mi’ye] → 3 – 2 – 1.',
@@ -411,7 +599,8 @@ export const MUSIC_LESSONS: MusicLesson[] = [
     title: '8. Tüm Porte Okuma (5 Çizgi & 4 Aralık)',
     subtitle: 'Mi-Sol-Si-Re-Fa (Çizgiler) ve Fa-La-Do-Mi (Aralıklar)',
     newNotesLabel: 'Yeni Notalar: Re5, Mi5, Fa5',
-    summary: 'Sol anahtarındaki tüm 5 çizgiyi (Mi4–Sol4–Si4–Re5–Fa5) ve tüm 4 aralığı (Fa4–La4–Do5–Mi5) portede tek bakışta tanıma etüdü.',
+    summary:
+      'Sol anahtarındaki tüm 5 çizgiyi (Mi4–Sol4–Si4–Re5–Fa5) ve tüm 4 aralığı (Fa4–La4–Do5–Mi5) portede tek bakışta tanıma etüdü.',
     theoryPoints: [
       'Çizgiler (alttan üste): Mi – Sol – Si – Re – Fa.',
       'Aralıklar (alttan üste): Fa – La – Do – Mi (F-A-C-E).',
@@ -431,7 +620,8 @@ export const MUSIC_LESSONS: MusicLesson[] = [
     title: '9. Siyah Tuşlar: Diyez (♯) ve Bemol (♭)',
     subtitle: 'Yarım ses (semitone) ve kromatik geçişler',
     newNotesLabel: 'Yeni İşaret: Diyez (♯)',
-    summary: 'Siyah tuşlar, komşu iki beyaz tuş arasındaki yarım seslik basamaklardır. Diyez (♯) notayı yarım ses inceltir (sağdaki siyah tuş), Bemol (♭) yarım ses kalınlaştırır.',
+    summary:
+      'Siyah tuşlar, komşu iki beyaz tuş arasındaki yarım seslik basamaklardır. Diyez (♯) notayı yarım ses inceltir (sağdaki siyah tuş), Bemol (♭) yarım ses kalınlaştırır.',
     theoryPoints: [
       'Do (C) ile Re (D) arasındaki siyah tuş: Do♯ (C#) veya Re♭ (Db).',
       'Mi–Fa ve Si–Do arasında siyah tuş yoktur.',
@@ -449,7 +639,8 @@ export const MUSIC_LESSONS: MusicLesson[] = [
     title: '10. Kalın Bölge (F3–B3) & Oktav Matematiği',
     subtitle: 'SA-11’in en sol tuşundan oktav sıçramaları',
     newNotesLabel: 'Yeni Bölge: Fa3 – Si3',
-    summary: 'Casio SA-11’in en sol tuşu Fa3 (174.61 Hz) ile başlar. Her oktav yukarı çıktığınızda frekans tam 2 katına çıkar: f(n) = 440 × 2^((n-69)/12).',
+    summary:
+      'Casio SA-11’in en sol tuşu Fa3 (174.61 Hz) ile başlar. Her oktav yukarı çıktığınızda frekans tam 2 katına çıkar: f(n) = 440 × 2^((n-69)/12).',
     theoryPoints: [
       'Fa3 = 174.61 Hz → Fa4 = 349.23 Hz → Fa5 = 698.46 Hz.',
       'Do4 = 261.63 Hz → Do5 = 523.25 Hz → Do6 = 1046.50 Hz.',
@@ -466,7 +657,8 @@ export const MUSIC_LESSONS: MusicLesson[] = [
     title: '11. Majör Gam Kalıbı: Fa Majör (F Major)',
     subtitle: 'T–T–Y–T–T–T–Y formülü ve Si♭ (Bb3) siyah tuşu',
     newNotesLabel: 'Yeni Gam: Fa Majör (1♭: Si♭)',
-    summary: 'Tüm majör gamlar "Tam–Tam–Yarım–Tam–Tam–Tam–Yarım" aralığını izler. SA-11’in en sol tuşu F3’ten başlayan Fa Majör gamında 4. nota siyah tuştur (Si♭ / Bb3).',
+    summary:
+      'Tüm majör gamlar "Tam–Tam–Yarım–Tam–Tam–Tam–Yarım" aralığını izler. SA-11’in en sol tuşu F3’ten başlayan Fa Majör gamında 4. nota siyah tuştur (Si♭ / Bb3).',
     theoryPoints: [
       'Fa Majör: F3 – G3 – A3 – B♭3 (Si♭) – C4 – D4 – E4 – F4.',
       'Sağ el Fa Majör parmak kuralı: 1–2–3–4 (Si♭’de 4. parmak!) → başparmak alttan 1–2–3–4.',
@@ -485,7 +677,8 @@ export const MUSIC_LESSONS: MusicLesson[] = [
     title: '12. Temel Akorlar & Arpejler (C – F – G)',
     subtitle: 'SA-11’in 4 nota polifonisiyle şarkı eşliği kurma',
     newNotesLabel: 'Akorlar: C, F, G Majör',
-    summary: 'Üç sesli temel akorlar (triad) yüzlerce şarkının armoni temelidir. Önce notaları sırayla (arpej) çalıp ardından birlikte basmayı deneyin.',
+    summary:
+      'Üç sesli temel akorlar (triad) yüzlerce şarkının armoni temelidir. Önce notaları sırayla (arpej) çalıp ardından birlikte basmayı deneyin.',
     theoryPoints: [
       'C Majör: Do – Mi – Sol (C4 – E4 – G4).',
       'F Majör: Fa – La – Do (F4 – A4 – C5).',
@@ -533,7 +726,8 @@ export const FAMOUS_SONGS: FamousSong[] = [
     difficulty: 'Kolay',
     bpm: 118,
     recommendedToneCode: '00',
-    description: 'Sadece 5 beyaz tuşla (C4–G4) çalınabilen, başlangıç piyano metodlarının vazgeçilmez ilk gerçek şarkısı.',
+    description:
+      'Sadece 5 beyaz tuşla (C4–G4) çalınabilen, başlangıç piyano metodlarının vazgeçilmez ilk gerçek şarkısı.',
     tip: 'Sağ elinizi C4–G4 üzerine yerleştirip (1=Do, 2=Re, 3=Mi, 4=Fa, 5=Sol) elinizi kaydırmadan tüm melodiyi çalabilirsiniz.',
     midiSequence: [64, 64, 65, 67, 67, 65, 64, 62, 60, 60, 62, 64, 64, 62, 62],
     durations: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1.5, 0.5, 2],
@@ -549,7 +743,8 @@ export const FAMOUS_SONGS: FamousSong[] = [
     difficulty: 'Kolay',
     bpm: 92,
     recommendedToneCode: '00',
-    description: 'Orijinali Re Majör olan eserin başlangıç için tamamen beyaz tuşlarla Do Majör’e aktarılmış akıcı piyano düzenlemesi.',
+    description:
+      'Orijinali Re Majör olan eserin başlangıç için tamamen beyaz tuşlarla Do Majör’e aktarılmış akıcı piyano düzenlemesi.',
     tip: 'Notaları birbirine bağlayarak (legato) yumuşak ve eşit tempoyla çalın.',
     midiSequence: [76, 74, 72, 71, 69, 67, 69, 71, 72, 71, 69, 67, 65, 64, 65, 67],
     durations: [2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1],
@@ -565,7 +760,8 @@ export const FAMOUS_SONGS: FamousSong[] = [
     difficulty: 'Orta',
     bpm: 112,
     recommendedToneCode: '00',
-    description: 'Dünya genelinde piyano eğitiminde en çok sevilen klasik başyapıt. Mi5–Re♯5 siyah tuş salınımıyla tanınır.',
+    description:
+      'Dünya genelinde piyano eğitiminde en çok sevilen klasik başyapıt. Mi5–Re♯5 siyah tuş salınımıyla tanınır.',
     tip: 'E5–D♯5 geçişinde 5. ve 4. parmaklarınızı hafif ve eşit tempoda kullanın.',
     midiSequence: [76, 75, 76, 75, 76, 71, 74, 72, 69, 60, 64, 69, 71, 64, 68, 71, 72],
     durations: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 1.5, 0.5, 0.5, 0.5, 1.5, 0.5, 0.5, 0.5, 1.5],
@@ -581,7 +777,8 @@ export const FAMOUS_SONGS: FamousSong[] = [
     difficulty: 'Orta',
     bpm: 76,
     recommendedToneCode: '00',
-    description: '4 diyezli (Do♯ Minör) üçlü arpej yürüyüşüyle ünlü, el esnekliği ve yumuşak tuş kontrolü kazandıran başyapıt.',
+    description:
+      '4 diyezli (Do♯ Minör) üçlü arpej yürüyüşüyle ünlü, el esnekliği ve yumuşak tuş kontrolü kazandıran başyapıt.',
     tip: 'Her üçlü grubu (G♯4–C♯5–E5) acele etmeden, eşit aralıklarla ve yumuşak çalın.',
     midiSequence: [68, 73, 76, 68, 73, 76, 68, 73, 76, 68, 73, 76, 69, 73, 76, 69, 74, 78],
     durations: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5],
@@ -599,8 +796,13 @@ export const FAMOUS_SONGS: FamousSong[] = [
     recommendedToneCode: '00',
     description: 'Mehter ritimlerinden esinlenen, çevik parmak tekniği kazandıran efsanevi Mozart sonatı.',
     tip: 'Önce %50 veya %75 hızda B4–A4–G♯4–A4 dörtlü gruplarını netleştirip sonra hızlanın.',
-    midiSequence: [71, 69, 68, 69, 72, 74, 72, 71, 72, 76, 77, 76, 75, 76, 83, 81, 80, 81, 83, 81, 80, 81, 84],
-    durations: [0.5, 0.5, 0.5, 0.5, 1, 0.5, 0.5, 0.5, 0.5, 1, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 1.5],
+    midiSequence: [
+      71, 69, 68, 69, 72, 74, 72, 71, 72, 76, 77, 76, 75, 76, 83, 81, 80, 81, 83, 81, 80, 81, 84,
+    ],
+    durations: [
+      0.5, 0.5, 0.5, 0.5, 1, 0.5, 0.5, 0.5, 0.5, 1, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5,
+      0.5, 1.5,
+    ],
     fingerings: [3, 2, 1, 2, 4, 4, 3, 2, 3, 5, 4, 3, 2, 3, 5, 4, 3, 4, 5, 4, 3, 4, 5],
     timeSignature: '2/4',
   },
@@ -630,7 +832,8 @@ export const FAMOUS_SONGS: FamousSong[] = [
     difficulty: 'Orta',
     bpm: 114,
     recommendedToneCode: '03',
-    description: 'Anna Magdalena Bach Defteri’nden 3/4 vals ölçüsünde, tüm konservatuvarların temel piyano parçası.',
+    description:
+      'Anna Magdalena Bach Defteri’nden 3/4 vals ölçüsünde, tüm konservatuvarların temel piyano parçası.',
     tip: 'Üçlü ölçü (1-2-3) hissini koruyun; Ton 03 Harpsichord (Klavsen) ile Barok tını yakalayabilirsiniz.',
     midiSequence: [74, 67, 69, 71, 72, 74, 67, 67, 76, 72, 74, 76, 78, 79, 67, 67],
     durations: [1, 0.5, 0.5, 0.5, 0.5, 1, 1, 1, 1, 0.5, 0.5, 0.5, 0.5, 1, 1, 1],
@@ -649,7 +852,9 @@ export const FAMOUS_SONGS: FamousSong[] = [
     recommendedToneCode: '32',
     description: 'Neşeli ve parlak Barok keman konçertosunun en ünlü giriş teması.',
     tip: 'Ton 32 Violin veya 00 Piano ile canlı ve net vuruşlarla çalın.',
-    midiSequence: [60, 64, 64, 64, 62, 60, 67, 67, 65, 64, 64, 64, 62, 60, 67, 67, 65, 64, 65, 67, 65, 64, 62],
+    midiSequence: [
+      60, 64, 64, 64, 62, 60, 67, 67, 65, 64, 64, 64, 62, 60, 67, 67, 65, 64, 65, 67, 65, 64, 62,
+    ],
     durations: [0.5, 1, 1, 1, 0.5, 0.5, 1.5, 0.5, 0.5, 1, 1, 1, 0.5, 0.5, 1.5, 0.5, 0.5, 1, 0.5, 1, 1, 1, 2],
     fingerings: [1, 3, 3, 3, 2, 1, 5, 5, 4, 3, 3, 3, 2, 1, 5, 5, 4, 3, 4, 5, 4, 3, 2],
     timeSignature: '4/4',
@@ -729,7 +934,8 @@ export const FAMOUS_SONGS: FamousSong[] = [
     difficulty: 'Orta',
     bpm: 100,
     recommendedToneCode: '00',
-    description: 'Modern piyano öğrencilerinin en çok sevdiği, akıcı sağ el melodisine sahip ikonik film müziği.',
+    description:
+      'Modern piyano öğrencilerinin en çok sevdiği, akıcı sağ el melodisine sahip ikonik film müziği.',
     tip: 'G4–B4–A4–G4 kalıbını hafif ve akıcı bir dokunuşla çalın.',
     midiSequence: [67, 71, 69, 67, 66, 67, 69, 66, 67, 71, 69, 67, 66, 67, 71, 74, 71],
     durations: [0.5, 0.5, 0.5, 0.5, 1, 0.5, 0.5, 1, 0.5, 0.5, 0.5, 0.5, 1, 0.5, 0.5, 1, 1],
@@ -746,10 +952,16 @@ export const FAMOUS_SONGS: FamousSong[] = [
     difficulty: 'Kolay',
     bpm: 88,
     recommendedToneCode: '09',
-    description: 'Sinema tarihinin en unutulmaz minör melodisi. Ton 09 Accordion veya 00 Piano ile harika duyulur.',
+    description:
+      'Sinema tarihinin en unutulmaz minör melodisi. Ton 09 Accordion veya 00 Piano ile harika duyulur.',
     tip: 'E4–A4–C5–B4 yükselişinde duygulu ve bağlı (legato) geçişler yapın.',
-    midiSequence: [64, 69, 72, 71, 69, 72, 69, 71, 69, 65, 67, 64, 64, 69, 72, 71, 69, 72, 69, 71, 69, 64, 63, 62],
-    durations: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 2, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 2],
+    midiSequence: [
+      64, 69, 72, 71, 69, 72, 69, 71, 69, 65, 67, 64, 64, 69, 72, 71, 69, 72, 69, 71, 69, 64, 63, 62,
+    ],
+    durations: [
+      0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 2, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5,
+      0.5, 0.5, 2,
+    ],
     fingerings: [1, 2, 4, 3, 2, 4, 2, 3, 2, 1, 2, 1, 1, 2, 4, 3, 2, 4, 2, 3, 2, 3, 2, 1],
     timeSignature: '4/4',
   },
@@ -795,7 +1007,8 @@ export const FAMOUS_SONGS: FamousSong[] = [
     difficulty: 'Kolay',
     bpm: 96,
     recommendedToneCode: '00',
-    description: 'Türk halk müziğinin en sevilen eserlerinden biri. Sade ve akıcı minör dizisiyle başlangıç için idealdir.',
+    description:
+      'Türk halk müziğinin en sevilen eserlerinden biri. Sade ve akıcı minör dizisiyle başlangıç için idealdir.',
     tip: 'La4–Si4–Do5–Re5 yürüyüşünü yumuşak ve sabit ritimle çalın.',
     midiSequence: [69, 71, 72, 74, 74, 72, 71, 72, 71, 69, 67, 69, 69, 67, 69, 71, 69],
     durations: [0.5, 0.5, 0.5, 1, 0.5, 0.5, 0.5, 1, 0.5, 0.5, 0.5, 1, 0.5, 0.5, 0.5, 0.5, 2],
@@ -811,7 +1024,8 @@ export const FAMOUS_SONGS: FamousSong[] = [
     difficulty: 'Kolay',
     bpm: 112,
     recommendedToneCode: '09',
-    description: 'Dünyaca bilinen neşeli İstanbul türküsü. Akordeon (Ton 09) veya Piyano (Ton 00) ile çok keyiflidir.',
+    description:
+      'Dünyaca bilinen neşeli İstanbul türküsü. Akordeon (Ton 09) veya Piyano (Ton 00) ile çok keyiflidir.',
     tip: 'E4–F4–G♯4–A4 geçişindeki G♯4 siyah tuşuna dikkat ederek ritmik çalın.',
     midiSequence: [64, 65, 68, 69, 69, 68, 65, 64, 64, 65, 68, 69, 71, 69, 68, 65, 64],
     durations: [0.5, 0.5, 0.5, 1, 0.5, 0.5, 0.5, 1, 0.5, 0.5, 0.5, 1, 0.5, 0.5, 0.5, 0.5, 2],
@@ -827,7 +1041,8 @@ export const FAMOUS_SONGS: FamousSong[] = [
     difficulty: 'Orta',
     bpm: 92,
     recommendedToneCode: '23',
-    description: 'Ege yöresinin duygusal ve etkileyici türküsü. Ton 23 Flute veya 00 Piano ile harika tınlar.',
+    description:
+      'Ege yöresinin duygusal ve etkileyici türküsü. Ton 23 Flute veya 00 Piano ile harika tınlar.',
     tip: 'Notaları koparmadan, nefesli enstrüman gibi akıcı çalmaya özen gösterin.',
     midiSequence: [69, 72, 71, 69, 67, 69, 67, 65, 64, 65, 67, 69, 67, 65, 64, 62, 64],
     durations: [0.5, 0.5, 0.5, 0.5, 1, 1.5, 0.5, 0.5, 0.5, 0.5, 1, 1.5, 0.5, 0.5, 1, 1, 1.5],

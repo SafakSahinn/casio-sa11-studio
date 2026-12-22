@@ -279,15 +279,16 @@ export function buildSA11KeyboardScene(
   const btnBlueMat = new THREE.MeshStandardMaterial({ color: '#3d5afe', roughness: 0.38 });
   const btnRedMat = new THREE.MeshStandardMaterial({ color: '#eb5757', roughness: 0.38 });
 
-  const buttonSpecs: Array<{ x: number; mat: THREE.Material; toneDigit?: number; volRole?: 'down' | 'up' }> = [
-    { x: -0.56, mat: btnVolDownMat, volRole: 'down' },
-    { x: -0.45, mat: btnVolUpMat, volRole: 'up' },
-    { x: -0.26, mat: btnRedMat },
-    { x: -0.04, mat: btnGrayMat },
-    { x: 0.07, mat: btnGrayMat },
-    { x: 0.22, mat: btnBlueMat },
-    { x: 0.35, mat: btnGrayMat },
-  ];
+  const buttonSpecs: Array<{ x: number; mat: THREE.Material; toneDigit?: number; volRole?: 'down' | 'up' }> =
+    [
+      { x: -0.56, mat: btnVolDownMat, volRole: 'down' },
+      { x: -0.45, mat: btnVolUpMat, volRole: 'up' },
+      { x: -0.26, mat: btnRedMat },
+      { x: -0.04, mat: btnGrayMat },
+      { x: 0.07, mat: btnGrayMat },
+      { x: 0.22, mat: btnBlueMat },
+      { x: 0.35, mat: btnGrayMat },
+    ];
   const clickableToneBtns: THREE.Mesh[] = [];
   for (let d = 0; d < 10; d++) {
     buttonSpecs.push({ x: 0.62 + d * 0.145, mat: btnGrayMat.clone(), toneDigit: d });

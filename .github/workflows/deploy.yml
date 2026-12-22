@@ -3,6 +3,8 @@ name: Deploy SA-11 Studio to GitHub Pages
 on:
   push:
     branches: ["main"]
+  pull_request:
+    branches: ["main"]
   workflow_dispatch:
 
 permissions:
@@ -36,6 +38,10 @@ jobs:
         working-directory: frontend
         run: npm run lint
 
+      - name: Check frontend formatting with Prettier
+        working-directory: frontend
+        run: npm run format:check
+
       - name: Run unit & UI tests
         working-directory: frontend
         run: npm test
@@ -45,6 +51,7 @@ jobs:
         run: npm run build
 
       - name: Upload Pages artifact
+        if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v5
         with:
           path: frontend/dist
@@ -77,6 +84,7 @@ jobs:
         run: pytest -v
 
   deploy:
+    if: github.event_name != 'pull_request'
     permissions:
       pages: write
       id-token: write

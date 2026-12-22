@@ -183,9 +183,18 @@ export function App() {
   const takesRef = useRef<RecordedTake[]>([]);
   takesRef.current = takes;
 
-  // Revoke all Blob URLs when App unmounts to prevent WAV memory leaks
+  // Revoke all Blob URLs and stop audio when App unmounts
+  const onboardingTimerRef = useRef<number | null>(null);
+  const selectedDeviceIdRef = useRef(selectedDeviceId);
+  selectedDeviceIdRef.current = selectedDeviceId;
+
   useEffect(() => {
     return () => {
+      if (onboardingTimerRef.current !== null) {
+        window.clearTimeout(onboardingTimerRef.current);
+      }
+      audioEngine.allNotesOff();
+      audioEngine.disconnectLineIn();
       for (const t of takesRef.current) {
         if (t.rawUrl?.startsWith('blob:')) URL.revokeObjectURL(t.rawUrl);
         if (t.cleanedUrl?.startsWith('blob:')) URL.revokeObjectURL(t.cleanedUrl);
@@ -212,16 +221,11 @@ export function App() {
         ? sightTargetMidis[0]
         : null
       : activeTab === 'education' && activeSequence && lessonStepIndex < activeSequence.length
-      ? activeSequence[lessonStepIndex]
-      : null;
+        ? activeSequence[lessonStepIndex]
+        : null;
 
   const targetMidiNotes = useMemo(
-    () =>
-      activeTab === 'basics'
-        ? sightTargetMidis
-        : targetMidiNote !== null
-        ? [targetMidiNote]
-        : [],
+    () => (activeTab === 'basics' ? sightTargetMidis : targetMidiNote !== null ? [targetMidiNote] : []),
     [activeTab, sightTargetMidis, targetMidiNote]
   );
 
@@ -231,31 +235,28 @@ export function App() {
   }, []);
 
   // Load input device list (if user clicks "Yenile" before granting permission, request brief access to reveal real names/IDs)
-  const refreshDevices = useCallback(
-    async (requestPermissionIfBlank = false) => {
-      try {
-        let list = await audioEngine.listInputDevices();
-        const allBlank = list.length > 0 && list.every((d) => !d.label);
-        if (requestPermissionIfBlank && allBlank && navigator.mediaDevices?.getUserMedia) {
-          try {
-            const tmp = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
-            tmp.getTracks().forEach((t) => t.stop());
-            list = await audioEngine.listInputDevices();
-          } catch {}
-        }
-        setDevices(list);
-        const lineIn = list.find((d) => /line|hat/i.test(d.label));
-        if (lineIn && !selectedDeviceId) {
-          setSelectedDeviceId(lineIn.deviceId);
-        }
-      } catch {}
-    },
-    [selectedDeviceId]
-  );
+  const refreshDevices = useCallback(async (requestPermissionIfBlank = false) => {
+    try {
+      let list = await audioEngine.listInputDevices();
+      const allBlank = list.length > 0 && list.every((d) => !d.label);
+      if (requestPermissionIfBlank && allBlank && navigator.mediaDevices?.getUserMedia) {
+        try {
+          const tmp = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+          tmp.getTracks().forEach((t) => t.stop());
+          list = await audioEngine.listInputDevices();
+        } catch {}
+      }
+      setDevices(list);
+      const lineIn = list.find((d) => /line|hat/i.test(d.label));
+      if (lineIn && !selectedDeviceIdRef.current) {
+        setSelectedDeviceId(lineIn.deviceId);
+      }
+    } catch {}
+  }, []);
 
   useEffect(() => {
     void refreshDevices();
-  }, []);
+  }, [refreshDevices]);
 
   // User-played notes ONLY (real SA-11 + mouse/PC clicks) — preview playback must NOT auto-complete lessons!
   const userPlayedMidis = useMemo(() => {
@@ -461,19 +462,23 @@ export function App() {
   return (
     <div className="app-shell">
       {sidebarOpen && (
-        <div
-          className="sidebar-backdrop"
-          onClick={() => setSidebarOpen(false)}
-          aria-hidden="true"
-        />
+        <div className="sidebar-backdrop" onClick={() => setSidebarOpen(false)} aria-hidden="true" />
       )}
       {/* Left Sidebar (Açılır / Kapanır) */}
       <aside className={`sidebar ${sidebarOpen ? '' : 'collapsed'}`}>
         <div className="sidebar-header">
-          <div className="brand" onClick={handleGoHome} title="Ana Sayfaya Dön">
-            <div className="brand-mark" aria-hidden="true">𝄞</div>
+          <button
+            type="button"
+            className="brand"
+            style={{ background: 'transparent', border: 'none', padding: 0, textAlign: 'left' }}
+            onClick={handleGoHome}
+            title="Ana Sayfaya Dön"
+          >
+            <div className="brand-mark" aria-hidden="true">
+              𝄞
+            </div>
             <span>SA-11 Studio</span>
-          </div>
+          </button>
           <button
             type="button"
             className="btn btn-sm"
@@ -509,7 +514,9 @@ export function App() {
             <span className="nav-badge">20 Eser</span>
           </button>
 
-          <div className="nav-section" style={{ marginTop: 12 }}>Stüdyo &amp; Üretim</div>
+          <div className="nav-section" style={{ marginTop: 12 }}>
+            Stüdyo &amp; Üretim
+          </div>
           <button
             type="button"
             aria-current={activeTab === 'record' ? 'page' : undefined}
@@ -531,7 +538,9 @@ export function App() {
             <span className="nav-badge">16-Step</span>
           </button>
 
-          <div className="nav-section" style={{ marginTop: 12 }}>Klavye &amp; Kurulum</div>
+          <div className="nav-section" style={{ marginTop: 12 }}>
+            Klavye &amp; Kurulum
+          </div>
           <button
             type="button"
             aria-current={activeTab === 'hardware' ? 'page' : undefined}
@@ -555,9 +564,16 @@ export function App() {
               <span>Ses İşleme: Aktif ({backendOnline ? 'Python' : 'Otomatik'})</span>
             </div>
           )}
-          <div
+          <button
+            type="button"
             className="status-pill"
-            style={{ cursor: 'pointer' }}
+            style={{
+              cursor: 'pointer',
+              background: 'transparent',
+              border: 'none',
+              padding: 0,
+              textAlign: 'left',
+            }}
             title="3D klavyedeki 0–9 tuşlarından veya Repertuvar > 100 Ton sekmesinden değiştirebilirsiniz"
             onClick={() => selectTab('education')}
           >
@@ -566,11 +582,9 @@ export function App() {
               <span className="mono" style={{ fontWeight: 700, color: 'var(--text-h)' }}>
                 Ton #{selectedTone.code} · {selectedTone.name}
               </span>
-              <span style={{ fontSize: 11, color: 'var(--muted)' }}>
-                Mod: {selectedTone.category}
-              </span>
+              <span style={{ fontSize: 11, color: 'var(--muted)' }}>Mod: {selectedTone.category}</span>
             </div>
-          </div>
+          </button>
         </div>
       </aside>
 
@@ -589,10 +603,18 @@ export function App() {
                 >
                   <PanelLeftOpen size={16} aria-hidden="true" />
                 </button>
-                <div className="brand" onClick={handleGoHome} title="Ana Sayfaya Dön">
-                  <div className="brand-mark" aria-hidden="true">𝄞</div>
+                <button
+                  type="button"
+                  className="brand"
+                  style={{ background: 'transparent', border: 'none', padding: 0, textAlign: 'left' }}
+                  onClick={handleGoHome}
+                  title="Ana Sayfaya Dön"
+                >
+                  <div className="brand-mark" aria-hidden="true">
+                    𝄞
+                  </div>
                   <span>SA-11 Studio</span>
-                </div>
+                </button>
               </>
             )}
             <div>
@@ -649,7 +671,11 @@ export function App() {
             </button>
 
             {!isLineInConnected ? (
-              <button type="button" className="btn btn-sm btn-primary" onClick={() => void handleConnectLineIn()}>
+              <button
+                type="button"
+                className="btn btn-sm btn-primary"
+                onClick={() => void handleConnectLineIn()}
+              >
                 <PlugZap size={14} /> Line-In Bağlan
               </button>
             ) : (
@@ -666,17 +692,14 @@ export function App() {
         >
           {/* First-Visit Quick Onboarding Strip (30-second hardware vs virtual choice) */}
           {!onboardingDismissed && (
-            <div
-              role="region"
-              aria-label="Hızlı Başlangıç Rehberi"
-              className="onboarding-strip"
-            >
+            <div role="region" aria-label="Hızlı Başlangıç Rehberi" className="onboarding-strip">
               <div className="onboarding-strip-body">
                 <Keyboard size={18} color="var(--accent)" style={{ flexShrink: 0 }} aria-hidden="true" />
                 <div>
-                  <strong style={{ color: 'var(--text-h)' }}>Hoş geldin!</strong> Casio SA-11 klavyen yoksa bile{' '}
-                  <strong>fare veya bilgisayar klavyesiyle</strong> (<span className="mono">A–S–D–F–G–H–J–K</span>) hemen başlayabilirsin.
-                  Adım adım giriş için <strong>Temel Eğitim (25 Adım)</strong>, meşhur şarkılar ve 100 ton için{' '}
+                  <strong style={{ color: 'var(--text-h)' }}>Hoş geldin!</strong> Casio SA-11 klavyen yoksa
+                  bile <strong>fare veya bilgisayar klavyesiyle</strong> (
+                  <span className="mono">A–S–D–F–G–H–J–K</span>) hemen başlayabilirsin. Adım adım giriş için{' '}
+                  <strong>Temel Eğitim (25 Adım)</strong>, meşhur şarkılar ve 100 ton için{' '}
                   <strong>Repertuvar &amp; Ton</strong> sekmesini kullan.
                 </div>
               </div>
@@ -690,7 +713,13 @@ export function App() {
                     selectTab('basics');
                     audioEngine.playShortNote(60, selectedTone, 360);
                     setSeqMidiNotes([60]);
-                    window.setTimeout(() => setSeqMidiNotes([]), 380);
+                    if (onboardingTimerRef.current !== null) {
+                      window.clearTimeout(onboardingTimerRef.current);
+                    }
+                    onboardingTimerRef.current = window.setTimeout(() => {
+                      onboardingTimerRef.current = null;
+                      setSeqMidiNotes([]);
+                    }, 380);
                   }}
                 >
                   İlk Notanı Çal (1. Adım)
@@ -727,49 +756,49 @@ export function App() {
                 description="Tarayıcı WebGL bağlamı kesintiye uğradı veya desteklenmiyor. Diğer tüm eğitim, kayıt ve sekanser modülleri çalışmaya devam eder."
               >
                 <CasioSA11_3D
-                activeMidiNotes={combinedActiveMidis}
-                targetMidiNote={targetMidiNote}
-                targetMidiNotes={targetMidiNotes}
-                selectedToneCode={selectedToneCode}
-                detectedNoteLabel={detectedNoteLabel}
-                isLineInConnected={isLineInConnected}
-                octaveShift={octaveShift}
-                tuningCents={tuningCents}
-                isCalibrating={isCalibrating}
-                calibrationProgress={calibrationProgress}
-                showKeyLabels={showKeyLabels}
-                isPinned={isStagePinned}
-                onTogglePin={() => setIsStagePinned((p) => !p)}
-                polyphonicMode={effectivePolyphonicMode}
-                onTogglePolyphonicMode={() => setUserPolyphonicOverride(!effectivePolyphonicMode)}
-                physicalVolEstimate={physicalVolEstimate}
-                volFlashDir={volFlashDir}
-                volEventLabel={volEventLabel}
-                autoGainEnabled={autoGainEnabled}
-                onToggleAutoGain={() => setAutoGainEnabled((v) => !v)}
-                learnedBeepHz={learnedBeepHz}
-                isLearningBeep={isLearningBeep}
-                onStartLearnBeep={toggleLearnBeep}
-                onClearLearnedBeep={clearLearnedBeep}
-                isCalibratingVolMax={isCalibratingVolMax}
-                onStartCalibrateVolMax={toggleCalibrateVolMax}
-                onToggleKeyLabels={() => setShowKeyLabels((v) => !v)}
-                onOctaveShiftChange={(s) => {
-                  setOctaveShift(s);
-                  setTuningCents(0);
-                }}
-                onResetTuning={() => setTuningCents(0)}
-                onStartCalibration={toggleCalibration}
-                onVirtualKeyPress={handleVirtualKeyPress}
-                onVirtualKeyRelease={handleVirtualKeyRelease}
-                onToneDigitClick={(digit) => {
-                  // Authentic Casio SA-11 2-digit shift-register tone selection (Manual p.1: e.g. 36 -> press 0 -> 60 -> press 6 -> 06)
-                  const nextCode = `${selectedToneCode[1] ?? '0'}${digit}`;
-                  setSelectedToneCode(nextCode);
-                  // Authentic SA-11 button confirmation click (Tone 79 Typewriter)
-                  const clickTone = SA11_TONES[79];
-                  audioEngine.playShortNote(72, clickTone, 45);
-                }}
+                  activeMidiNotes={combinedActiveMidis}
+                  targetMidiNote={targetMidiNote}
+                  targetMidiNotes={targetMidiNotes}
+                  selectedToneCode={selectedToneCode}
+                  detectedNoteLabel={detectedNoteLabel}
+                  isLineInConnected={isLineInConnected}
+                  octaveShift={octaveShift}
+                  tuningCents={tuningCents}
+                  isCalibrating={isCalibrating}
+                  calibrationProgress={calibrationProgress}
+                  showKeyLabels={showKeyLabels}
+                  isPinned={isStagePinned}
+                  onTogglePin={() => setIsStagePinned((p) => !p)}
+                  polyphonicMode={effectivePolyphonicMode}
+                  onTogglePolyphonicMode={() => setUserPolyphonicOverride(!effectivePolyphonicMode)}
+                  physicalVolEstimate={physicalVolEstimate}
+                  volFlashDir={volFlashDir}
+                  volEventLabel={volEventLabel}
+                  autoGainEnabled={autoGainEnabled}
+                  onToggleAutoGain={() => setAutoGainEnabled((v) => !v)}
+                  learnedBeepHz={learnedBeepHz}
+                  isLearningBeep={isLearningBeep}
+                  onStartLearnBeep={toggleLearnBeep}
+                  onClearLearnedBeep={clearLearnedBeep}
+                  isCalibratingVolMax={isCalibratingVolMax}
+                  onStartCalibrateVolMax={toggleCalibrateVolMax}
+                  onToggleKeyLabels={() => setShowKeyLabels((v) => !v)}
+                  onOctaveShiftChange={(s) => {
+                    setOctaveShift(s);
+                    setTuningCents(0);
+                  }}
+                  onResetTuning={() => setTuningCents(0)}
+                  onStartCalibration={toggleCalibration}
+                  onVirtualKeyPress={handleVirtualKeyPress}
+                  onVirtualKeyRelease={handleVirtualKeyRelease}
+                  onToneDigitClick={(digit) => {
+                    // Authentic Casio SA-11 2-digit shift-register tone selection (Manual p.1: e.g. 36 -> press 0 -> 60 -> press 6 -> 06)
+                    const nextCode = `${selectedToneCode[1] ?? '0'}${digit}`;
+                    setSelectedToneCode(nextCode);
+                    // Authentic SA-11 button confirmation click (Tone 79 Typewriter)
+                    const clickTone = SA11_TONES[79];
+                    audioEngine.playShortNote(72, clickTone, 45);
+                  }}
                 />
               </ErrorBoundary>
             </div>
@@ -785,129 +814,141 @@ export function App() {
                   </div>
                 }
               >
-            {activeTab === 'basics' && (
-              <NoteReadingLab
-                selectedToneCode={selectedToneCode}
-                userPlayedMidis={userPlayedMidis}
-                progressMap={progressMap}
-                focusStudyMode={focusStudyMode}
-                onToggleFocusStudyMode={() => {
-                  const next = !focusStudyMode;
-                  setFocusStudyMode(next);
-                  setSidebarOpen(!next);
-                }}
-                onEnsureKeyboardVisible={() => {
-                  if (focusStudyMode) setFocusStudyMode(false);
-                }}
-                onUpdateStepProgress={(key, step) => {
-                  setProgressMap((prev) => ({ ...prev, [key]: step }));
-                }}
-                onPreviewNote={(midi) => setSeqMidiNotes(midi === null ? [] : [midi])}
-                onPreviewChord={(midis) => setSeqMidiNotes(midis)}
-                onSetSightTarget={(midi) => setSightTargetMidis(midi === null ? [] : [midi])}
-                onSetSightTargets={setSightTargetMidis}
-                onChordModeChange={setLessonChordMode}
-                onImportProgressMap={(imported) => setProgressMap(imported)}
-                onSendToMusicMaker={(comp) => {
-                  setIncomingCapstone(comp);
-                  setActiveTab('maker');
-                }}
-                onStartFirstSong={() => handleOpenSongById('beethoven-ode-to-joy')}
-                onOpenSong={handleOpenSongById}
-              />
-            )}
+                {activeTab === 'basics' && (
+                  <NoteReadingLab
+                    selectedToneCode={selectedToneCode}
+                    userPlayedMidis={userPlayedMidis}
+                    progressMap={progressMap}
+                    focusStudyMode={focusStudyMode}
+                    onToggleFocusStudyMode={() => {
+                      const next = !focusStudyMode;
+                      setFocusStudyMode(next);
+                      setSidebarOpen(!next);
+                    }}
+                    onEnsureKeyboardVisible={() => {
+                      if (focusStudyMode) setFocusStudyMode(false);
+                    }}
+                    onUpdateStepProgress={(key, step) => {
+                      setProgressMap((prev) => ({ ...prev, [key]: step }));
+                    }}
+                    onPreviewNote={(midi) => setSeqMidiNotes(midi === null ? [] : [midi])}
+                    onPreviewChord={(midis) => setSeqMidiNotes(midis)}
+                    onSetSightTarget={(midi) => setSightTargetMidis(midi === null ? [] : [midi])}
+                    onSetSightTargets={setSightTargetMidis}
+                    onChordModeChange={setLessonChordMode}
+                    onImportProgressMap={(imported) => setProgressMap(imported)}
+                    onSendToMusicMaker={(comp) => {
+                      setIncomingCapstone(comp);
+                      setActiveTab('maker');
+                    }}
+                    onStartFirstSong={() => handleOpenSongById('beethoven-ode-to-joy')}
+                    onOpenSong={handleOpenSongById}
+                  />
+                )}
 
-            {activeTab === 'education' && (
-              <EducationPanel
-                selectedToneCode={selectedToneCode}
-                onSelectTone={setSelectedToneCode}
-                activePracticeKey={activePracticeKey}
-                lessonStepIndex={lessonStepIndex}
-                progressMap={progressMap}
-                userPlayedMidis={userPlayedMidis}
-                activePracticeLabel={activePracticeLabel}
-                activeSequence={activeSequence}
-                dailyStats={dailyStats}
-                timerRunning={dailyTimerRunning}
-                onToggleTimer={() => setDailyTimerRunning((v) => !v)}
-                onStartTimer={() => setDailyTimerRunning(true)}
-                onStartLesson={(practiceKey, sequence, label, toneCode, restart = false) => {
-                  setActivePracticeKey(practiceKey);
-                  setActiveSequence(sequence);
-                  setActivePracticeLabel(label);
-                  if (toneCode) setSelectedToneCode(toneCode);
-                  setProgressMap((prev) => {
-                    const existing = prev[practiceKey] ?? 0;
-                    const nextVal = restart || existing >= sequence.length ? 0 : existing;
-                    return { ...prev, [practiceKey]: nextVal };
-                  });
-                }}
-                onResetLessonStep={() => {
-                  if (!activePracticeKey) return;
-                  setProgressMap((prev) => ({ ...prev, [activePracticeKey]: 0 }));
-                }}
-                onPreviewNote={(midi) => setSeqMidiNotes(midi === null ? [] : [midi])}
-              />
-            )}
+                {activeTab === 'education' && (
+                  <EducationPanel
+                    selectedToneCode={selectedToneCode}
+                    onSelectTone={setSelectedToneCode}
+                    activePracticeKey={activePracticeKey}
+                    lessonStepIndex={lessonStepIndex}
+                    progressMap={progressMap}
+                    userPlayedMidis={userPlayedMidis}
+                    activePracticeLabel={activePracticeLabel}
+                    activeSequence={activeSequence}
+                    dailyStats={dailyStats}
+                    timerRunning={dailyTimerRunning}
+                    onToggleTimer={() => setDailyTimerRunning((v) => !v)}
+                    onStartTimer={() => setDailyTimerRunning(true)}
+                    onStartLesson={(practiceKey, sequence, label, toneCode, restart = false) => {
+                      setActivePracticeKey(practiceKey);
+                      setActiveSequence(sequence);
+                      setActivePracticeLabel(label);
+                      if (toneCode) setSelectedToneCode(toneCode);
+                      setProgressMap((prev) => {
+                        const existing = prev[practiceKey] ?? 0;
+                        const nextVal = restart || existing >= sequence.length ? 0 : existing;
+                        return { ...prev, [practiceKey]: nextVal };
+                      });
+                    }}
+                    onResetLessonStep={() => {
+                      if (!activePracticeKey) return;
+                      setProgressMap((prev) => ({ ...prev, [activePracticeKey]: 0 }));
+                    }}
+                    onPreviewNote={(midi) => setSeqMidiNotes(midi === null ? [] : [midi])}
+                  />
+                )}
 
-            {activeTab === 'record' && (
-              <RecordStudioPanel
-                isLineInConnected={isLineInConnected}
-                backendOnline={backendOnline}
-                takes={takes}
-                onAddTake={(t) => setTakes((prev) => [t, ...prev])}
-                onUpdateTake={(id, patch) =>
-                  setTakes((prev) =>
-                    prev.map((t) => {
-                      if (t.id !== id) return t;
-                      if (patch.cleanedUrl && t.cleanedUrl && t.cleanedUrl !== patch.cleanedUrl && t.cleanedUrl.startsWith('blob:')) {
-                        URL.revokeObjectURL(t.cleanedUrl);
-                      }
-                      return { ...t, ...patch };
-                    })
-                  )
-                }
-                onDeleteTake={(id) => {
-                  setTakes((prev) => {
-                    const target = prev.find((t) => t.id === id);
-                    if (target) {
-                      if (target.rawUrl?.startsWith('blob:')) URL.revokeObjectURL(target.rawUrl);
-                      if (target.cleanedUrl?.startsWith('blob:')) URL.revokeObjectURL(target.cleanedUrl);
+                {activeTab === 'record' && (
+                  <RecordStudioPanel
+                    isLineInConnected={isLineInConnected}
+                    backendOnline={backendOnline}
+                    takes={takes}
+                    onAddTake={(t) => setTakes((prev) => [t, ...prev])}
+                    onUpdateTake={(id, patch) =>
+                      setTakes((prev) => {
+                        const exists = prev.some((t) => t.id === id);
+                        if (!exists) {
+                          if (patch.cleanedUrl?.startsWith('blob:')) {
+                            URL.revokeObjectURL(patch.cleanedUrl);
+                          }
+                          return prev;
+                        }
+                        return prev.map((t) => {
+                          if (t.id !== id) return t;
+                          if (
+                            patch.cleanedUrl &&
+                            t.cleanedUrl &&
+                            t.cleanedUrl !== patch.cleanedUrl &&
+                            t.cleanedUrl.startsWith('blob:')
+                          ) {
+                            URL.revokeObjectURL(t.cleanedUrl);
+                          }
+                          return { ...t, ...patch };
+                        });
+                      })
                     }
-                    return prev.filter((t) => t.id !== id);
-                  });
-                }}
-              />
-            )}
+                    onDeleteTake={(id) => {
+                      setTakes((prev) => {
+                        const target = prev.find((t) => t.id === id);
+                        if (target) {
+                          if (target.rawUrl?.startsWith('blob:')) URL.revokeObjectURL(target.rawUrl);
+                          if (target.cleanedUrl?.startsWith('blob:')) URL.revokeObjectURL(target.cleanedUrl);
+                        }
+                        return prev.filter((t) => t.id !== id);
+                      });
+                    }}
+                  />
+                )}
 
-            {activeTab === 'maker' && (
-              <MusicMakerPanel
-                selectedToneCode={selectedToneCode}
-                onSelectTone={setSelectedToneCode}
-                userPlayedMidis={userPlayedMidis}
-                takes={takes}
-                incomingComposition={incomingCapstone}
-                onConsumeIncomingComposition={() => setIncomingCapstone(null)}
-                onSequencerStepNote={(midi) => setSeqMidiNotes(midi === null ? [] : [midi])}
-              />
-            )}
+                {activeTab === 'maker' && (
+                  <MusicMakerPanel
+                    selectedToneCode={selectedToneCode}
+                    onSelectTone={setSelectedToneCode}
+                    userPlayedMidis={userPlayedMidis}
+                    takes={takes}
+                    incomingComposition={incomingCapstone}
+                    onConsumeIncomingComposition={() => setIncomingCapstone(null)}
+                    onSequencerStepNote={(midi) => setSeqMidiNotes(midi === null ? [] : [midi])}
+                  />
+                )}
 
-            {activeTab === 'hardware' && (
-              <HardwareGuidePanel
-                devices={devices}
-                selectedDeviceId={selectedDeviceId}
-                isLineInConnected={isLineInConnected}
-                onSelectDevice={(id) => {
-                  setSelectedDeviceId(id);
-                  if (isLineInConnected) {
-                    void handleConnectLineIn(id);
-                  }
-                }}
-                onRefreshDevices={() => void refreshDevices(true)}
-                onConnect={() => void handleConnectLineIn()}
-                onDisconnect={handleDisconnectLineIn}
-              />
-            )}
+                {activeTab === 'hardware' && (
+                  <HardwareGuidePanel
+                    devices={devices}
+                    selectedDeviceId={selectedDeviceId}
+                    isLineInConnected={isLineInConnected}
+                    onSelectDevice={(id) => {
+                      setSelectedDeviceId(id);
+                      if (isLineInConnected) {
+                        void handleConnectLineIn(id);
+                      }
+                    }}
+                    onRefreshDevices={() => void refreshDevices(true)}
+                    onConnect={() => void handleConnectLineIn()}
+                    onDisconnect={handleDisconnectLineIn}
+                  />
+                )}
               </Suspense>
             </ErrorBoundary>
           </main>

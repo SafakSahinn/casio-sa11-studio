@@ -22,7 +22,10 @@ interface CapstoneChordOption {
   melodySug: number[]; // 4-note suggested motif (maps cleanly to 8-step half-bar)
 }
 
-const CAPSTONE_KEYS: Record<CapstoneKeyId, { label: string; chords: CapstoneChordOption[]; defaults: [number, number, number, number] }> = {
+const CAPSTONE_KEYS: Record<
+  CapstoneKeyId,
+  { label: string; chords: CapstoneChordOption[]; defaults: [number, number, number, number] }
+> = {
   C: {
     label: 'Do Majör (C)',
     defaults: [0, 4, 1, 3], // C -> Am -> Dm7 -> G7
@@ -88,8 +91,14 @@ export const CapstoneComposerWorkshop: React.FC<CapstoneComposerProps> = ({
 
   const buildMelodyPatterns = (): { melodyA: Array<number | null>; melodyB: Array<number | null> } => {
     const toHalf = (notes: number[]) => [
-      notes[0] ?? null, null, notes[1] ?? null, null,
-      notes[2] ?? null, null, notes[3] ?? null, null,
+      notes[0] ?? null,
+      null,
+      notes[1] ?? null,
+      null,
+      notes[2] ?? null,
+      null,
+      notes[3] ?? null,
+      null,
     ];
     const melodyA = [...toHalf(chosenChords[0].melodySug), ...toHalf(chosenChords[1].melodySug)];
     const melodyB = [...toHalf(chosenChords[2].melodySug), ...toHalf(chosenChords[3].melodySug)];
@@ -97,14 +106,33 @@ export const CapstoneComposerWorkshop: React.FC<CapstoneComposerProps> = ({
   };
 
   return (
-    <div style={{ border: '1px solid rgba(61,90,254,0.28)', borderRadius: 12, padding: '16px 18px', background: 'linear-gradient(180deg, #f7f9ff 0%, #ffffff 100%)', display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+    <div
+      style={{
+        border: '1px solid rgba(61,90,254,0.28)',
+        borderRadius: 12,
+        padding: '16px 18px',
+        background: 'linear-gradient(180deg, #f7f9ff 0%, #ffffff 100%)',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 12,
+      }}
+    >
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: 8,
+        }}
+      >
         <div>
           <div style={{ fontWeight: 800, fontSize: 15, color: 'var(--text-h)' }}>
             🎼 İnteraktif 8 Ölçülük Bitirme Bestesi Atölyesi
           </div>
           <div style={{ fontSize: 12.4, color: 'var(--muted)', marginTop: 2 }}>
-            Tonunu ve 4 akor bloğunu seç (her blok 2 ölçü = toplam 8 ölçü), ön dinle ve tek tıkla <strong>Music Maker</strong> sekmesine aktar!
+            Tonunu ve 4 akor bloğunu seç (her blok 2 ölçü = toplam 8 ölçü), ön dinle ve tek tıkla{' '}
+            <strong>Music Maker</strong> sekmesine aktar!
           </div>
         </div>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
@@ -125,7 +153,18 @@ export const CapstoneComposerWorkshop: React.FC<CapstoneComposerProps> = ({
 
       <div className="grid-4" style={{ gap: 10 }}>
         {chosenChords.map((ch, idx) => (
-          <div key={idx} style={{ background: '#ffffff', border: '1px solid var(--border)', borderRadius: 10, padding: 10, display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <div
+            key={idx}
+            style={{
+              background: 'var(--card-bg)',
+              border: '1px solid var(--border)',
+              borderRadius: 10,
+              padding: 10,
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 6,
+            }}
+          >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span className="chip accent mono" style={{ fontSize: 10.5 }}>
                 Ölçü {idx * 2 + 1}–{idx * 2 + 2}
@@ -145,17 +184,31 @@ export const CapstoneComposerWorkshop: React.FC<CapstoneComposerProps> = ({
               }}
             >
               {keyInfo.chords.map((opt, oi) => (
-                <option key={opt.symbol} value={oi}>{opt.symbol}</option>
+                <option key={opt.symbol} value={oi}>
+                  {opt.symbol}
+                </option>
               ))}
             </select>
-            <button className="btn btn-sm" style={{ justifyContent: 'center' }} onClick={() => onPlayChord(ch.midis)}>
+            <button
+              className="btn btn-sm"
+              style={{ justifyContent: 'center' }}
+              onClick={() => onPlayChord(ch.midis)}
+            >
               <Play size={11} /> Akoru Dinle
             </button>
           </div>
         ))}
       </div>
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: 8,
+        }}
+      >
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
           <input
             type="text"
@@ -163,10 +216,19 @@ export const CapstoneComposerWorkshop: React.FC<CapstoneComposerProps> = ({
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Beste adı..."
+            aria-label="Beste adı"
             style={{ width: 195, padding: '5px 9px', fontSize: 12.5 }}
           />
           <span className="chip mono">{bpm} BPM</span>
-          <input type="range" min={76} max={140} value={bpm} onChange={(e) => setBpm(Number(e.target.value))} style={{ width: 88 }} />
+          <input
+            type="range"
+            min={76}
+            max={140}
+            value={bpm}
+            onChange={(e) => setBpm(Number(e.target.value))}
+            aria-label="Beste temposu (BPM)"
+            style={{ width: 88 }}
+          />
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <button
@@ -207,37 +269,133 @@ export const CapstoneComposerWorkshop: React.FC<CapstoneComposerProps> = ({
 // =========================================================================
 const FLASHCARDS: Array<{ cat: string; front: string; back: string }> = [
   // Aşama 1: Ses, Ritim & Klavye Temelleri
-  { cat: 'Aşama 1 · Ses', front: 'Bir müzik sesinin 4 temel özelliği nelerdir?', back: 'Perde (tiz/pes), Süre (uzun/kısa), Gürlük (dinamik p/f) ve Tını (enstrüman rengi).' },
-  { cat: 'Aşama 1 · Klavye', front: 'Klavyede Orta Do (C4) tuşunu saniyeler içinde nasıl bulursun?', back: '2’li siyah tuş grubunun hemen solundaki beyaz tuştur.' },
-  { cat: 'Aşama 1 · Ritim', front: 'Kodály ritim hecelerinde Ta, Ti-Ti ve Şş neyi ifade eder?', back: 'Ta = 1 vuruş (dörtlük), Ti-Ti = yarım+yarım (iki sekizlik), Şş = 1 vuruş sus (es).' },
+  {
+    cat: 'Aşama 1 · Ses',
+    front: 'Bir müzik sesinin 4 temel özelliği nelerdir?',
+    back: 'Perde (tiz/pes), Süre (uzun/kısa), Gürlük (dinamik p/f) ve Tını (enstrüman rengi).',
+  },
+  {
+    cat: 'Aşama 1 · Klavye',
+    front: 'Klavyede Orta Do (C4) tuşunu saniyeler içinde nasıl bulursun?',
+    back: '2’li siyah tuş grubunun hemen solundaki beyaz tuştur.',
+  },
+  {
+    cat: 'Aşama 1 · Ritim',
+    front: 'Kodály ritim hecelerinde Ta, Ti-Ti ve Şş neyi ifade eder?',
+    back: 'Ta = 1 vuruş (dörtlük), Ti-Ti = yarım+yarım (iki sekizlik), Şş = 1 vuruş sus (es).',
+  },
   // Aşama 2: Porte & Nota Okuma
-  { cat: 'Aşama 2 · Porte', front: 'Sol Anahtarı (𝄞) ve Fa Anahtarı (𝄢) hangi çizgiyi sabitler?', back: 'Sol Anahtarı 2. çizgi = Sol4 (G4) · Fa Anahtarı 4. çizgi = Fa3 (F3). Orta Do (C4) tam köprüdür!' },
-  { cat: 'Aşama 2 · Porte', front: 'Sol anahtarındaki 4 aralığın notaları aşağıdan yukarıya nedir?', back: 'Fa – La – Do – Mi (İngilizce akrostiş: F–A–C–E).' },
-  { cat: 'Aşama 2 · Değiştiriciler', front: 'Diyez (♯), Bemol (♭) ve Natürel (♮) bir notayı nasıl değiştirir?', back: '♯ yarım ses tizleştirir, ♭ yarım ses pesleştirir, ♮ notayı doğal haline döndürür.' },
+  {
+    cat: 'Aşama 2 · Porte',
+    front: 'Sol Anahtarı (𝄞) ve Fa Anahtarı (𝄢) hangi çizgiyi sabitler?',
+    back: 'Sol Anahtarı 2. çizgi = Sol4 (G4) · Fa Anahtarı 4. çizgi = Fa3 (F3). Orta Do (C4) tam köprüdür!',
+  },
+  {
+    cat: 'Aşama 2 · Porte',
+    front: 'Sol anahtarındaki 4 aralığın notaları aşağıdan yukarıya nedir?',
+    back: 'Fa – La – Do – Mi (İngilizce akrostiş: F–A–C–E).',
+  },
+  {
+    cat: 'Aşama 2 · Değiştiriciler',
+    front: 'Diyez (♯), Bemol (♭) ve Natürel (♮) bir notayı nasıl değiştirir?',
+    back: '♯ yarım ses tizleştirir, ♭ yarım ses pesleştirir, ♮ notayı doğal haline döndürür.',
+  },
   // Aşama 3: Aralıklar, Süreler & Tonlar
-  { cat: 'Aşama 3 · Aralıklar', front: 'Tam Beşli (P5) kaç yarım sestir ve frekans oranı nedir?', back: '7 yarım ses — 3:2 (en güçlü konsonant aralık).' },
-  { cat: 'Aşama 3 · Aralıklar', front: 'Triton (Artık 4’lü / Eksik 5’li) kaç yarım sestir?', back: '6 yarım ses (oktavın tam yarısı — ör. Fa–Si, Dominant 7’nin motoru!).' },
-  { cat: 'Aşama 3 · Ton Donanımı', front: '1 Diyez (1♯) hangi majör tondur ve hangi nota diyezlidir?', back: 'Sol Majör (G) — yalnızca Fa♯ (F♯) diyezlidir.' },
-  { cat: 'Aşama 3 · Ton Donanımı', front: '1 Bemol (1♭) hangi majör tondur ve hangi nota bemollüdür?', back: 'Fa Majör (F) — yalnızca Si♭ (B♭) bemollüdür.' },
-  { cat: 'Aşama 3 · Ton Donanımı', front: '2 Diyez (2♯) hangi majör tondur?', back: 'Re Majör (D) — Fa♯ ve Do♯ diyezlidir.' },
+  {
+    cat: 'Aşama 3 · Aralıklar',
+    front: 'Tam Beşli (P5) kaç yarım sestir ve frekans oranı nedir?',
+    back: '7 yarım ses — 3:2 (en güçlü konsonant aralık).',
+  },
+  {
+    cat: 'Aşama 3 · Aralıklar',
+    front: 'Triton (Artık 4’lü / Eksik 5’li) kaç yarım sestir?',
+    back: '6 yarım ses (oktavın tam yarısı — ör. Fa–Si, Dominant 7’nin motoru!).',
+  },
+  {
+    cat: 'Aşama 3 · Ton Donanımı',
+    front: '1 Diyez (1♯) hangi majör tondur ve hangi nota diyezlidir?',
+    back: 'Sol Majör (G) — yalnızca Fa♯ (F♯) diyezlidir.',
+  },
+  {
+    cat: 'Aşama 3 · Ton Donanımı',
+    front: '1 Bemol (1♭) hangi majör tondur ve hangi nota bemollüdür?',
+    back: 'Fa Majör (F) — yalnızca Si♭ (B♭) bemollüdür.',
+  },
+  {
+    cat: 'Aşama 3 · Ton Donanımı',
+    front: '2 Diyez (2♯) hangi majör tondur?',
+    back: 'Re Majör (D) — Fa♯ ve Do♯ diyezlidir.',
+  },
   // Aşama 4: Minör, Akorlar & İfade
-  { cat: 'Aşama 4 · Minör', front: 'Doğal, Armonik ve Melodik Minör arasındaki temel fark nedir?', back: 'Armonik minörde 7. derece tizleşir; Melodik minörde çıkarken 6. ve 7. derece tizleşir, inerken doğala döner.' },
-  { cat: 'Aşama 4 · Akorlar', front: 'Majör üçlü akor ile Minör üçlü akorun yarım ses formülü nedir?', back: 'Majör = Kök + 4 + 3 yarım ses (ör. C–E–G) · Minör = Kök + 3 + 4 yarım ses (ör. C–E♭–G).' },
-  { cat: 'Aşama 4 · İfade & Form', front: 'Tie (Uzatma Bağı) ile Slur (İfade Bağı) farkı nedir?', back: 'Tie AYNI iki notanın süresini toplar (tek vuruş); Slur FARKLI notaları kesintisiz (legato) bağlar.' },
+  {
+    cat: 'Aşama 4 · Minör',
+    front: 'Doğal, Armonik ve Melodik Minör arasındaki temel fark nedir?',
+    back: 'Armonik minörde 7. derece tizleşir; Melodik minörde çıkarken 6. ve 7. derece tizleşir, inerken doğala döner.',
+  },
+  {
+    cat: 'Aşama 4 · Akorlar',
+    front: 'Majör üçlü akor ile Minör üçlü akorun yarım ses formülü nedir?',
+    back: 'Majör = Kök + 4 + 3 yarım ses (ör. C–E–G) · Minör = Kök + 3 + 4 yarım ses (ör. C–E♭–G).',
+  },
+  {
+    cat: 'Aşama 4 · İfade & Form',
+    front: 'Tie (Uzatma Bağı) ile Slur (İfade Bağı) farkı nedir?',
+    back: 'Tie AYNI iki notanın süresini toplar (tek vuruş); Slur FARKLI notaları kesintisiz (legato) bağlar.',
+  },
   // Aşama 5: Ölçüler, Aksak Usul & Çevrimler
-  { cat: 'Aşama 5 · Ritim & Usul', front: '7/8 ve 9/8 Anadolu Aksak usulleri nasıl gruplanır?', back: '7/8 = 2+2+3 (kısa–kısa–uzun) · 9/8 = 2+2+2+3 (üç kısa + bir uzun).' },
-  { cat: 'Aşama 5 · Çevrimler', front: 'C Majör akorunun 1. çevrimi (C/E) ve 2. çevrimi (C/G) hangi notayla başlar?', back: '1. çevrimde bas Mi (E–G–C), 2. çevrimde bas Sol (G–C–E) olur.' },
+  {
+    cat: 'Aşama 5 · Ritim & Usul',
+    front: '7/8 ve 9/8 Anadolu Aksak usulleri nasıl gruplanır?',
+    back: '7/8 = 2+2+3 (kısa–kısa–uzun) · 9/8 = 2+2+2+3 (üç kısa + bir uzun).',
+  },
+  {
+    cat: 'Aşama 5 · Çevrimler',
+    front: 'C Majör akorunun 1. çevrimi (C/E) ve 2. çevrimi (C/G) hangi notayla başlar?',
+    back: '1. çevrimde bas Mi (E–G–C), 2. çevrimde bas Sol (G–C–E) olur.',
+  },
   // Aşama 6: Yedili Akorlar, Modlar & Kadanslar
-  { cat: 'Aşama 6 · Akorlar', front: 'Cmaj7 ile C7 arasındaki tek nota farkı nedir?', back: 'Cmaj7 = Do–Mi–Sol–Si (Büyük 7’li) · C7 = Do–Mi–Sol–Si♭ (Küçük 7’li).' },
-  { cat: 'Aşama 6 · Modlar', front: 'Dorian modu doğal minörden hangi tek notasıyla ayrılır?', back: 'Büyük 6’lı (♮6) derecesiyle! (Ör. Re Dorian: D–E–F–G–A–B–C, Si♮).' },
-  { cat: 'Aşama 6 · Kadanslar', front: 'Otantik (V→I), Plagal (IV→I) ve Yarım (→V) kadans nasıl hissettirir?', back: 'V→I kesin bitiş, IV→I yumuşak "Amin" bitişi, →V ise cümleyi havada bırakan soru işaretidir.' },
+  {
+    cat: 'Aşama 6 · Akorlar',
+    front: 'Cmaj7 ile C7 arasındaki tek nota farkı nedir?',
+    back: 'Cmaj7 = Do–Mi–Sol–Si (Büyük 7’li) · C7 = Do–Mi–Sol–Si♭ (Küçük 7’li).',
+  },
+  {
+    cat: 'Aşama 6 · Modlar',
+    front: 'Dorian modu doğal minörden hangi tek notasıyla ayrılır?',
+    back: 'Büyük 6’lı (♮6) derecesiyle! (Ör. Re Dorian: D–E–F–G–A–B–C, Si♮).',
+  },
+  {
+    cat: 'Aşama 6 · Kadanslar',
+    front: 'Otantik (V→I), Plagal (IV→I) ve Yarım (→V) kadans nasıl hissettirir?',
+    back: 'V→I kesin bitiş, IV→I yumuşak "Amin" bitişi, →V ise cümleyi havada bırakan soru işaretidir.',
+  },
   // Aşama 7: İleri Armoni, Z12 & Teknik
-  { cat: 'Aşama 7 · Matematik', front: 'Neo-Riemannian P, R, L dönüşümleri Do Majör’ü neye çevirir?', back: 'P(C)=Cm (Mi→Mi♭) · R(C)=Am (Sol→La) · L(C)=Em (Do→Si).' },
-  { cat: 'Aşama 7 · Teknik', front: 'Sağ el 1-oktav Do Majör gamı parmak geçişi nedir?', back: 'Çıkış: 1–2–3 | (başparmak alttan) 1–2–3–4–5 · İniş: 5–4–3–2–1 | (3 üstten) 3–2–1.' },
+  {
+    cat: 'Aşama 7 · Matematik',
+    front: 'Neo-Riemannian P, R, L dönüşümleri Do Majör’ü neye çevirir?',
+    back: 'P(C)=Cm (Mi→Mi♭) · R(C)=Am (Sol→La) · L(C)=Em (Do→Si).',
+  },
+  {
+    cat: 'Aşama 7 · Teknik',
+    front: 'Sağ el 1-oktav Do Majör gamı parmak geçişi nedir?',
+    back: 'Çıkış: 1–2–3 | (başparmak alttan) 1–2–3–4–5 · İniş: 5–4–3–2–1 | (3 üstten) 3–2–1.',
+  },
   // Aşama 8: Caz, Kontrpuan & Türk Müziği
-  { cat: 'Aşama 8 · Caz & Pop', front: 'Caz ve pop müziğinin en temel akor yürüyüşü (ii–V–I) Do Majör’de nedir?', back: 'Dm7 → G7 → Cmaj7 (Re Minör 7 → Sol Dominant 7 → Do Majör 7).' },
-  { cat: 'Aşama 8 · Türk Müziği', front: 'Re Hicaz dizisinin karakteristik 4’lüsü hangisidir?', back: 'Re – Mi♭ – Fa♯ – Sol ([1, 3, 1] yarım ses · Mi♭→Fa♯ artık 2’li sıçrama!).' },
-  { cat: 'Aşama 8 · Kontrpuan', front: '1. Tür Kontrpuanda hangi iki paralel hareket yasaktır?', back: 'Paralel 5’liler (P5→P5) ve Paralel 8’liler (P8→P8), iki sesin bağımsızlığını erittiği için yasaktır.' },
+  {
+    cat: 'Aşama 8 · Caz & Pop',
+    front: 'Caz ve pop müziğinin en temel akor yürüyüşü (ii–V–I) Do Majör’de nedir?',
+    back: 'Dm7 → G7 → Cmaj7 (Re Minör 7 → Sol Dominant 7 → Do Majör 7).',
+  },
+  {
+    cat: 'Aşama 8 · Türk Müziği',
+    front: 'Re Hicaz dizisinin karakteristik 4’lüsü hangisidir?',
+    back: 'Re – Mi♭ – Fa♯ – Sol ([1, 3, 1] yarım ses · Mi♭→Fa♯ artık 2’li sıçrama!).',
+  },
+  {
+    cat: 'Aşama 8 · Kontrpuan',
+    front: '1. Tür Kontrpuanda hangi iki paralel hareket yasaktır?',
+    back: 'Paralel 5’liler (P5→P5) ve Paralel 8’liler (P8→P8), iki sesin bağımsızlığını erittiği için yasaktır.',
+  },
 ];
 
 const FLASHCARDS_STORAGE_KEY = 'sa11_flashcards_known_v1';
@@ -248,7 +406,9 @@ function loadKnownFlashcards(): number[] {
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed)
-      ? parsed.filter((x): x is number => typeof x === 'number' && Number.isInteger(x) && x >= 0 && x < FLASHCARDS.length)
+      ? parsed.filter(
+          (x): x is number => typeof x === 'number' && Number.isInteger(x) && x >= 0 && x < FLASHCARDS.length
+        )
       : [];
   } catch {
     return [];
@@ -293,13 +453,34 @@ export const TheoryFlashcardsModal: React.FC<{ onClose: () => void }> = ({ onClo
   };
 
   return (
-    <div className="card" style={{ padding: 16, border: '1.5px solid var(--accent)', background: '#fbfcff', display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+    <div
+      className="card"
+      style={{
+        padding: 16,
+        border: '1.5px solid var(--accent)',
+        background: 'var(--card-bg)',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 12,
+      }}
+    >
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: 8,
+        }}
+      >
         <span style={{ fontWeight: 800, fontSize: 14.5, color: 'var(--accent)' }}>
-          ⚡ 2 Dakikalık Hızlı Bilgi Kartları ({deckIndices.length > 0 ? `${safePos + 1} / ${deckIndices.length}` : '0 / 0'})
+          ⚡ 2 Dakikalık Hızlı Bilgi Kartları (
+          {deckIndices.length > 0 ? `${safePos + 1} / ${deckIndices.length}` : '0 / 0'})
         </span>
         <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
-          <span className="chip ok mono">Biliyorum: {knownIndices.length}/{FLASHCARDS.length}</span>
+          <span className="chip ok mono">
+            Biliyorum: {knownIndices.length}/{FLASHCARDS.length}
+          </span>
           <button
             className={`btn btn-sm ${onlyReview ? 'btn-primary' : ''}`}
             onClick={() => {
@@ -312,7 +493,9 @@ export const TheoryFlashcardsModal: React.FC<{ onClose: () => void }> = ({ onClo
             {onlyReview ? 'Sadece Tekrarlar' : 'Tekrar Filtresi'}
           </button>
           {deckIndices.length > 0 && <span className="chip">{card.cat}</span>}
-          <button className="btn btn-sm" onClick={onClose}>Kapat</button>
+          <button className="btn btn-sm" onClick={onClose}>
+            Kapat
+          </button>
         </div>
       </div>
 
@@ -365,7 +548,7 @@ export const TheoryFlashcardsModal: React.FC<{ onClose: () => void }> = ({ onClo
               padding: '22px 18px',
               borderRadius: 11,
               border: `1.5px solid ${flipped ? 'var(--ok)' : isKnown ? 'rgba(47,158,110,0.4)' : 'rgba(61,90,254,0.35)'}`,
-              background: flipped ? 'var(--ok-soft)' : '#ffffff',
+              background: flipped ? 'var(--ok-soft)' : 'var(--card-bg)',
               cursor: 'pointer',
               textAlign: 'center',
               minHeight: 110,
@@ -375,15 +558,34 @@ export const TheoryFlashcardsModal: React.FC<{ onClose: () => void }> = ({ onClo
               gap: 8,
             }}
           >
-            <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: flipped ? 'var(--ok)' : 'var(--muted)' }}>
-              {flipped ? '✓ Cevap (Kartı çevirmek için tıkla)' : isKnown ? '✓ Bilinen Kart · Soru' : '❓ Soru (Cevabı görmek için tıkla)'}
+            <div
+              style={{
+                fontSize: 11,
+                fontWeight: 700,
+                textTransform: 'uppercase',
+                color: flipped ? 'var(--ok)' : 'var(--muted)',
+              }}
+            >
+              {flipped
+                ? '✓ Cevap (Kartı çevirmek için tıkla)'
+                : isKnown
+                  ? '✓ Bilinen Kart · Soru'
+                  : '❓ Soru (Cevabı görmek için tıkla)'}
             </div>
             <div style={{ fontSize: 15.5, fontWeight: 750, color: 'var(--text-h)', lineHeight: 1.5 }}>
               {flipped ? card.back : card.front}
             </div>
           </div>
 
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: 8,
+            }}
+          >
             <button
               className="btn btn-sm"
               onClick={() => {
@@ -442,7 +644,8 @@ export function downloadProgressBackup(
     const rawGrand = localStorage.getItem('sa11_grand_completed_v1');
     if (rawGrand) {
       const parsedG = JSON.parse(rawGrand);
-      if (Array.isArray(parsedG)) grandCompletedIds = parsedG.filter((x): x is string => typeof x === 'string');
+      if (Array.isArray(parsedG))
+        grandCompletedIds = parsedG.filter((x): x is string => typeof x === 'string');
     }
     const rawExam = localStorage.getItem('sa11_exam_modes_done_v1');
     if (rawExam) {
@@ -515,7 +718,9 @@ export const ProgressBackupToolbar: React.FC<{
   onImportProgress?: (
     importedMap: Record<string, number>,
     importedWeak: string[],
-    importedConceptAnswers?: Record<string, number>
+    importedConceptAnswers?: Record<string, number>,
+    importedGrandCompleted?: string[],
+    importedExamModesDone?: string[]
   ) => void;
 }> = ({
   completedSteps,
@@ -537,7 +742,10 @@ export const ProgressBackupToolbar: React.FC<{
 
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-      <button className="btn btn-sm" onClick={() => downloadProgressBackup(progressMap, weakLessons, conceptAnswers)}>
+      <button
+        className="btn btn-sm"
+        onClick={() => downloadProgressBackup(progressMap, weakLessons, conceptAnswers)}
+      >
         <Download size={12} /> İlerlemeyi Yedekle (JSON)
       </button>
       {onImportProgress && (
@@ -565,7 +773,11 @@ export const ProgressBackupToolbar: React.FC<{
                     ? parsed.weakLessons.filter((x: unknown): x is string => typeof x === 'string')
                     : [];
                   let cleanConcept: Record<string, number> | undefined;
-                  if (parsed.conceptAnswers && typeof parsed.conceptAnswers === 'object' && !Array.isArray(parsed.conceptAnswers)) {
+                  if (
+                    parsed.conceptAnswers &&
+                    typeof parsed.conceptAnswers === 'object' &&
+                    !Array.isArray(parsed.conceptAnswers)
+                  ) {
                     cleanConcept = {};
                     for (const [k, v] of Object.entries(parsed.conceptAnswers)) {
                       if (typeof v === 'number' && Number.isFinite(v)) cleanConcept[k] = Math.floor(v);
@@ -581,15 +793,25 @@ export const ProgressBackupToolbar: React.FC<{
                       // ignore
                     }
                   }
+                  let cleanGrand: string[] | undefined;
                   if (Array.isArray(parsed.grandCompletedIds)) {
-                    const cleanGrand = parsed.grandCompletedIds.filter((x: unknown): x is string => typeof x === 'string');
-                    try { localStorage.setItem('sa11_grand_completed_v1', JSON.stringify(cleanGrand)); } catch {}
+                    cleanGrand = parsed.grandCompletedIds.filter(
+                      (x: unknown): x is string => typeof x === 'string'
+                    );
+                    try {
+                      localStorage.setItem('sa11_grand_completed_v1', JSON.stringify(cleanGrand));
+                    } catch {}
                   }
+                  let cleanExam: string[] | undefined;
                   if (Array.isArray(parsed.examModesDone)) {
-                    const cleanExam = parsed.examModesDone.filter((x: unknown): x is string => typeof x === 'string');
-                    try { localStorage.setItem('sa11_exam_modes_done_v1', JSON.stringify(cleanExam)); } catch {}
+                    cleanExam = parsed.examModesDone.filter(
+                      (x: unknown): x is string => typeof x === 'string'
+                    );
+                    try {
+                      localStorage.setItem('sa11_exam_modes_done_v1', JSON.stringify(cleanExam));
+                    } catch {}
                   }
-                  onImportProgress(cleanMap, cleanWeak, cleanConcept);
+                  onImportProgress(cleanMap, cleanWeak, cleanConcept, cleanGrand, cleanExam);
                   setMsg('İlerleme, test ve kart yedeği yüklendi!');
                 } else {
                   setMsg('Geçersiz yedek dosyası.');

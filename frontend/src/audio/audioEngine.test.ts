@@ -10,10 +10,18 @@ import {
   measureDominantToneHz,
 } from './audioEngine';
 import { designActiveFilterLocal, processWavLocal, sosFiltFilt } from './localDspFallback';
+import { SA11SynthEngine } from './synthEngine';
 import { SA11_KEYS, SA11_TONES, MUSIC_LESSONS, FAMOUS_SONGS, midiToFreq } from '../data/sa11Data';
 import { ACADEMIC_CURRICULUM, ACADEMIC_BOOKS } from '../data/academicCurriculum';
 import { BEGINNER_STUDY_GUIDES } from '../data/beginnerStudyGuides';
-import { midiToStaffPosition, formatStaffNoteLabel, resolveInlineAccidental, KEY_SIGNATURE_META, parseBeatsPerBar, computeBarlineIndices } from '../components/MusicStaffSVG';
+import {
+  midiToStaffPosition,
+  formatStaffNoteLabel,
+  resolveInlineAccidental,
+  KEY_SIGNATURE_META,
+  parseBeatsPerBar,
+  computeBarlineIndices,
+} from '../components/MusicStaffSVG';
 
 export interface UnitTestCase {
   name: string;
@@ -30,9 +38,7 @@ function assert(condition: unknown, message: string): void {
 }
 
 function assertArrayEqual(actual: number[], expected: number[], label: string): void {
-  const ok =
-    actual.length === expected.length &&
-    actual.every((v, i) => v === expected[i]);
+  const ok = actual.length === expected.length && actual.every((v, i) => v === expected[i]);
   if (!ok) {
     throw new Error(`${label}: expected [${expected.join(', ')}], got [${actual.join(', ')}]`);
   }
@@ -117,7 +123,7 @@ export const AUDIO_ENGINE_TEST_CASES: UnitTestCase[] = [
         detuneCents?: number;
       }> = [
         { name: 'pure sine', harmonics: [1.0] },
-        { name: 'piano harmonics', harmonics: [1.0, 0.55, 0.30, 0.15] },
+        { name: 'piano harmonics', harmonics: [1.0, 0.55, 0.3, 0.15] },
         { name: 'bright organ/brass', harmonics: [0.8, 0.9, 0.65, 0.4] },
         { name: 'SA-11 strong 2nd harmonic', harmonics: [0.45, 1.0, 0.35, 0.2] },
         { name: 'rich 3rd harmonic', harmonics: [0.7, 0.4, 0.85, 0.2] },
@@ -144,7 +150,10 @@ export const AUDIO_ENGINE_TEST_CASES: UnitTestCase[] = [
           }
         }
       }
-      assert(failures.length === 0, `256-scenario failures (${failures.length}):\n${failures.slice(0, 10).join('\n')}`);
+      assert(
+        failures.length === 0,
+        `256-scenario failures (${failures.length}):\n${failures.slice(0, 10).join('\n')}`
+      );
     },
   },
   {
@@ -234,19 +243,11 @@ export const AUDIO_ENGINE_TEST_CASES: UnitTestCase[] = [
   {
     name: 'detectChordSpectralComb rejects silence and white noise',
     run: () => {
-      assertArrayEqual(
-        detectChordSpectralComb(new Float32Array(BUF_LEN), SAMPLE_RATE).midis,
-        [],
-        'silence'
-      );
+      assertArrayEqual(detectChordSpectralComb(new Float32Array(BUF_LEN), SAMPLE_RATE).midis, [], 'silence');
       const rng = createRng(12345);
       const whiteNoise = new Float32Array(BUF_LEN);
       for (let i = 0; i < BUF_LEN; i++) whiteNoise[i] = (rng() * 2 - 1) * 0.25;
-      assertArrayEqual(
-        detectChordSpectralComb(whiteNoise, SAMPLE_RATE).midis,
-        [],
-        'white noise'
-      );
+      assertArrayEqual(detectChordSpectralComb(whiteNoise, SAMPLE_RATE).midis, [], 'white noise');
     },
   },
   {
@@ -274,8 +275,14 @@ export const AUDIO_ENGINE_TEST_CASES: UnitTestCase[] = [
 
       // Flat & Mixed (Re Hicaz: Eb4 + F#4 + Bb4) accidental spelling verification
       const bb3Flat = midiToStaffPosition(58, 'flat');
-      assert(bb3Flat.diatonic === -1 && bb3Flat.accidental === 'flat', `Bb3 flat expected (-1, flat), got (${bb3Flat.diatonic}, ${bb3Flat.accidental})`);
-      assert(formatStaffNoteLabel(58, 'flat').solfege === 'Si♭' && formatStaffNoteLabel(58, 'flat').note === 'Bb3', 'Bb3 label mismatch');
+      assert(
+        bb3Flat.diatonic === -1 && bb3Flat.accidental === 'flat',
+        `Bb3 flat expected (-1, flat), got (${bb3Flat.diatonic}, ${bb3Flat.accidental})`
+      );
+      assert(
+        formatStaffNoteLabel(58, 'flat').solfege === 'Si♭' && formatStaffNoteLabel(58, 'flat').note === 'Bb3',
+        'Bb3 label mismatch'
+      );
 
       const eb4Mix = midiToStaffPosition(63, 'mixed');
       const fs4Mix = midiToStaffPosition(66, 'mixed');
@@ -288,19 +295,40 @@ export const AUDIO_ENGINE_TEST_CASES: UnitTestCase[] = [
       assert(formatStaffNoteLabel(70, 'mixed').solfege === 'Si♭', 'Hicaz Bb4 solfege must be Si♭');
 
       // Key signature accidental suppression & natural cancellation verification (G Major 1♯, F Major 1♭)
-      assert(KEY_SIGNATURE_META.G.count === 1 && KEY_SIGNATURE_META.F.count === 1, 'G and F key signatures must have 1 accidental');
+      assert(
+        KEY_SIGNATURE_META.G.count === 1 && KEY_SIGNATURE_META.F.count === 1,
+        'G and F key signatures must have 1 accidental'
+      );
       const fSharpPos = midiToStaffPosition(78, 'sharp'); // F#5
-      assert(resolveInlineAccidental(fSharpPos.diatonic, fSharpPos.accidental, 'G') === null, 'F#5 should be suppressed in G Major key signature');
+      assert(
+        resolveInlineAccidental(fSharpPos.diatonic, fSharpPos.accidental, 'G') === null,
+        'F#5 should be suppressed in G Major key signature'
+      );
       const fNatPos = midiToStaffPosition(77, 'sharp'); // F5 natural
-      assert(resolveInlineAccidental(fNatPos.diatonic, fNatPos.accidental, 'G') === 'natural', 'F5 natural should show ♮ in G Major key signature');
+      assert(
+        resolveInlineAccidental(fNatPos.diatonic, fNatPos.accidental, 'G') === 'natural',
+        'F5 natural should show ♮ in G Major key signature'
+      );
       const bFlatPos = midiToStaffPosition(58, 'flat'); // Bb3
-      assert(resolveInlineAccidental(bFlatPos.diatonic, bFlatPos.accidental, 'F') === null, 'Bb3 should be suppressed in F Major key signature');
+      assert(
+        resolveInlineAccidental(bFlatPos.diatonic, bFlatPos.accidental, 'F') === null,
+        'Bb3 should be suppressed in F Major key signature'
+      );
       const bNatPos = midiToStaffPosition(59, 'flat'); // B3 natural
-      assert(resolveInlineAccidental(bNatPos.diatonic, bNatPos.accidental, 'F') === 'natural', 'B3 natural should show ♮ in F Major key signature');
+      assert(
+        resolveInlineAccidental(bNatPos.diatonic, bNatPos.accidental, 'F') === 'natural',
+        'B3 natural should show ♮ in F Major key signature'
+      );
 
       // Beat-aware barlines verification (4/4 dotted, 4/4 restsDemo, 3/4 waltz, 7/8 & 9/8 Aksak)
-      assert(parseBeatsPerBar('4/4') === 4 && parseBeatsPerBar('3/4') === 3 && parseBeatsPerBar('6/8') === 3, 'parseBeatsPerBar basic meters');
-      assert(parseBeatsPerBar('7/8') === 3.5 && parseBeatsPerBar('9/8') === 4.5, 'parseBeatsPerBar Aksak meters');
+      assert(
+        parseBeatsPerBar('4/4') === 4 && parseBeatsPerBar('3/4') === 3 && parseBeatsPerBar('6/8') === 3,
+        'parseBeatsPerBar basic meters'
+      );
+      assert(
+        parseBeatsPerBar('7/8') === 3.5 && parseBeatsPerBar('9/8') === 4.5,
+        'parseBeatsPerBar Aksak meters'
+      );
       const bars16 = Array.from(computeBarlineIndices(8, [4, 3, 1, 1.5, 0.5, 2, 2, 2], '4/4'));
       assertArrayEqual(bars16, [1, 3, 6], 'Step 16 4/4 exact barline indices');
       const barsRests = Array.from(computeBarlineIndices(8, [1, 1, 0.5, 0.5, 1, 2, 2, 4], '4/4'));
@@ -335,9 +363,18 @@ export const AUDIO_ENGINE_TEST_CASES: UnitTestCase[] = [
           fc: 2400,
           fs: 48000,
         });
-        assert(res.stages.some((s) => s.order === 1), `Order ${order} should include a 1st-order real pole stage`);
-        assert(res.bode.mag_db.every((v) => Number.isFinite(v)), `Order ${order} Bode mag_db must be finite`);
-        assert(res.sos.every((sec) => sec.every((c) => Number.isFinite(c))), `Order ${order} SOS must be finite`);
+        assert(
+          res.stages.some((s) => s.order === 1),
+          `Order ${order} should include a 1st-order real pole stage`
+        );
+        assert(
+          res.bode.mag_db.every((v) => Number.isFinite(v)),
+          `Order ${order} Bode mag_db must be finite`
+        );
+        assert(
+          res.sos.every((sec) => sec.every((c) => Number.isFinite(c))),
+          `Order ${order} SOS must be finite`
+        );
       }
 
       const dirty = designActiveFilterLocal({
@@ -351,7 +388,10 @@ export const AUDIO_ENGINE_TEST_CASES: UnitTestCase[] = [
         c_base_nf: 0,
       });
       assert(dirty.sos.length > 0, 'Sanitized filter must still produce SOS sections');
-      assert(dirty.bode.mag_db.every((v) => Number.isFinite(v)), 'Sanitized filter Bode must be finite');
+      assert(
+        dirty.bode.mag_db.every((v) => Number.isFinite(v)),
+        'Sanitized filter Bode must be finite'
+      );
     },
   },
   {
@@ -403,9 +443,15 @@ export const AUDIO_ENGINE_TEST_CASES: UnitTestCase[] = [
         normalize_peak: true,
       });
 
-      assert(Math.abs(res.duration_sec - 0.5) < 0.01, `Stereo downmix duration should stay ~0.5s, got ${res.duration_sec}`);
+      assert(
+        Math.abs(res.duration_sec - 0.5) < 0.01,
+        `Stereo downmix duration should stay ~0.5s, got ${res.duration_sec}`
+      );
       assert(Number.isFinite(res.metrics.after_rms_db), 'after_rms_db must be finite');
-      assert(res.spectrum_after.mag_db.length === 72 && res.spectrum_after.mag_db.every((v) => Number.isFinite(v)), 'spectrum_after must have 72 finite bins');
+      assert(
+        res.spectrum_after.mag_db.length === 72 && res.spectrum_after.mag_db.every((v) => Number.isFinite(v)),
+        'spectrum_after must have 72 finite bins'
+      );
       assert(res.cleaned_wav_base64.length > 100, 'cleaned_wav_base64 must be non-empty');
 
       // Malformed / too-short WAV must throw cleanly
@@ -430,14 +476,20 @@ export const AUDIO_ENGINE_TEST_CASES: UnitTestCase[] = [
   {
     name: 'SA-11 data, 44-step curriculum, rhythm/grand-staff data, study guides, lessons, and songs are 100% consistent and in range F3–C6',
     run: () => {
-      assert(SA11_KEYS.length === 32 && SA11_KEYS[0].midi === 53 && SA11_KEYS[31].midi === 84, 'SA11_KEYS must span 53..84');
+      assert(
+        SA11_KEYS.length === 32 && SA11_KEYS[0].midi === 53 && SA11_KEYS[31].midi === 84,
+        'SA11_KEYS must span 53..84'
+      );
       assert(SA11_TONES.length === 100, 'SA11_TONES must contain 100 tones');
       const toneCodes = new Set(SA11_TONES.map((t) => t.code));
       assert(toneCodes.size === 100, 'SA11_TONES codes must be unique');
       const bookIds = new Set(ACADEMIC_BOOKS.map((b) => b.id));
       const keyByMidi = new Map(SA11_KEYS.map((k) => [k.midi, k]));
 
-      assert(ACADEMIC_CURRICULUM.length === 44, `Curriculum must have 44 steps, got ${ACADEMIC_CURRICULUM.length}`);
+      assert(
+        ACADEMIC_CURRICULUM.length === 44,
+        `Curriculum must have 44 steps, got ${ACADEMIC_CURRICULUM.length}`
+      );
       const phaseSet = new Set(ACADEMIC_CURRICULUM.map((s) => s.phase));
       assert(phaseSet.size === 8, `Curriculum must have 8 phases, got ${phaseSet.size}`);
       const stepIds = new Set<string>();
@@ -455,9 +507,15 @@ export const AUDIO_ENGINE_TEST_CASES: UnitTestCase[] = [
           assert(step.fingerings.length === step.midis.length, `fingerings length mismatch in ${step.id}`);
         }
         if (step.noteSpellings) {
-          assert(step.noteSpellings.length === step.midis.length, `noteSpellings length mismatch in ${step.id}`);
+          assert(
+            step.noteSpellings.length === step.midis.length,
+            `noteSpellings length mismatch in ${step.id}`
+          );
         }
-        const allRhythms = [...(step.rhythmPattern ? [step.rhythmPattern] : []), ...(step.rhythmPatterns ?? [])];
+        const allRhythms = [
+          ...(step.rhythmPattern ? [step.rhythmPattern] : []),
+          ...(step.rhythmPatterns ?? []),
+        ];
         for (const rp of allRhythms) {
           assert(
             rp.beatOffsets.length + (rp.restOffsets?.length ?? 0) === rp.labels.length,
@@ -467,7 +525,10 @@ export const AUDIO_ENGINE_TEST_CASES: UnitTestCase[] = [
           assert(rp.totalBeats >= 2, `Invalid rhythmPattern totalBeats in ${step.id}`);
         }
         if (step.grandStaffDemo) {
-          assert(step.grandStaffDemo.trebleMidis.length === step.grandStaffDemo.bassMidis.length, `grandStaffDemo lengths mismatch in ${step.id}`);
+          assert(
+            step.grandStaffDemo.trebleMidis.length === step.grandStaffDemo.bassMidis.length,
+            `grandStaffDemo lengths mismatch in ${step.id}`
+          );
           for (const m of [...step.grandStaffDemo.trebleMidis, ...step.grandStaffDemo.bassMidis]) {
             assert(m >= 53 && m <= 84, `Out-of-range grandStaffDemo MIDI ${m} in ${step.id}`);
           }
@@ -484,7 +545,10 @@ export const AUDIO_ENGINE_TEST_CASES: UnitTestCase[] = [
           // Verify any PC keyboard hint letters match actual SA11_KEYS pcKey bindings
           const pcMatch = ch.hint.match(/PC:\s*([A-Z0-9 +]+)/);
           if (pcMatch) {
-            const hintKeys = pcMatch[1].split('+').map((s) => s.trim().toLowerCase()).filter(Boolean);
+            const hintKeys = pcMatch[1]
+              .split('+')
+              .map((s) => s.trim().toLowerCase())
+              .filter(Boolean);
             const expectedKeys = ch.midis.map((m) => keyByMidi.get(m)?.pcKey ?? '');
             assert(
               hintKeys.length === expectedKeys.length && hintKeys.every((k, i) => k === expectedKeys[i]),
@@ -503,7 +567,10 @@ export const AUDIO_ENGINE_TEST_CASES: UnitTestCase[] = [
         }
       });
 
-      assert(Object.keys(BEGINNER_STUDY_GUIDES).length === ACADEMIC_CURRICULUM.length, 'No orphaned study guides allowed');
+      assert(
+        Object.keys(BEGINNER_STUDY_GUIDES).length === ACADEMIC_CURRICULUM.length,
+        'No orphaned study guides allowed'
+      );
       for (const lesson of MUSIC_LESSONS) {
         assert(lesson.targetMidiSequence.length > 0, `Empty sequence in ${lesson.id}`);
         assert(toneCodes.has(lesson.recommendedToneCode), `Invalid tone code in ${lesson.id}`);
@@ -515,10 +582,16 @@ export const AUDIO_ENGINE_TEST_CASES: UnitTestCase[] = [
         assert(song.midiSequence.length > 0, `Empty sequence in ${song.id}`);
         assert(toneCodes.has(song.recommendedToneCode), `Invalid tone code in ${song.id}`);
         if (song.durations) {
-          assert(song.durations.length === song.midiSequence.length, `durations length mismatch in song ${song.id}`);
+          assert(
+            song.durations.length === song.midiSequence.length,
+            `durations length mismatch in song ${song.id}`
+          );
         }
         if (song.fingerings) {
-          assert(song.fingerings.length === song.midiSequence.length, `fingerings length mismatch in song ${song.id}`);
+          assert(
+            song.fingerings.length === song.midiSequence.length,
+            `fingerings length mismatch in song ${song.id}`
+          );
         }
         for (const m of song.midiSequence) {
           assert(m >= 53 && m <= 84, `Out-of-range MIDI ${m} in ${song.id}`);
@@ -542,8 +615,14 @@ export const AUDIO_ENGINE_TEST_CASES: UnitTestCase[] = [
       assert(lv3.level === 3, `Expected lv3=3, got ${lv3.level}`);
       assert(lv2.level === 2, `Expected lv2=2, got ${lv2.level}`);
       assert(lv1.level === 1 && lv1.status === 'low', `Expected lv1=1/low, got ${JSON.stringify(lv1)}`);
-      assert(clip.level === 5 && clip.status === 'clipping', `Expected clipping status, got ${JSON.stringify(clip)}`);
-      assert(Number.isFinite(nanSafe.peakDb) && nanSafe.level === 1, 'NaN peakDb must safely resolve to level 1');
+      assert(
+        clip.level === 5 && clip.status === 'clipping',
+        `Expected clipping status, got ${JSON.stringify(clip)}`
+      );
+      assert(
+        Number.isFinite(nanSafe.peakDb) && nanSafe.level === 1,
+        'NaN peakDb must safely resolve to level 1'
+      );
 
       // 2) High-band Casio confirmation beeps (1800, 2400, 3200 Hz) WITH +0.25 DC offset must be detected
       for (const beepHz of [1800, 2400, 3200]) {
@@ -553,24 +632,36 @@ export const AUDIO_ENGINE_TEST_CASES: UnitTestCase[] = [
         }
         const res = detectVolumeBeep(buf, SAMPLE_RATE, -62, null);
         assert(res.detected, `Expected high-band beep at ${beepHz} Hz to be detected`);
-        assert(res.freqHz !== null && Math.abs(res.freqHz - beepHz) <= 40, `Expected freq ~${beepHz} Hz, got ${res.freqHz}`);
+        assert(
+          res.freqHz !== null && Math.abs(res.freqHz - beepHz) <= 40,
+          `Expected freq ~${beepHz} Hz, got ${res.freqHz}`
+        );
 
         const meas = measureDominantToneHz(buf, SAMPLE_RATE);
-        assert(meas.freqHz !== null && Math.abs(meas.freqHz - beepHz) <= 20, `measureDominantToneHz expected ~${beepHz}, got ${meas.freqHz}`);
+        assert(
+          meas.freqHz !== null && Math.abs(meas.freqHz - beepHz) <= 20,
+          `measureDominantToneHz expected ~${beepHz}, got ${meas.freqHz}`
+        );
       }
 
       // 3) Normal Casio SA-11 musical keys (F3, C4, A4, C6 with harmonics) must NOT trigger high-band beep
       for (const keyMidi of [53, 60, 69, 84]) {
         const buf = synthSingleNote(midiToFreq(keyMidi), [1.0, 0.55, 0.3, 0.12]);
         const res = detectVolumeBeep(buf, SAMPLE_RATE, -62, null, 0);
-        assert(!res.detected, `Normal musical key MIDI ${keyMidi} must NOT falsely trigger detectVolumeBeep (got ${res.freqHz} Hz)`);
+        assert(
+          !res.detected,
+          `Normal musical key MIDI ${keyMidi} must NOT falsely trigger detectVolumeBeep (got ${res.freqHz} Hz)`
+        );
       }
 
       // 3b) When octaveShift = +1 (F4–C7), high musical keys (e.g. F6=1396 Hz, C7=2093 Hz) must NOT trigger high-band beep!
       for (const highHz of [1396.9, 1760.0, 2093.0]) {
         const buf = synthSingleNote(highHz, [1.0, 0.45, 0.2]);
         const res = detectVolumeBeep(buf, SAMPLE_RATE, -62, null, 1);
-        assert(!res.detected, `octaveShift=+1 musical note ${highHz} Hz must NOT falsely trigger high-band beep (got ${res.freqHz} Hz)`);
+        assert(
+          !res.detected,
+          `octaveShift=+1 musical note ${highHz} Hz must NOT falsely trigger high-band beep (got ${res.freqHz} Hz)`
+        );
       }
 
       // 4) White noise and silence must NOT trigger beep or dominant tone
@@ -580,8 +671,14 @@ export const AUDIO_ENGINE_TEST_CASES: UnitTestCase[] = [
         seed = (1664525 * seed + 1013904223) >>> 0;
         noise[i] = ((seed / 0xffffffff) * 2 - 1) * 0.08;
       }
-      assert(!detectVolumeBeep(noise, SAMPLE_RATE, -62, null).detected, 'White noise must NOT trigger volume beep');
-      assert(!detectVolumeBeep(new Float32Array(2048), SAMPLE_RATE, -62, null).detected, 'Silence must NOT trigger volume beep');
+      assert(
+        !detectVolumeBeep(noise, SAMPLE_RATE, -62, null).detected,
+        'White noise must NOT trigger volume beep'
+      );
+      assert(
+        !detectVolumeBeep(new Float32Array(2048), SAMPLE_RATE, -62, null).detected,
+        'Silence must NOT trigger volume beep'
+      );
 
       // 5) User-learned beep frequency (e.g. 920 Hz) works cleanly when taught
       const learnedBuf = new Float32Array(2048);
@@ -589,7 +686,10 @@ export const AUDIO_ENGINE_TEST_CASES: UnitTestCase[] = [
         learnedBuf[i] = 0.12 * Math.sin((2 * Math.PI * 920 * i) / SAMPLE_RATE);
       }
       const learnedRes = detectVolumeBeep(learnedBuf, SAMPLE_RATE, -62, 920);
-      assert(learnedRes.detected && learnedRes.matchedLearned, 'Learned beep frequency 920 Hz should be detected cleanly');
+      assert(
+        learnedRes.detected && learnedRes.matchedLearned,
+        'Learned beep frequency 920 Hz should be detected cleanly'
+      );
     },
   },
   {
@@ -611,11 +711,17 @@ export const AUDIO_ENGINE_TEST_CASES: UnitTestCase[] = [
         .filter((p) => p.f <= 1900);
       const maxPassDb = Math.max(...passbandMags.map((p) => p.db));
       const minPassDb = Math.min(...passbandMags.map((p) => p.db));
-      assert(maxPassDb <= 0.35 && minPassDb >= -0.85, `Chebyshev I passband ripple out of spec: [${minPassDb}, ${maxPassDb}] dB`);
+      assert(
+        maxPassDb <= 0.35 && minPassDb >= -0.85,
+        `Chebyshev I passband ripple out of spec: [${minPassDb}, ${maxPassDb}] dB`
+      );
 
       // Stopband attenuation at 6 kHz (3x fc) must be strong (> 30 dB)
       const stopIdx = cheb.bode.freqs.findIndex((f) => f >= 6000);
-      assert(stopIdx >= 0 && cheb.bode.mag_db[stopIdx] < -30, `Expected >30 dB stopband attenuation at 6 kHz, got ${cheb.bode.mag_db[stopIdx]} dB`);
+      assert(
+        stopIdx >= 0 && cheb.bode.mag_db[stopIdx] < -30,
+        `Expected >30 dB stopband attenuation at 6 kHz, got ${cheb.bode.mag_db[stopIdx]} dB`
+      );
 
       // 2) Exact MFB RC component verification against analytical circuit equations
       for (const st of cheb.stages) {
@@ -628,7 +734,10 @@ export const AUDIO_ENGINE_TEST_CASES: UnitTestCase[] = [
         const w0Actual = 1 / Math.sqrt(r2 * r3 * c1 * c2);
         const f0Actual = w0Actual / (2 * Math.PI);
         const qActual = 1 / (w0Actual * c2 * (r2 + 2 * r3));
-        assert(Math.abs(f0Actual - st.f0_hz) / st.f0_hz < 0.01, `MFB f0 mismatch: ${f0Actual} vs ${st.f0_hz}`);
+        assert(
+          Math.abs(f0Actual - st.f0_hz) / st.f0_hz < 0.01,
+          `MFB f0 mismatch: ${f0Actual} vs ${st.f0_hz}`
+        );
         assert(Math.abs(qActual - st.q) / st.q < 0.01, `MFB Q mismatch: ${qActual} vs ${st.q}`);
       }
 
@@ -643,7 +752,10 @@ export const AUDIO_ENGINE_TEST_CASES: UnitTestCase[] = [
       const passGd = bes.bode.freqs
         .map((f, i) => ({ f, gd: bes.bode.group_delay_ms[i] }))
         .filter((p) => p.f >= 100 && p.f <= 1200);
-      assert(passGd.length > 5 && passGd.every((p) => p.gd > 0.05 && p.gd < 2.0), 'Bessel passband group_delay_ms must be positive and physical');
+      assert(
+        passGd.length > 5 && passGd.every((p) => p.gd > 0.05 && p.gd < 2.0),
+        'Bessel passband group_delay_ms must be positive and physical'
+      );
 
       // 4) Odd-reflection padded sosFiltFilt on a constant signal = 1.0 must have ZERO boundary ringing!
       const dc = new Float64Array(1024).fill(1.0);
@@ -652,7 +764,140 @@ export const AUDIO_ENGINE_TEST_CASES: UnitTestCase[] = [
       for (let i = 0; i < filteredDc.length; i++) {
         maxErr = Math.max(maxErr, Math.abs(filteredDc[i] - 1.0));
       }
-      assert(maxErr < 1e-4, `Zero-phase sosFiltFilt boundary ringing detected on constant DC: maxErr=${maxErr}`);
+      assert(
+        maxErr < 1e-4,
+        `Zero-phase sosFiltFilt boundary ringing detected on constant DC: maxErr=${maxErr}`
+      );
+    },
+  },
+  {
+    name: 'SA11SynthEngine.scheduleNote avoids 1.0 gain spike on future-scheduled release',
+    run: () => {
+      const gainCalls: Array<{ method: string; args: number[] }> = [];
+      const makeParam = (track = false) => ({
+        value: 1.0,
+        setValueAtTime: (...args: number[]) => {
+          if (track) gainCalls.push({ method: 'setValueAtTime', args });
+        },
+        linearRampToValueAtTime: (...args: number[]) => {
+          if (track) gainCalls.push({ method: 'linearRampToValueAtTime', args });
+        },
+        exponentialRampToValueAtTime: (...args: number[]) => {
+          if (track) gainCalls.push({ method: 'exponentialRampToValueAtTime', args });
+        },
+        setTargetAtTime: (...args: number[]) => {
+          if (track) gainCalls.push({ method: 'setTargetAtTime', args });
+        },
+        cancelScheduledValues: (...args: number[]) => {
+          if (track) gainCalls.push({ method: 'cancelScheduledValues', args });
+        },
+      });
+
+      let gainCreated = 0;
+      const mockCtx = {
+        currentTime: 0,
+        sampleRate: 48000,
+        destination: {},
+        createDynamicsCompressor: () => ({
+          threshold: { value: 0 },
+          knee: { value: 0 },
+          ratio: { value: 0 },
+          attack: { value: 0 },
+          release: { value: 0 },
+          connect: () => {},
+          disconnect: () => {},
+        }),
+        createGain: () => {
+          gainCreated += 1;
+          // 1st gain is masterGain; subsequent gains are voice envelope/sub-gains
+          return {
+            gain: makeParam(gainCreated > 1),
+            connect: () => {},
+            disconnect: () => {},
+          };
+        },
+        createOscillator: () => ({
+          type: 'sine',
+          frequency: makeParam(false),
+          detune: makeParam(false),
+          connect: () => {},
+          disconnect: () => {},
+          start: () => {},
+          stop: () => {},
+          onended: null,
+        }),
+        createBiquadFilter: () => ({
+          type: 'lowpass',
+          frequency: makeParam(false),
+          Q: makeParam(false),
+          connect: () => {},
+          disconnect: () => {},
+        }),
+      } as unknown as BaseAudioContext;
+
+      const synth = new SA11SynthEngine();
+      synth.scheduleNote(mockCtx, 60, 1.0, 0.5, SA11_TONES[0], 0.4);
+
+      const badSpikes = gainCalls.filter(
+        (c) => c.method === 'setValueAtTime' && c.args[0] >= 0.99 && c.args[1] >= 1.49
+      );
+      assert(
+        badSpikes.length === 0,
+        `Future-scheduled note release must not spike gain to 1.0 (got ${JSON.stringify(badSpikes)})`
+      );
+      const smoothDecays = gainCalls.filter(
+        (c) => c.method === 'setTargetAtTime' && c.args[0] <= 0.001 && c.args[1] >= 1.49
+      );
+      assert(smoothDecays.length > 0, 'Future-scheduled note release must use smooth setTargetAtTime decay');
+    },
+  },
+  {
+    name: 'processWavLocal parses non-standard WAV where data chunk appears before fmt chunk',
+    run: async () => {
+      const sr = 24000;
+      const nFrames = 2400;
+      const dataBytes = nFrames * 2;
+      const fmtSize = 16;
+      const totalSize = 12 + (8 + dataBytes) + (8 + fmtSize);
+      const buf = new ArrayBuffer(totalSize);
+      const v = new DataView(buf);
+      const writeTag = (off: number, s: string) => {
+        for (let i = 0; i < 4; i++) v.setUint8(off + i, s.charCodeAt(i));
+      };
+      writeTag(0, 'RIFF');
+      v.setUint32(4, totalSize - 8, true);
+      writeTag(8, 'WAVE');
+      // Place data chunk BEFORE fmt chunk
+      let o = 12;
+      writeTag(o, 'data');
+      v.setUint32(o + 4, dataBytes, true);
+      o += 8;
+      for (let i = 0; i < nFrames; i++) {
+        const s = Math.sin((2 * Math.PI * 440 * i) / sr) * 0.4;
+        v.setInt16(o + i * 2, Math.round(s * 32767), true);
+      }
+      o += dataBytes;
+      writeTag(o, 'fmt ');
+      v.setUint32(o + 4, fmtSize, true);
+      v.setUint16(o + 8, 1, true);
+      v.setUint16(o + 10, 1, true);
+      v.setUint32(o + 12, sr, true);
+      v.setUint32(o + 16, sr * 2, true);
+      v.setUint16(o + 20, 2, true);
+      v.setUint16(o + 22, 16, true);
+
+      const res = await processWavLocal(new Blob([buf], { type: 'audio/wav' }), {
+        approx: 'butterworth',
+        ftype: 'lowpass',
+        order: 2,
+        fc: 5000,
+        remove_50hz_hum: false,
+        remove_dc_offset: false,
+        noise_gate_db: -96,
+        normalize_peak: false,
+      });
+      assert(res.sample_rate === sr, `Expected sample_rate=${sr}, got ${res.sample_rate}`);
+      assert(Math.abs(res.duration_sec - 0.1) < 0.01, `Expected duration ~0.1s, got ${res.duration_sec}`);
     },
   },
 ];

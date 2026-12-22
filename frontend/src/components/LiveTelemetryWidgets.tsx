@@ -43,9 +43,7 @@ export const LivePitchReadout: React.FC = React.memo(() => {
         {freqHz !== null ? `${freqHz.toFixed(1)} Hz` : 'Bekleniyor...'}
       </div>
       <div className="mono" style={{ fontSize: 11, color: 'var(--muted)' }}>
-        {cents !== null
-          ? `Sapma: ${cents >= 0 ? '+' : ''}${cents} cent`
-          : 'Tuşa basın veya 3D tuşa tıklayın'}
+        {cents !== null ? `Sapma: ${cents >= 0 ? '+' : ''}${cents} cent` : 'Tuşa basın veya 3D tuşa tıklayın'}
       </div>
     </div>
   );

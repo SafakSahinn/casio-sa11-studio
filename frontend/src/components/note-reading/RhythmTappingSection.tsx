@@ -70,16 +70,14 @@ export const RhythmTappingSection: React.FC<RhythmTappingSectionProps> = ({
             )}
           </div>
           <div className="text-muted-sm mt-2">
-            {activeRhythm.name} — Başlat’a bas, ardından <strong>Boşluk (Space)</strong>, alttaki düğme veya herhangi bir <strong>Casio SA-11 tuşu</strong> ile ritmi yakala!
+            {activeRhythm.name} — Başlat’a bas, ardından <strong>Boşluk (Space)</strong>, alttaki düğme veya
+            herhangi bir <strong>Casio SA-11 tuşu</strong> ile ritmi yakala!
           </div>
           {rhythmChoices.length > 1 && (
             <div className="flex-wrap-gap-xs mt-8">
               {rhythmChoices.map((rp, rpIdx) => {
-                const hasDuplicateTimeSig =
-                  rhythmChoices.filter((x) => x.timeSig === rp.timeSig).length > 1;
-                const shortLabel = hasDuplicateTimeSig
-                  ? rp.name.split('·')[0].trim()
-                  : rp.timeSig;
+                const hasDuplicateTimeSig = rhythmChoices.filter((x) => x.timeSig === rp.timeSig).length > 1;
+                const shortLabel = hasDuplicateTimeSig ? rp.name.split('·')[0].trim() : rp.timeSig;
                 return (
                   <button
                     key={`${rp.timeSig}-${rpIdx}`}
@@ -156,11 +154,7 @@ export const RhythmTappingSection: React.FC<RhythmTappingSectionProps> = ({
         <div className="rhythm-grade-row">
           <span
             className={`chip fw-700 ${
-              rhythmLastGrade.tone === 'ok'
-                ? 'ok'
-                : rhythmLastGrade.tone === 'danger'
-                  ? 'danger'
-                  : 'warn'
+              rhythmLastGrade.tone === 'ok' ? 'ok' : rhythmLastGrade.tone === 'danger' ? 'danger' : 'warn'
             }`}
           >
             {rhythmLastGrade.label} (

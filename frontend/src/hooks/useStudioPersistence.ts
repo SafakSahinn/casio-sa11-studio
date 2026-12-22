@@ -38,7 +38,11 @@ function loadDailyStats(): DailyStats {
         : 0;
 
     if (savedDate === today) {
-      return { date: today, seconds: savedSecs, streakDays: savedSecs > 0 ? Math.max(1, savedStreak) : savedStreak };
+      return {
+        date: today,
+        seconds: savedSecs,
+        streakDays: savedSecs > 0 ? Math.max(1, savedStreak) : savedStreak,
+      };
     }
     if (savedDate === getYesterdayStr() && savedSecs > 0) {
       return { date: today, seconds: 0, streakDays: savedStreak };
@@ -123,7 +127,9 @@ export function useStudioPersistence() {
   const [autoGainEnabled, setAutoGainEnabled] = useState<boolean>(initial.autoGainEnabled ?? true);
   const [volRefMaxDb, setVolRefMaxDb] = useState<number>(initial.volRefMaxDb ?? -12);
   const [learnedBeepHz, setLearnedBeepHz] = useState<number | null>(initial.learnedBeepHz ?? null);
-  const [onboardingDismissed, setOnboardingDismissed] = useState<boolean>(initial.onboardingDismissed ?? false);
+  const [onboardingDismissed, setOnboardingDismissed] = useState<boolean>(
+    initial.onboardingDismissed ?? false
+  );
   const [progressMap, setProgressMap] = useState<Record<string, number>>(initial.progressMap ?? {});
 
   const [dailyStats, setDailyStats] = useState<DailyStats>(() => loadDailyStats());
@@ -170,19 +176,22 @@ export function useStudioPersistence() {
             ? prev.streakDays + 1
             : Math.max(1, prev.streakDays)
           : prev.date === getYesterdayStr() && prev.seconds > 0
-          ? prev.streakDays + 1
-          : 1;
+            ? prev.streakDays + 1
+            : 1;
         const next: DailyStats = { date: today, seconds: nextSecs, streakDays: nextStreak };
-        try {
-          localStorage.setItem(DAILY_STORAGE_KEY, JSON.stringify(next));
-        } catch {
-          // Ignore storage errors
-        }
         return next;
       });
     }, 1000);
     return () => window.clearInterval(id);
   }, [dailyTimerRunning]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(DAILY_STORAGE_KEY, JSON.stringify(dailyStats));
+    } catch {
+      // Ignore storage errors
+    }
+  }, [dailyStats]);
 
   return {
     selectedToneCode,

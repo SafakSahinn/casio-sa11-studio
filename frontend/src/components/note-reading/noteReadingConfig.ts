@@ -3,7 +3,8 @@ import { audioEngine } from '../../audio/audioEngine';
 import type { AccidentalStyle, KeySignatureId } from '../MusicStaffSVG';
 import type { CuriosityVisualType } from '../CuriosityVisualLab';
 
-export type QuizLevel = 'level1' | 'level2' | 'level3' | 'level4' | 'level4b' | 'level5' | 'level6' | 'level7';
+export type QuizLevel =
+  'level1' | 'level2' | 'level3' | 'level4' | 'level4b' | 'level5' | 'level6' | 'level7';
 export type StudySubTab = 'all' | 'theory' | 'practice' | 'check';
 
 export function getVisualTypeForLesson(id: string): CuriosityVisualType {
@@ -322,11 +323,33 @@ const PC_SHARP_TR = ['Do', 'Do♯', 'Re', 'Re♯', 'Mi', 'Fa', 'Fa♯', 'Sol', '
 const PC_FLAT_TR = ['Do', 'Re♭', 'Re', 'Mi♭', 'Mi', 'Fa', 'Sol♭', 'Sol', 'La♭', 'La', 'Si♭', 'Si'];
 
 const NOTE_SYM_TO_PC: Record<string, number> = {
-  C: 0, 'C#': 1, 'C♯': 1, Db: 1, 'D♭': 1,
-  D: 2, 'D#': 3, 'D♯': 3, Eb: 3, 'E♭': 3,
-  E: 4, F: 5, 'F#': 6, 'F♯': 6, Gb: 6, 'G♭': 6,
-  G: 7, 'G#': 8, 'G♯': 8, Ab: 8, 'A♭': 8,
-  A: 9, 'A#': 10, 'A♯': 10, Bb: 10, 'B♭': 10, B: 11,
+  C: 0,
+  'C#': 1,
+  'C♯': 1,
+  Db: 1,
+  'D♭': 1,
+  D: 2,
+  'D#': 3,
+  'D♯': 3,
+  Eb: 3,
+  'E♭': 3,
+  E: 4,
+  F: 5,
+  'F#': 6,
+  'F♯': 6,
+  Gb: 6,
+  'G♭': 6,
+  G: 7,
+  'G#': 8,
+  'G♯': 8,
+  Ab: 8,
+  'A♭': 8,
+  A: 9,
+  'A#': 10,
+  'A♯': 10,
+  Bb: 10,
+  'B♭': 10,
+  B: 11,
 };
 
 /** Transposes chord symbol (e.g. "I · C", "V7 · G7", "vii° · B°") and Turkish name cleanly */
@@ -346,7 +369,7 @@ export function transposeChordDisplay(
   const [, prefix, rootStr, suffix] = match;
   const origPc = NOTE_SYM_TO_PC[rootStr];
   if (origPc === undefined) return { symbol, name };
-  const newPc = ((origPc + deltaSemitones) % 12 + 12) % 12;
+  const newPc = (((origPc + deltaSemitones) % 12) + 12) % 12;
   const newSymbol = `${prefix}${syms[newPc]}${suffix}`;
 
   // Replace leading Turkish note name in `name` if present (e.g. "Do Majör" -> "Sol Majör")
@@ -462,12 +485,42 @@ export const QUIZ_POOLS: Record<
 };
 
 export const NOTE_DURATIONS = [
-  { symbol: '𝅝', name: 'Birlik Nota', beats: '4 Vuruş', desc: 'İçi boş, sapsız (1–2–3–4).', durationMs: 1600 },
-  { symbol: '𝅗𝅥.', name: 'Noktalı İkilik', beats: '3 Vuruş', desc: '2 + 1 = 3 vuruş (3/4’ü doldurur).', durationMs: 1200 },
+  {
+    symbol: '𝅝',
+    name: 'Birlik Nota',
+    beats: '4 Vuruş',
+    desc: 'İçi boş, sapsız (1–2–3–4).',
+    durationMs: 1600,
+  },
+  {
+    symbol: '𝅗𝅥.',
+    name: 'Noktalı İkilik',
+    beats: '3 Vuruş',
+    desc: '2 + 1 = 3 vuruş (3/4’ü doldurur).',
+    durationMs: 1200,
+  },
   { symbol: '𝅗𝅥', name: 'İkilik Nota', beats: '2 Vuruş', desc: 'İçi boş, saplı (1–2).', durationMs: 800 },
-  { symbol: '♩.', name: 'Noktalı Dörtlük', beats: '1.5 Vuruş', desc: '1 + ½ = 1.5 vuruş (sık sekizlikle eşleşir).', durationMs: 600 },
-  { symbol: '♩', name: 'Dörtlük Nota', beats: '1 Vuruş', desc: 'İçi dolu, saplı (1 vuruş).', durationMs: 400 },
-  { symbol: '♪', name: 'Sekizlik Nota', beats: '½ Vuruş', desc: 'İçi dolu, çengelli (hızlı).', durationMs: 200 },
+  {
+    symbol: '♩.',
+    name: 'Noktalı Dörtlük',
+    beats: '1.5 Vuruş',
+    desc: '1 + ½ = 1.5 vuruş (sık sekizlikle eşleşir).',
+    durationMs: 600,
+  },
+  {
+    symbol: '♩',
+    name: 'Dörtlük Nota',
+    beats: '1 Vuruş',
+    desc: 'İçi dolu, saplı (1 vuruş).',
+    durationMs: 400,
+  },
+  {
+    symbol: '♪',
+    name: 'Sekizlik Nota',
+    beats: '½ Vuruş',
+    desc: 'İçi dolu, çengelli (hızlı).',
+    durationMs: 200,
+  },
   { symbol: '𝄽', name: 'Dörtlük Sus', beats: '1 Vuruş Es', desc: '1 vuruş sessiz bekleme.', durationMs: 0 },
 ];
 

@@ -29,7 +29,15 @@ export const AcademicLibraryView: React.FC<AcademicLibraryViewProps> = ({
       {/* Embedded Fast PDF Reader when a book is selected */}
       {activePdfBook && (
         <div className="card" style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: 10,
+            }}
+          >
             <div>
               <div style={{ fontWeight: 800, fontSize: 15.5, color: 'var(--text-h)' }}>
                 📖 {activePdfBook.title}
@@ -98,7 +106,7 @@ export const AcademicLibraryView: React.FC<AcademicLibraryViewProps> = ({
               height: '76vh',
               border: '1px solid var(--border)',
               borderRadius: 10,
-              background: '#f3f2ee',
+              background: 'var(--panel)',
             }}
           />
         </div>
@@ -110,9 +118,13 @@ export const AcademicLibraryView: React.FC<AcademicLibraryViewProps> = ({
             Akademik Kaynak Kütüphanesi (Sistem İçi Yerel PDF Ders Kitapları)
           </h2>
           <p style={{ color: 'var(--text)', marginTop: 6, fontSize: 13.8, lineHeight: 1.65 }}>
-            Tüm PDF kitaplar dış bir siteden değil, <strong>doğrudan bu uygulamanın kendi dosyalarından</strong> (<span className="mono">frontend/public/books/</span>) sunulur.
-            820 sayfalık <strong>Andre Mount</strong> (21.2 MB) ve 88 sayfalık <strong>Beyer Op. 101</strong> (9.8 MB) gibi büyük kitapların tarayıcıda saniyeler içinde açılması için
-            <strong> 2.9 MB’lık Hızlı Başlangıç (Part I)</strong> sürümleri eklendi. İsterseniz <em>İndir (Yerel)</em> ile bilgisayarınıza kaydedip anında da açabilirsiniz.
+            Tüm PDF kitaplar dış bir siteden değil,{' '}
+            <strong>doğrudan bu uygulamanın kendi dosyalarından</strong> (
+            <span className="mono">frontend/public/books/</span>) sunulur. 820 sayfalık{' '}
+            <strong>Andre Mount</strong> (21.2 MB) ve 88 sayfalık <strong>Beyer Op. 101</strong> (9.8 MB) gibi
+            büyük kitapların tarayıcıda saniyeler içinde açılması için
+            <strong> 2.9 MB’lık Hızlı Başlangıç (Part I)</strong> sürümleri eklendi. İsterseniz{' '}
+            <em>İndir (Yerel)</em> ile bilgisayarınıza kaydedip anında da açabilirsiniz.
           </p>
         </div>
 
@@ -132,16 +144,29 @@ export const AcademicLibraryView: React.FC<AcademicLibraryViewProps> = ({
               }}
             >
               <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 8, flexWrap: 'wrap' }}>
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    gap: 8,
+                    marginBottom: 8,
+                    flexWrap: 'wrap',
+                  }}
+                >
                   <span className="chip accent">{book.badge}</span>
                   <span className="chip ok mono" style={{ fontSize: 11 }}>
                     {book.fastSizeLabel ? `⚡ Hızlı: ${book.fastSizeLabel}` : `⚡ ${book.fullSizeLabel}`}
                   </span>
                 </div>
                 <h3 style={{ fontSize: 16.5, fontWeight: 800, color: 'var(--text-h)' }}>{book.title}</h3>
-                <div style={{ fontSize: 12.8, fontWeight: 600, color: 'var(--accent)', marginTop: 2 }}>{book.author}</div>
+                <div style={{ fontSize: 12.8, fontWeight: 600, color: 'var(--accent)', marginTop: 2 }}>
+                  {book.author}
+                </div>
                 <div style={{ fontSize: 11.5, color: 'var(--muted)', marginTop: 2 }}>{book.license}</div>
-                <p style={{ fontSize: 13.5, color: 'var(--text)', marginTop: 9, lineHeight: 1.6 }}>{book.description}</p>
+                <p style={{ fontSize: 13.5, color: 'var(--text)', marginTop: 9, lineHeight: 1.6 }}>
+                  {book.description}
+                </p>
                 {book.fastLabel && (
                   <div style={{ fontSize: 12, color: 'var(--ok)', marginTop: 6, fontWeight: 600 }}>
                     ⚡ Hızlı Sürüm İçeriği: {book.fastLabel}
@@ -149,11 +174,18 @@ export const AcademicLibraryView: React.FC<AcademicLibraryViewProps> = ({
                 )}
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, borderTop: '1px solid var(--border)', paddingTop: 12 }}>
-                <button
-                  className="btn btn-sm btn-primary"
-                  onClick={() => onOpenBookInReader(book.id, false)}
-                >
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  flexWrap: 'wrap',
+                  gap: 8,
+                  borderTop: '1px solid var(--border)',
+                  paddingTop: 12,
+                }}
+              >
+                <button className="btn btn-sm btn-primary" onClick={() => onOpenBookInReader(book.id, false)}>
                   <FileText size={13} /> {book.fastFilename ? 'Hızlı Oku (Uygulama İçi)' : 'Uygulama İçi Oku'}
                 </button>
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>

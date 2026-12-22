@@ -1,11 +1,7 @@
 // Typed API client for Python FastAPI + SciPy Active Filter & DSP Backend
 // Automatically falls back to built-in TypeScript DSP on static hosts (GitHub Pages)
 
-import {
-  designActiveFilterLocal,
-  LOCAL_SA11_PRESETS,
-  processWavLocal,
-} from './localDspFallback';
+import { designActiveFilterLocal, LOCAL_SA11_PRESETS, processWavLocal } from './localDspFallback';
 
 export type ApproximationType = 'butterworth' | 'cheby1' | 'cheby2' | 'bessel' | 'ellip';
 export type FilterResponseType = 'lowpass' | 'highpass' | 'bandpass' | 'bandstop';

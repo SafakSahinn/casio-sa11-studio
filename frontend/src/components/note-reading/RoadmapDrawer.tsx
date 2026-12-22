@@ -17,7 +17,9 @@ interface RoadmapDrawerProps {
   onImportProgress?: (
     impMap: Record<string, number>,
     impWeak: string[],
-    impConceptAnswers?: Record<string, number>
+    impConceptAnswers?: Record<string, number>,
+    impGrandCompleted?: string[],
+    impExamModesDone?: string[]
   ) => void;
 }
 
@@ -64,7 +66,15 @@ export const RoadmapDrawer: React.FC<RoadmapDrawerProps> = ({
 
   return (
     <div className="card" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: 8,
+        }}
+      >
         <span style={{ fontWeight: 800, fontSize: 14.5, color: 'var(--text-h)' }}>
           {ACADEMIC_CURRICULUM.length} Adımlı {totalPhaseCount} Aşamalı Eksiksiz Müzik Yol Haritası
         </span>
@@ -99,7 +109,9 @@ export const RoadmapDrawer: React.FC<RoadmapDrawerProps> = ({
               Tamamlanan ({completedSteps})
             </button>
           </div>
-          <span className="chip ok mono">İlerleme: {completedSteps} / {ACADEMIC_CURRICULUM.length}</span>
+          <span className="chip ok mono">
+            İlerleme: {completedSteps} / {ACADEMIC_CURRICULUM.length}
+          </span>
         </div>
       </div>
 
@@ -154,7 +166,19 @@ export const RoadmapDrawer: React.FC<RoadmapDrawerProps> = ({
         </div>
       </div>
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, padding: '8px 10px', borderRadius: 9, background: 'var(--panel)', border: '1px solid var(--border)' }}>
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: 8,
+          padding: '8px 10px',
+          borderRadius: 9,
+          background: 'var(--panel)',
+          border: '1px solid var(--border)',
+        }}
+      >
         <span style={{ fontSize: 12.2, color: 'var(--muted)' }}>
           İlerlemeni JSON olarak yedekleyebilir veya başarı sertifikanı indirebilirsin:
         </span>
@@ -184,19 +208,37 @@ export const RoadmapDrawer: React.FC<RoadmapDrawerProps> = ({
           }).length;
           return (
             <div key={group.phase} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, paddingBottom: 4, borderBottom: '1px solid var(--border)' }}>
-                <span style={{ fontSize: 12.2, fontWeight: 800, color: 'var(--accent)', letterSpacing: '0.2px' }}>
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: 8,
+                  paddingBottom: 4,
+                  borderBottom: '1px solid var(--border)',
+                }}
+              >
+                <span
+                  style={{ fontSize: 12.2, fontWeight: 800, color: 'var(--accent)', letterSpacing: '0.2px' }}
+                >
                   {group.phase}
                 </span>
                 <span className="mono" style={{ fontSize: 11.5, color: 'var(--muted)', fontWeight: 700 }}>
                   {doneInGroup}/{group.steps.length}
                 </span>
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(235px, 1fr))', gap: 8 }}>
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fill, minmax(235px, 1fr))',
+                  gap: 8,
+                }}
+              >
                 {group.steps.map((step) => {
                   const isSel = step.id === currentLessonId;
                   const p = progressMap[step.id] ?? 0;
-                  const isDone = step.kind === 'quiz' || step.kind === 'measure' ? p >= 1 : p >= step.midis.length;
+                  const isDone =
+                    step.kind === 'quiz' || step.kind === 'measure' ? p >= 1 : p >= step.midis.length;
                   const isWeak = weakLessons.includes(step.id);
                   return (
                     <div
@@ -219,23 +261,50 @@ export const RoadmapDrawer: React.FC<RoadmapDrawerProps> = ({
                         padding: '10px 12px',
                         borderRadius: 9,
                         border: `1.5px solid ${isSel ? 'var(--accent)' : isWeak ? 'rgba(217,119,6,0.55)' : 'var(--border)'}`,
-                        background: isSel ? 'var(--active-bg)' : isWeak ? '#fffaf2' : '#fff',
+                        background: isSel
+                          ? 'var(--active-bg)'
+                          : isWeak
+                            ? 'var(--warn-soft)'
+                            : 'var(--card-bg)',
                         cursor: 'pointer',
                       }}
                     >
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 4, marginBottom: 4, flexWrap: 'wrap' }}>
-                        <span className="chip" style={{ fontSize: 10.5 }}>{step.badge}</span>
+                      <div
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          gap: 4,
+                          marginBottom: 4,
+                          flexWrap: 'wrap',
+                        }}
+                      >
+                        <span className="chip" style={{ fontSize: 10.5 }}>
+                          {step.badge}
+                        </span>
                         <div style={{ display: 'flex', gap: 4 }}>
                           {isWeak && (
-                            <span className="chip" style={{ fontSize: 10, background: 'rgba(217,119,6,0.14)', color: 'var(--warn)', fontWeight: 700 }}>
+                            <span
+                              className="chip"
+                              style={{
+                                fontSize: 10,
+                                background: 'rgba(217,119,6,0.14)',
+                                color: 'var(--warn)',
+                                fontWeight: 700,
+                              }}
+                            >
                               ↻ Tekrar
                             </span>
                           )}
                           {isDone && <span className="chip ok mono">✓ Tamam</span>}
                         </div>
                       </div>
-                      <div style={{ fontWeight: 700, fontSize: 12.8, color: 'var(--text-h)' }}>{step.title}</div>
-                      <div style={{ fontSize: 11.4, color: 'var(--muted)', marginTop: 2 }}>{step.subtitle}</div>
+                      <div style={{ fontWeight: 700, fontSize: 12.8, color: 'var(--text-h)' }}>
+                        {step.title}
+                      </div>
+                      <div style={{ fontSize: 11.4, color: 'var(--muted)', marginTop: 2 }}>
+                        {step.subtitle}
+                      </div>
                     </div>
                   );
                 })}
