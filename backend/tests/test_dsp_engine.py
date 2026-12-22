@@ -111,9 +111,11 @@ def test_process_wav_removes_50hz_hum_and_preserves_note() -> None:
     # Verify DC offset is eliminated
     assert abs(float(np.mean(cleaned))) < 0.02
 
-    # Verify 50 Hz hum is strongly attenuated relative to 440 Hz signal
-    spec = np.abs(np.fft.rfft(cleaned))
-    freqs = np.fft.rfftfreq(len(cleaned), d=1.0 / fs)
+    # Verify 50 Hz hum is strongly attenuated relative to 440 Hz signal in steady state
+    # (trim start/end 0.25 s to avoid Q=30 notch edge transients on a 1 s clip)
+    steady = cleaned[fs // 4 : (3 * fs) // 4] * np.hanning(fs // 2)
+    spec = np.abs(np.fft.rfft(steady))
+    freqs = np.fft.rfftfreq(len(steady), d=1.0 / fs)
     amp_50 = float(spec[np.argmin(np.abs(freqs - 50.0))])
     amp_440 = float(spec[np.argmin(np.abs(freqs - 440.0))])
     assert amp_440 > amp_50 * 15.0
